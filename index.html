@@ -440,7 +440,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--green)}
  margin:0;
 }
 .arena-wrap{position:relative;flex:0 1 auto;display:flex;justify-content:center;align-items:center;min-height:0;overflow:hidden}
-.arena-wrap canvas{max-width:100%;margin:0}
+.arena-wrap canvas{max-width:100%;margin:0;border-radius:9px}
+@media(min-width:560px){.arena-wrap canvas{max-width:none;width:100%;height:auto}}
 .buffbars{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;gap:6px;pointer-events:none;z-index:2}
 .buffbar{display:flex;gap:4px;flex-wrap:wrap;max-width:52%}
 .buffbar.right{justify-content:flex-end}
@@ -473,10 +474,16 @@ select:focus,input:focus,textarea:focus{border-color:var(--green)}
 .combat-btn.attack{border-color:#ff1e4280;color:#ff536d}
 .combat-btn.parry{border-color:#00f0ff80;color:var(--cyan)}
 .combat-btn.mutate{border-color:#39ff1480;color:var(--green)}
+.combat-btn.jump{border-color:#c29aff80;color:#c9a2ff}
+.combat-btn.block{border-color:#8fa2b155;color:#b9c8d6}
+.combat-btn.auto{border-color:#39ff1455;color:#9fdfa0}
 .combat-btn.dim{filter:saturate(.55) brightness(.72)}
 .combat-btn.ready{animation:btnReady .38s ease-out}
 @keyframes btnReady{0%{box-shadow:0 0 0 0 #ffffff55,inset 0 0 0 0 #ffffff33;transform:scale(.965)}100%{box-shadow:0 0 0 12px #ffffff00,inset 0 0 0 0 #ffffff00;transform:scale(1)}}
 .combat-btn.hint{box-shadow:0 0 0 2px var(--cyan),0 0 20px #00f0ff77;animation:hintBeat .4s ease-in-out infinite}
+/* perfect-parry window: the last 0.16 s of the telegraph glows gold */
+.combat-btn.parry.perfect{box-shadow:0 0 0 2px var(--gold,#ffd700),0 0 26px #ffd700aa;animation:none}
+.combat-btn.parry.perfect .pring{background:#ffd70033;border-top-color:#ffe066}
 @keyframes hintBeat{50%{box-shadow:0 0 0 3px #00f0ffcc,0 0 28px #00f0ffaa}}
 .combat-btn:active:not(:disabled){transform:scale(.95)}
 .cd{position:absolute;bottom:0;left:0;right:0;background:#080a0dbb;pointer-events:none;transition:height .07s linear}
@@ -488,6 +495,45 @@ select:focus,input:focus,textarea:focus{border-color:var(--green)}
 .toggle i{width:18px;height:18px;border-radius:50%;background:#92a2b1}
 .toggle.on{background:#39ff1445;justify-content:flex-end}
 .toggle.on i{background:var(--green);box-shadow:0 0 8px #39ff1477}
+
+/* ---------- v3.0: finisher cut-in ---------- */
+.cutin{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 50% 45%,#0affd92e,#02060ad9 62%);pointer-events:none;
+ animation:cutinIn .2s ease-out both}
+.cutin.out{animation:cutinOut .24s ease-in both}
+.cutin-card{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;
+ padding:16px 20px;border-top:2px solid #39ff14cc;border-bottom:2px solid #39ff14cc;
+ background:linear-gradient(90deg,#03101acc,#061a14f2 32%,#061a14f2 68%,#03101acc);
+ box-shadow:0 0 44px #39ff1455,inset 0 0 34px #39ff1422;transform:skewY(-4deg)}
+.cutin-card>*{transform:skewY(4deg)}
+.cutin-tag{font-family:Oswald,sans-serif;font-size:9px;letter-spacing:3px;color:#7c9a97}
+.cutin-card b{font-family:Oswald,sans-serif;font-size:44px;line-height:1.02;letter-spacing:6px;color:#eafff4;
+ text-shadow:0 0 18px #39ff14bb,0 2px 0 #03231b}
+.cutin-mmr{font-family:Oswald,sans-serif;font-size:16px;letter-spacing:2px;color:#ffd76a}
+@keyframes cutinIn{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:scale(1)}}
+@keyframes cutinOut{to{opacity:0;transform:scale(.94)}}
+
+/* ---------- v3.0: rune slots ---------- */
+.rune-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ min-height:76px;padding:8px 4px;border-radius:11px;border:1px solid #24323d;
+ background:#0a141c;color:#8fa2b1;font-family:inherit;cursor:pointer;transition:.15s}
+.rune-slot.on{border-color:#39ff1466;background:#0d1d16;color:#dff7e8}
+.rune-slot:active{transform:scale(.97)}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+
+/* ---------- v3.0: 4-button combat pad ---------- */
+.controls.v3{grid-template-columns:repeat(2,1fr);gap:7px}
+.controls.v3 .combat-btn{min-height:54px;padding:5px 4px;gap:3px}
+.controls.v3 .combat-btn span{font-size:10px;line-height:1.15}
+.controls.v3 .combat-btn svg{width:22px;height:22px}
+.controls.v3.duo{margin-top:7px;grid-template-columns:1fr 1fr}
+.controls.v3.duo .combat-btn{min-height:44px;flex-direction:row;gap:7px}
+.controls.v3.duo .combat-btn span{font-size:11.5px;letter-spacing:.4px}
+.controls.v3 .combat-btn.auto.active{border-color:#39ff1477;background:#0f2116;color:#c8ffc0}
+@media (min-width:520px){
+ .controls.v3{grid-template-columns:repeat(4,1fr)}
+ .controls.v3.duo{grid-template-columns:1fr 1fr}
+}
 .calendar{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .day{
  min-height:85px;display:flex;flex-direction:column;align-items:center;
@@ -571,7 +617,19 @@ tr:last-child td{border-bottom:0}
 @keyframes lootIn{0%{opacity:0;transform:translateY(14px) scale(.94)}100%{opacity:1;transform:none}}
 .counter{font-variant-numeric:tabular-nums}
 .note{font-size:12px;line-height:1.4;color:var(--muted)}
-.inv-link{min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
+.inv-link{min-height:44px;display:inline-flex;align-items:center;padding:0 8px;white-space:nowrap;
+ background:#0e1a24;border:1px solid #21323f;border-radius:8px;font-size:12px;font-weight:600}
+.inv-link:active{transform:scale(.97)}
+
+/* ---------- v3.0: hero meta actions + chest links ---------- */
+.meta-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.meta-grid .btn{min-height:42px;padding:6px 4px;font-size:11.5px;white-space:nowrap;
+ justify-content:center;gap:4px;letter-spacing:.3px}
+.meta-grid .btn svg{flex:0 0 auto}
+.btn.nowrap{white-space:nowrap;gap:5px;padding:9px 8px}
+.btn .cost{display:inline-flex;align-items:center;gap:3px;font-weight:600;opacity:.9}
+.chest-links{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px}
+.section-title{flex-wrap:wrap;gap:6px}
 </style>
 </head>
 
@@ -662,6 +720,8 @@ const ICONS = {
  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14v3"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  sword:'<path d="M4 4l4 1 13 13-3 3L5 8 4 4ZM15 21l6-6M20 4l-4 1-3 3M4 20l6-6M3 15l6 6"/>',
+ pause:'<path d="M8 4v16M16 4v16"/>',
+ bolt:'<path d="M13 2L4 14h6l-1 8 9-12h-6l1-8Z"/>',
  shield:'<path d="M12 2L3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6l-9-4ZM12 6v12"/>',
  claw:'<path d="M3 21C9 14 8 7 8 3c4 6 1 13-5 18ZM9 22c6-7 6-14 6-20 4 9 1 15-6 20ZM16 21c5-6 5-11 5-15 3 6 0 12-5 15Z"/>',
  close:'<path d="M5 5l14 14M19 5L5 19"/>',
@@ -672,7 +732,10 @@ const ICONS = {
  eye:'<path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>',
  flask:'<path d="M8 3h8M10 3v7L3 20q0 2 3 2h12q3 0 3-2l-7-10V3M6 16h12"/>',
  sound:'<path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14"/>',
- back:'<path d="M19 12H5M11 6l-6 6 6 6"/>'
+ back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+ chest:'<path d="M3 10h18v9a2 2 0 01-2 2H5a2 2 0 01-2-2v-9ZM3 10a4 4 0 014-4h10a4 4 0 014 4M3 13h18M11 13v4h2v-4M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2"/>',
+ music:'<path d="M9 18V6l10-2v12M9 18a3 3 0 11-3-3 3 3 0 013 3ZM19 16a3 3 0 11-3-3 3 3 0 013 3Z"/>',
+ star:'<path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 21.6l1.4-6.8L2.2 9.1l6.9-.8L12 2Z"/>'
 };
 
 function icon(name,size=18,color='currentColor'){
@@ -683,14 +746,18 @@ function icon(name,size=18,color='currentColor'){
 }
 
 const fresh = () => ({
- gold:1200,dna:400,gems:15,energy:5,energyProgress:0,
+ gold:1200,dna:400,gems:15,energy:15,energyProgress:1,
  energyTime:Date.now(),
  mmr:[0,0],mode:0,selected:0,team:[0,1,2],
  unlocked:[0,1,2],
  native:Array(8).fill(0),
+ ascend:Array(8).fill(0),
+ skin:Array(8).fill(0),
  graft:Array.from({length:8},()=>({donor:-1,level:0,pity:0})),
- inventory:[],slots:[null,null],second:false,
- premium:false,sound:true,vibration:true,lang:'ru',tutorialDone:false,
+ inventory:[],
+ chest:{queue:[],cap:80},
+ slots:[null,null],runes:[null,null,null,null],second:false,
+ premium:false,sound:true,music:true,vibration:true,lang:'ru',tutorialDone:false,autofight:false,
  wins:0,losses:0,boost:0,
  daily:0,lastDaily:'',
  day:dayKey(),ads:0,contracts:[],
@@ -733,9 +800,25 @@ function normalizeSave(raw){
  }
  d.inventory=(Array.isArray(d.inventory)?d.inventory:[])
   .filter(it=>it&&Number.isInteger(it.type)&&PARTS[it.type])
-  .map(it=>({id:String(it.id??unique()),type:it.type,q:Math.max(0,Math.round(num(it.q,0))),
-   hybrid:Number.isInteger(it.hybrid)&&it.hybrid>=0&&it.hybrid<HEROES.length?it.hybrid:-1}));
- d.slots=arr(d.slots,2).map(v=>v??null);
+  .map(it=>({id:String(it.id??unique()),type:it.type,
+   q:Math.max(0,Math.min(MAX_CHARGES,Math.round(num(it.q,0)))),
+   hybrid:Number.isInteger(it.hybrid)&&it.hybrid>=0&&it.hybrid<HEROES.length?it.hybrid:-1,
+   lvl:Math.min(3,Math.max(0,Math.round(num(it.lvl,0))))}));
+ d.ascend=arr(d.ascend,HEROES.length).map(v=>Math.min(3,Math.max(0,Math.round(num(v,0)))));
+ d.skin=arr(d.skin,HEROES.length).map(v=>Math.min(2,Math.max(0,Math.round(num(v,0)))));
+ /* chest: storage for auction / battle trophies; equipped slots stay separate */
+ const chestIn=d.chest&&typeof d.chest==='object'?d.chest:{};
+ const has=s=>typeof s==='string'&&s&&d.inventory.some(it=>it.id===s);
+ d.slots=arr(d.slots,2).map(v=>has(v)?v:null);
+ for(let i=0;i<2;i++){
+  if(d.slots[i]&&d.slots.indexOf(d.slots[i])!==i)d.slots[i]=null;
+ }
+ let queue=Array.isArray(chestIn.queue)?chestIn.queue.map(String).filter(has):[];
+ queue=[...new Set(queue)].filter(id=>!d.slots.includes(id));
+ d.chest={queue,cap:Math.max(40,Math.round(num(chestIn.cap,80)))};
+ d.runes=arr(d.runes,4).map(v=>RUNE_BY_ID[v]?v:null);
+ d.music=d.music!==false;d.autofight=!!d.autofight;
+ d.energyCap=ENERGY_CAP;
  d.messages=Array.isArray(d.messages)?d.messages.slice(-6):[];
  d.contracts=Array.isArray(d.contracts)?d.contracts:[];
  d.lots=Array.isArray(d.lots)?d.lots.filter(l=>l&&l.item&&PARTS[l.item.type]):[];
@@ -868,14 +951,86 @@ const PARTS=[
  {n:['Маска Клептомана','Маска Клептомана','Thief Mask'],q:10,donor:4,price:550,
  d:['Кража усиления и замедление.','Крадіжка підсилення й уповільнення.','Steal a buff and slow the enemy.']},
  {n:['Ядовитая железа','Отруйна залоза','Venom Gland'],q:8,donor:6,price:650,
- d:['Яд на 6 сек. и лечение.','Отрута на 6 сек. та лікування.','Six-second poison and healing.']}
+ d:['Яд на 6 сек. и лечение.','Отрута на 6 сек. та лікування.','Six-second poison and healing.']},
+ {n:['Живой панцирь','Живий панцир','Living Shell'],q:6,donor:1,price:780,
+ d:['Барьер 1.5 сек., −30% урона, отбрасывает врага.','Барʼєр 1.5 сек., −30% шкоди, відкидає ворога.','1.5s barrier, −30% damage, knocks back.']},
+ {n:['Зеркальный ген','Дзеркальний ген','Mirror Gene'],q:5,donor:4,price:980,
+ d:['Отражает следующую атаку врага на 60% и даёт щит.','Відбиває наступну атаку ворога на 60% і дає щит.','Reflects the next enemy strike for 60% and shields.']},
+ {n:['Разрядник','Розрядник','Discharger'],q:3,donor:7,price:1250,
+ d:['Оглушает всех врагов на 0.9 сек. и бьёт по 40% ATK.','Оглушує всіх ворогів на 0.9 сек. і бʼє по 40% ATK.','Stuns all enemies for 0.9s and hits for 40% ATK.']},
+ {n:['Паразит','Паразит','Parasite'],q:6,donor:6,price:700,
+ d:['Крадёт 8% HP врага, лечит на столько же и травит.','Краде 8% HP ворога, лікує на стільки ж і травить.','Steals 8% enemy HP, heals and poisons.']},
+ {n:['Морозная железа','Морозна залоза','Frost Gland'],q:6,donor:1,price:760,
+ d:['−35% скорости врага 4 сек. и сброс его перезарядки.','−35% швидкості ворога 4 сек. і скидання його перезарядки.','−35% enemy speed for 4s and resets their cooldown.']},
+ {n:['Перегрузка','Перевантаження','Overclock'],q:4,donor:0,price:1050,
+ d:['Сбрасывает ваши перезарядки и +20% скорости на 5 сек.','Скидає ваші перезарядки та +20% швидкості на 5 сек.','Resets your cooldowns, +20% speed for 5s.']}
 ];
 
-const DROP=[[0,3],[1],[2],[4,5],[8],[6],[9],[7]];
+const DROP=[[0,3,15],[1,10,14],[2],[4,5],[8,11],[6],[9,13],[7,12]];
 const NATIVE_COST=[200,450,900,1800,3500];
 const DNA_COST=[40,80,150,260,400];
 const SYN_COST=[3,5,8,12];
 const SYN_CHANCE=[45,35,25,15];
+
+/* ---------- economy / progression constants ---------- */
+const MAX_CHARGES=99;
+const PART_MAX_LEVEL=3;
+const PART_LVL_COST=[180,420,900];
+const PART_LVL_MULT=[1.5,1.25,1.3];   /* charges ×1.5, effect ×1.25, price ×1.3 */
+const PART_LVL_EFFECT=[1,1.22,1.35,1.5];
+const ASCEND_COST=[2500,6000,12000];
+const ASCEND_DNA=[300,700,1400];
+const ENERGY_STEP=15*60*1000;
+const ENERGY_CAP=15;
+
+/* ---------- passive rune families (2 pieces of one donor = synergy) ---------- */
+const RUNES=[
+ {id:'blood',donor:0,color:'#ff5b5b',price:600,
+  n:['Кровавый контур','Кривавий контур','Blood Circuit'],
+  d:['+6% урона и −10% лечения врага','+6% шкоди та −10% лікування ворога','+6% damage, −10% enemy healing']},
+ {id:'ice',donor:1,color:'#7fe9ff',price:650,
+  n:['Ледяная кромка','Крижана крайка','Frozen Edge'],
+  d:['−6% получаемого урона и −8% к урону врага','−6% отриманої шкоди та −8% до шкоди ворога','−6% damage taken, −8% enemy damage']},
+ {id:'wind',donor:2,color:'#9fd0ff',price:700,
+  n:['Ветер крыльев','Вітер крил','Wind of Wings'],
+  d:['+8% уворота и +6% скорости перезарядки','+8% ухилення та +6% швидкості перезарядки','+8% evasion and +6% cooldown speed']},
+ {id:'iron',donor:3,color:'#b8c7d6',price:800,
+  n:['Железный узел','Залізний вузол','Iron Knot'],
+  d:['+16% к силе кровотечений','+16% до сили кровотеч','+16% bleed power']},
+ {id:'luck',donor:4,color:'#ffd76a',price:900,
+  n:['Купюра вора','Купюра злодія','Thief Note'],
+  d:['+20% золота за бой','+20% золота за бій','+20% battle gold']},
+ {id:'rage',donor:5,color:'#ff7a45',price:1000,
+  n:['Сердце берсерка','Серце берсерка','Berserker Heart'],
+  d:['+45% урона при HP ниже 30%','+45% шкоди при HP нижче 30%','+45% damage below 30% HP']},
+ {id:'plague',donor:6,color:'#a3ff44',price:1100,
+  n:['Чумная нить','Чумна нить','Plague Thread'],
+  d:['Яд врага усиливается на 18%','Отрута ворога посилюється на 18%','Enemy poison +18%']},
+ {id:'core',donor:7,color:'#ffe066',price:1300,
+  n:['Ядрышко','Ядерце','Tiny Core'],
+  d:['Каждые 5 сек. добивание: +25% к следующему удару','Кожні 5 сек. добивання: +25% до наступного удару','Every 5s wind-up: +25% next strike']}
+];
+const RUNE_BY_ID=Object.fromEntries(RUNES.map(r=>[r.id,r]));
+const SYNERGIES=[
+ {donor:0,need:2,bonus:'blood',n:['Кровопускание','Кровопускання','Bloodletting'],d:['Кровотечение −25% лечения врага','Кровотеча −25% лікування ворога','Bleed cuts enemy healing by 25%']},
+ {donor:1,need:2,bonus:'ice',n:['Панцирь','Панцир','Carapace'],d:['20% урона отражается в атакующего','20% шкоди відбивається в нападника','20% damage reflected']},
+ {donor:2,need:2,bonus:'wind',n:['Скольжение','Ковзання','Glide'],d:['Первый удар боя всегда критический','Перший удар бою завжди критичний','First strike always crits']},
+ {donor:3,need:2,bonus:'iron',n:['Регенерация','Регенерація','Regeneration'],d:['+1.2% HP в секунду','+1.2% HP за секунду','+1.2% HP per second']},
+ {donor:4,need:2,bonus:'luck',n:['Двойная добыча','Подвійний видобуток','Double Loot'],d:['+10% шанс трофея','+10% шанс трофею','+10% trophy chance']},
+ {donor:5,need:2,bonus:'rage',n:['Ярость','Лють','Fury'],d:['+12% урона в овертайме','+12% шкоди в овертаймі','+12% overtime damage']},
+ {donor:6,need:2,bonus:'plague',n:['Чума','Чума','Plague'],d:['Яд не лечится и длится +2 сек.','Отрута не лікується і триває +2 сек.','Poison ignores healing, +2s']},
+ {donor:7,need:2,bonus:'core',n:['Цепная реакция','Ланцюгова реакція','Chain Reaction'],d:['Каждый 3-й удар бьёт дважды','Кожен 3-й удар бʼє двічі','Every 3rd hit strikes twice']}
+];
+
+/* ---------- visual variants (skins) — pure recolours, no new art ---------- */
+const SKIN_NAMES=[['Лаборатория','Лабораторія','Laboratory'],['Дикий','Дикий','Feral'],['Токсичный','Токсичний','Toxic']];
+const SKIN_SHIFT=[
+ ()=>null,
+ (c,n)=>n(c,335,-14,0),
+ (c,n)=>n(c,96,8,0)
+];
+const SKIN_PRICE=12;
+
 const LEAGUE_COLORS=['#d19263','#c0d1e0',Y,C];
 loadSave();
 
@@ -896,51 +1051,343 @@ function hasSlot(i){return i===0||S.second||S.premium}
 function getItem(id){return S.inventory.find(x=>x.id===id)}
 function partName(p){
  const base=T(...PARTS[p.type].n);
+ const lvl=p.lvl>0?` +${p.lvl}`:'';
  return p.hybrid>=0
- ?`${T('[Мутант]','[Мутант]','[Mutant]')} ${base} (${short(PARTS[p.type].donor)} + ${short(p.hybrid)})`
- :base;
+ ?`${T('[Мутант]','[Мутант]','[Mutant]')} ${base}${lvl} (${short(PARTS[p.type].donor)} + ${short(p.hybrid)})`
+ :base+lvl;
+}
+function partMaxCharges(p){
+ return Math.round((p.hybrid>=0?15:PARTS[p.type].q)*Math.pow(PART_LVL_MULT[0],p.lvl||0));
 }
 function newPart(type,hybrid=-1){
- return {id:unique(),type,hybrid,q:hybrid>=0?15:PARTS[type].q};
+ const part={id:unique(),type,hybrid,q:hybrid>=0?15:PARTS[type].q,lvl:0};
+ part.q=partMaxCharges(part);
+ return part;
 }
 const MIN_LIST_FACTOR=.5;
 const MAX_LIST_FACTOR=1.5;
 function partPrice(p){
- return Math.round(PARTS[p.type].price*(p.hybrid>=0?2.5:1));
+ return Math.round(PARTS[p.type].price*(p.hybrid>=0?2.5:1)*Math.pow(PART_LVL_MULT[2],p.lvl||0));
 }
-function currentStats(i,lv=S.native[i]){
+function partEffectMult(p){
+ return PART_LVL_EFFECT[p.lvl||0]??1;
+}
+function addCharges(p,n){
+ p.q=Math.min(MAX_CHARGES,Math.max(0,p.q)+n);
+ if(p.q>partMaxCharges(p))p.q=partMaxCharges(p);
+}
+function currentStats(i,lv=S.native[i],star=S.ascend[i]||0){
  const h=HEROES[i];
- return {...h,hp:Math.round(h.hp*(1+lv*.09)),
- atk:Math.round(h.atk*(1+lv*.085)),arm:h.arm+lv*1.2,
- spd:+(h.spd*(1+lv*.025)).toFixed(2),
- eva:h.eva+lv,crit:h.crit+lv};
+ const k=1+star*.18;                 /* ascension stars: +18% to core stats each */
+ return {...h,star,
+ hp:Math.round(h.hp*(1+lv*.09)*k),
+ atk:Math.round(h.atk*(1+lv*.085)*k),
+ arm:h.arm+lv*1.2+star*2,
+ spd:+(h.spd*(1+lv*.025)*(1+star*.03)).toFixed(2),
+ eva:h.eva+lv+star*2,crit:h.crit+lv+star*2};
 }
+function skinOf(i){return S.skin[i]||0}
 
-let audio;
+/* ============================================================
+   01b. AUDIO ENGINE — layered synthesised SFX + generative music
+   (no asset files; everything is built from oscillators and noise)
+   ============================================================ */
+let audio=null, master=null, sfxBus=null, musBus=null, noiseBuf=null, convolver=null;
+
+function ac(){
+ if(audio)return audio;
+ try{
+  const Ctor=window.AudioContext||window.webkitAudioContext;
+  if(!Ctor)return null;
+  audio=new Ctor();
+  master=audio.createGain();master.gain.value=.9;master.connect(audio.destination);
+  sfxBus=audio.createGain();sfxBus.gain.value=1;sfxBus.connect(master);
+  musBus=audio.createGain();musBus.gain.value=0;musBus.connect(master);
+  /* soft room reverb: short decaying noise impulse */
+  convolver=audio.createConvolver();
+  const len=Math.floor(audio.sampleRate*.55);
+  const ir=audio.createBuffer(2,len,audio.sampleRate);
+  for(let ch=0;ch<2;ch++){
+   const d=ir.getChannelData(ch);
+   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)*(i<400?i/400:1);
+  }
+  convolver.buffer=ir;
+  const wet=audio.createGain();wet.gain.value=.16;
+  convolver.connect(wet);wet.connect(master);
+ }catch{audio=null}
+ return audio;
+}
+function acResume(){
+ const a=ac();
+ if(!a)return null;
+ if(a.state==='suspended'){try{a.resume()}catch{}}
+ return a;
+}
 function audioSuspend(){
  try{ if(audio&&audio.state==='running')audio.suspend() }catch{}
 }
+/* first user gesture unlocks WebAudio; music starts once unlocked */
+let audioUnlocked=false;
+function unlockAudio(){
+ if(audioUnlocked)return;
+ audioUnlocked=true;
+ try{acResume();if(S.music)musicStart()}catch{}
+}
+function noiseBuffer(){
+ const a=ac();if(!a)return null;
+ if(noiseBuf)return noiseBuf;
+ const len=Math.floor(a.sampleRate*1.2);
+ noiseBuf=a.createBuffer(1,len,a.sampleRate);
+ const d=noiseBuf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+ return noiseBuf;
+}
+function env(gainNode,a,peak,dur,hold=0){
+ const g=gainNode.gain,now=ac().currentTime;
+ g.cancelScheduledValues(now);
+ g.setValueAtTime(0.0001,now);
+ g.exponentialRampToValueAtTime(Math.max(0.0002,peak),now+a);
+ if(hold>0)g.setValueAtTime(Math.max(0.0002,peak),now+a+hold);
+ g.exponentialRampToValueAtTime(0.0001,now+a+hold+dur);
+}
+function osc({f=440,f2=null,type='sine',t=0,a=.004,d=.12,peak=.15,bus=null,rev=false,detune=0}){
+ const acx=ac();if(!acx)return;
+ try{
+  const o=acx.createOscillator(),g=acx.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,acx.currentTime+t);
+  if(detune)o.detune.value=detune;
+  if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(1,f2),acx.currentTime+t+d);
+  env(g,a,peak,d);
+  o.connect(g);g.connect(bus||sfxBus);
+  if(rev&&convolver)g.connect(convolver);
+  o.start(acx.currentTime+t);o.stop(acx.currentTime+t+a+hold(d)+.02);
+ }catch{}
+ function hold(x){return x}
+}
+function noise({dur=.12,peak=.2,f=900,q=1.2,type='bandpass',t=0,bus=null,rev=false,f2=null,curve='exp'}){
+ const acx=ac();if(!acx)return;
+ try{
+  const buf=noiseBuffer();if(!buf)return;
+  const src=acx.createBufferSource();src.buffer=buf;src.loop=true;
+  const flt=acx.createBiquadFilter();flt.type=type;flt.Q.value=q;
+  flt.frequency.setValueAtTime(f,acx.currentTime+t);
+  if(f2)flt.frequency.exponentialRampToValueAtTime(Math.max(20,f2),acx.currentTime+t+dur);
+  const g=acx.createGain();
+  env(g,.004,peak,dur);
+  src.connect(flt);flt.connect(g);g.connect(bus||sfxBus);
+  if(rev&&convolver)g.connect(convolver);
+  src.start(acx.currentTime+t);src.stop(acx.currentTime+t+dur+.05);
+  if(curve==='lin')g.gain.linearRampToValueAtTime(.0001,acx.currentTime+t+dur);
+ }catch{}
+}
+function busDuck(amount=.6,time=.14){
+ if(!musBus||!audio)return;
+ try{
+  const now=audio.currentTime,target=musBus.gain.value;
+  musBus.gain.cancelScheduledValues(now);
+  musBus.gain.setValueAtTime(target,now);
+  musBus.gain.linearRampToValueAtTime(Math.max(.05,target*(1-amount)),now+.02);
+  musBus.gain.linearRampToValueAtTime(target,now+.02+time);
+ }catch{}
+}
+
+/* --- named SFX --- */
+const SFX={
+ hit(heavy=false){
+  if(!S.sound)return;if(!acResume())return;busDuck(.45,.12);
+  noise({dur:.09,peak:heavy?.34:.2,f:heavy?420:760,f2:heavy?140:280,q:.9});
+  osc({f:heavy?72:96,f2:heavy?38:52,type:'sine',d:.16,peak:heavy?.3:.17});
+  osc({f:heavy?260:420,f2:heavy?110:180,type:'triangle',d:.06,peak:.08});
+  if(heavy){noise({dur:.22,peak:.16,f:2400,f2:600,q:.6,t:.01,rev:true});}
+ },
+ crit(){
+  if(!S.sound)return;if(!acResume())return;busDuck(.6,.16);
+  noise({dur:.11,peak:.36,f:520,f2:120,q:.8});
+  osc({f:64,f2:34,type:'sine',d:.22,peak:.34});
+  osc({f:1180,f2:1760,type:'square',d:.07,peak:.07});
+  osc({f:2360,f2:3200,type:'triangle',d:.12,peak:.06,rev:true});
+ },
+ parry(){
+  if(!S.sound)return;if(!acResume())return;busDuck(.5,.12);
+  noise({dur:.05,peak:.22,f:3200,f2:5200,q:2.2});
+  osc({f:620,f2:1500,type:'sawtooth',d:.09,peak:.09});
+  osc({f:1240,f2:2600,type:'triangle',d:.14,peak:.06,rev:true});
+  osc({f:1860,type:'sine',d:.2,peak:.05,rev:true});
+ },
+ perfect(){
+  if(!S.sound)return;if(!acResume())return;busDuck(.7,.18);
+  SFX.parry();
+  osc({f:880,f2:1320,type:'triangle',d:.16,peak:.1,t:.02,rev:true});
+  osc({f:1320,f2:1980,type:'triangle',d:.2,peak:.08,t:.06,rev:true});
+  osc({f:1760,type:'sine',d:.32,peak:.07,t:.11,rev:true});
+  noise({dur:.3,peak:.1,f:6000,q:.5,t:.02,rev:true});
+ },
+ whoosh(dir=1){
+  if(!S.sound)return;if(!acResume())return;
+  noise({dur:.2,peak:.16,f:dir>0?380:2400,f2:dir>0?2600:420,q:1.4,t:0});
+  osc({f:dir>0?180:420,f2:dir>0?420:180,type:'sine',d:.14,peak:.05});
+ },
+ mutation(){
+  if(!S.sound)return;if(!acResume())return;busDuck(.6,.2);
+  osc({f:180,f2:720,type:'sawtooth',d:.34,peak:.12});
+  osc({f:90,f2:360,type:'square',d:.3,peak:.06});
+  osc({f:720,f2:180,type:'triangle',d:.42,peak:.09,t:.12,rev:true});
+  noise({dur:.5,peak:.12,f:300,f2:4200,q:.7,t:.02});
+  osc({f:58,f2:30,type:'sine',d:.5,peak:.2,t:.2});
+ },
+ telegraph(){
+  if(!S.sound)return;if(!acResume())return;busDuck(.3,.08);
+  osc({f:240,f2:420,type:'square',d:.12,peak:.07});
+  osc({f:240,f2:420,type:'square',d:.12,peak:.07,t:.14});
+ },
+ ui(tick=true){
+  if(!S.sound)return;if(!acResume())return;
+  if(tick){osc({f:1320,f2:1180,type:'square',d:.025,peak:.03});}
+  else{osc({f:660,type:'triangle',d:.08,peak:.05});}
+ },
+ error(){
+  if(!S.sound)return;if(!acResume())return;
+  osc({f:220,f2:150,type:'sawtooth',d:.16,peak:.08});
+  osc({f:110,f2:80,type:'square',d:.2,peak:.05,t:.02});
+ },
+ success(){
+  if(!S.sound)return;if(!acResume())return;busDuck(.3,.1);
+  [523,659,784,1047].forEach((f,i)=>osc({f:f,type:'triangle',d:.18,peak:.09,t:i*.06,rev:true}));
+ },
+ coin(){
+  if(!S.sound)return;if(!acResume())return;
+  osc({f:1560,f2:2100,type:'square',d:.06,peak:.05});
+  osc({f:2100,type:'triangle',d:.14,peak:.04,t:.05});
+ },
+ levelUp(){
+  if(!S.sound)return;if(!acResume())return;busDuck(.4,.15);
+  [392,523,659,784,1046].forEach((f,i)=>osc({f,type:'sawtooth',d:.14,peak:.05,t:i*.055,rev:true}));
+  noise({dur:.5,peak:.12,f:400,f2:5000,q:.6,t:.05});
+ },
+ ascend(){
+  if(!S.sound)return;if(!acResume())return;busDuck(.6,.2);
+  [262,392,523,659,784,1046,1318].forEach((f,i)=>osc({f,type:'triangle',d:.3,peak:.07,t:i*.08,rev:true}));
+  noise({dur:.9,peak:.14,f:200,f2:8000,q:.5});
+ },
+ openChest(){
+  if(!S.sound)return;if(!acResume())return;busDuck(.4,.15);
+  noise({dur:.18,peak:.16,f:260,f2:1200,q:1.1});
+  osc({f:140,f2:260,type:'triangle',d:.2,peak:.12});
+  [660,880,1320].forEach((f,i)=>osc({f,type:'triangle',d:.22,peak:.05,t:.16+i*.05,rev:true}));
+ },
+ overtime(){
+  if(!S.sound)return;if(!acResume())return;busDuck(.5,.2);
+  [440,330,440,330].forEach((f,i)=>osc({f,type:'sawtooth',d:.16,peak:.08,t:i*.12}));
+ },
+ win(){SFX.success();osc({f:1568,type:'triangle',d:.4,peak:.08,t:.25,rev:true});},
+ lose(){
+  if(!S.sound)return;if(!acResume())return;
+  [330,262,196,131].forEach((f,i)=>osc({f,type:'sawtooth',d:.28,peak:.08,t:i*.14}));
+  noise({dur:.6,peak:.1,f:900,f2:120,q:.6});
+ },
+ hurt(){
+  if(!S.sound)return;if(!acResume())return;
+  osc({f:150,f2:70,type:'square',d:.12,peak:.1});
+ }
+};
+
+/* --- generative music loop (bass + pad + arp), runs on a lookahead scheduler --- */
+const MUS={
+ on:false,step:0,next:0,timer:null,bpm:96,
+ bass:[0,0,7,0, -2,-2,5,-2, 3,3,10,3, 5,5,12,7],
+ arp:[12,15,19,15, 12,17,19,22, 15,19,22,19, 17,22,24,22],
+ pad:[0,-2,3,5]
+};
+function musicStart(){
+ if(!S.music||MUS.on)return;
+ const a=acResume();if(!a)return;
+ MUS.on=true;MUS.next=a.currentTime+.08;
+ try{musBus.gain.cancelScheduledValues(a.currentTime);
+  musBus.gain.setValueAtTime(.0001,a.currentTime);
+  musBus.gain.linearRampToValueAtTime(.55,a.currentTime+1.2);
+ }catch{}
+ clearInterval(MUS.timer);
+ MUS.timer=setInterval(musicSchedule,140);
+}
+function musicStop(){
+ if(!MUS.on)return;
+ MUS.on=false;
+ clearInterval(MUS.timer);MUS.timer=null;
+ try{ if(audio&&musBus){musBus.gain.cancelScheduledValues(audio.currentTime);
+  musBus.gain.setTargetAtTime(.0001,audio.currentTime,.12);} }catch{}
+}
+function midi(n){return 440*Math.pow(2,(n-69)/12)}
+function musicSchedule(){
+ if(!MUS.on||!audio||audio.state!=='running')return;
+ const a=audio,spb=60/MUS.bpm/4;            /* 16th step */
+ while(MUS.next<a.currentTime+.35){
+  const s=MUS.step%16,t=MUS.next-a.currentTime;
+  if(t<0){MUS.next+=spb;MUS.step++;continue}
+  /* bass */
+  try{
+   const o=a.createOscillator(),g=a.createGain(),flt=a.createBiquadFilter();
+   flt.type='lowpass';flt.frequency.value=420;flt.Q.value=2;
+   o.type='sawtooth';o.frequency.value=midi(36+MUS.bass[s]);
+   g.gain.setValueAtTime(.0001,MUS.next);
+   g.gain.exponentialRampToValueAtTime(.2,MUS.next+.02);
+   g.gain.exponentialRampToValueAtTime(.0001,MUS.next+spb*1.7);
+   o.connect(flt);flt.connect(g);g.connect(musBus);
+   o.start(MUS.next);o.stop(MUS.next+spb*2);
+  }catch{}
+  /* arp every 2 steps */
+  if(s%2===0){
+   try{
+    const o=a.createOscillator(),g=a.createGain();
+    o.type='triangle';o.frequency.value=midi(60+MUS.arp[s]);
+    g.gain.setValueAtTime(.0001,MUS.next);
+    g.gain.exponentialRampToValueAtTime(.06,MUS.next+.01);
+    g.gain.exponentialRampToValueAtTime(.0001,MUS.next+spb*1.4);
+    o.connect(g);g.connect(musBus);if(convolver)g.connect(convolver);
+    o.start(MUS.next);o.stop(MUS.next+spb*2);
+   }catch{}
+  }
+  /* pad on bar start */
+  if(s===0){
+   for(const off of MUS.pad){
+    try{
+     const o=a.createOscillator(),g=a.createGain(),flt=a.createBiquadFilter();
+     flt.type='lowpass';flt.frequency.value=900;
+     o.type='sawtooth';o.frequency.value=midi(48+off);
+     o.detune.value=(Math.random()*12-6);
+     g.gain.setValueAtTime(.0001,MUS.next);
+     g.gain.exponentialRampToValueAtTime(.045,MUS.next+.9);
+     g.gain.exponentialRampToValueAtTime(.0001,MUS.next+spb*14);
+     o.connect(flt);flt.connect(g);g.connect(musBus);
+     o.start(MUS.next);o.stop(MUS.next+spb*16);
+    }catch{}
+   }
+  }
+  MUS.next+=spb;MUS.step++;
+ }
+}
+/* legacy wrapper kept for old call sites: sound(freq,dur,type) */
 function sound(freq=400,duration=.06,type='sine'){
  if(!S.sound)return;
+ if(!acResume())return;
  try{
-  audio??=new (window.AudioContext||window.webkitAudioContext)();
-  if(audio.state==='suspended')audio.resume();
-  const o=audio.createOscillator(),v=audio.createGain();
+  const o=audio.createOscillator(),g=audio.createGain();
   o.type=type;o.frequency.value=freq;
-  v.gain.setValueAtTime(.046,audio.currentTime);
-  v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
-  o.connect(v);v.connect(audio.destination);
+  g.gain.setValueAtTime(.04,audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+  o.connect(g);g.connect(sfxBus);
   o.start();o.stop(audio.currentTime+duration);
  }catch{}
 }
+const HAPTIC_PATTERNS={light:[8],medium:[14],heavy:[22],crit:[10,28,22],parry:[16,24,16],mutate:[18,34,18],error:[14,40,14]};
 function haptic(type='light'){
  if(!S.vibration)return;
  try{
   const h=tgAtLeast('6.1')?TG?.HapticFeedback:null;
   if(h){
    if(['success','warning','error'].includes(type))h.notificationOccurred(type);
+   else if(type==='crit'||type==='parry'||type==='mutate')h.impactOccurred('heavy');
    else h.impactOccurred(type);
-  }else navigator.vibrate?.(type==='heavy'?35:12);
+  }else navigator.vibrate?.(HAPTIC_PATTERNS[type]||HAPTIC_PATTERNS.light);
  }catch{}
 }
 let toastTimer;
@@ -1556,9 +2003,11 @@ function mammal(c,id,t,accent){
 
 function fighter(c,id,x,y,scale,t,options={}){
  const{
-  flip=false,donor=-1,power=false,hit=0,action=0,dead=false
+  flip=false,donor=-1,power=false,hit=0,action=0,dead=false,
+  focus=0,wind=0,vel=0,skin=0
  }=options;
- const accent=power?C:donor>=0?HEROES[donor].color:HEROES[id].color;
+ let accent=power?C:donor>=0?HEROES[donor].color:HEROES[id].color;
+ if(skin===1)accent='#ff8a5c';
 
  c.save();
  c.translate(x,y);
@@ -1566,6 +2015,7 @@ function fighter(c,id,x,y,scale,t,options={}){
  c.rotate(dead?-.8:action*.09);
  c.translate(-110,-199);
  c.lineJoin='round';c.lineCap='round';
+ if(skin===2){try{c.filter='hue-rotate(96deg) saturate(1.35) brightness(1.04)'}catch{}}
 
  if(donor>=0||power){
   const colors=[HEROES[id].color,accent];
@@ -1584,15 +2034,38 @@ function fighter(c,id,x,y,scale,t,options={}){
  c.shadowBlur=0;
 
  c.save();
+ /* --- animation layer: anticipation, squash & stretch, lean --- */
+ const lean=clamp(vel*.0009,-.12,.12);
+ const back=wind>0?wind*11:0;
+ const stretch=clamp(Math.abs(vel)*.00055,0,.12)+back*.012;
+ const squash=1-stretch*.55;
  c.translate(110,180);
- c.scale(1+Math.sin(t*2.2)*.005,1+Math.sin(t*2.2)*.009);
+ c.scale(1+squash,1+stretch);
+ c.rotate(lean);
  c.translate(-110,-180);
+ if(back)c.translate(-back*(flip?-1:1),0);
+ c.translate(0,Math.sin(t*2.2)*.9);
+
+ const look=focus!==0?{dx:focus*.045,dy:focus*.012}:null;
+ if(look){c.translate(110,120);c.transform(1,0,look.dx,1,0,0);c.translate(-110,-120)}
 
  if(id===0)goose(c,t,accent);
  else if(id===2)owl(c,t,accent);
  else mammal(c,id,t,accent);
 
  c.restore();
+
+ /* --- secondary motion: speed streaks / afterimage while moving --- */
+ if(Math.abs(vel)>140){
+  const dir=Math.sign(vel);
+  c.globalAlpha=clamp(Math.abs(vel)/900,.05,.3);
+  for(let j=0;j<4;j++){
+   const off=28+j*26;
+   curve(c,[110-dir*off,118,40-dir*off,150,180-dir*off,170,110-dir*off,186],
+    accent,2.2);
+  }
+  c.globalAlpha=1;
+ }
 
  if(donor>=0){
   c.save();c.translate(58,119);
@@ -1614,6 +2087,9 @@ function fighter(c,id,x,y,scale,t,options={}){
   c.globalAlpha=hit*.55;
   c.globalCompositeOperation='screen';
   glow(c,118,110,115,'#ff3152');
+  c.globalCompositeOperation='source-over';
+  c.globalAlpha=clamp(hit*1.6,0,1)*.35;
+  ellipse(c,110,120,92,86,'#fff6f0');
  }
  c.restore();
 }
@@ -1724,7 +2200,7 @@ function capsule(c,id,t,donor=-1){
   ellipse(c,x-r*.3,y-r*.35,r*.25,r*.2,'#deffef99');
  }
 
- fighter(c,id,180,228+Math.sin(t*1.9)*2.5,1.005,t,{donor});
+ fighter(c,id,180,228+Math.sin(t*1.9)*2.5,1.005,t,{donor,skin:skinOf(id),focus:Math.sin(t*.6)*.6});
 
  const scan=42+(Math.sin(t*1.22)*.5+.5)*175;
  c.fillStyle=gradient(c,0,scan-29,0,scan+5,
@@ -1787,7 +2263,7 @@ function drawPortraits(t){
   if(visible===false)continue;
   c.clearRect(0,0,80,75);
   glow(c,40,39,45,HEROES[id].color);
-  fighter(c,id,40,80,.395,t+id*.7,{donor:S.graft[id]?.donor??-1});
+  fighter(c,id,40,80,.395,t+id*.7,{donor:S.graft[id]?.donor??-1,skin:skinOf(id)});
  }
 }
 function getCapsuleBg(){
@@ -1826,8 +2302,6 @@ function refreshDay(){
   }));
  }
 }
-const ENERGY_STEP=15*60*1000;
-const ENERGY_CAP=5;
 function energyProgressNow(){
  S.energyProgress=clamp(S.energyProgress,0,1);
  if(S.energy>=ENERGY_CAP){S.energyProgress=1;S.energyTime=Date.now();return S.energyProgress}
@@ -1852,8 +2326,11 @@ function recoverEnergy(){
  save();
 }
 function addEnergy(n){
- if(S.energy<ENERGY_CAP){S.energyProgress=energyProgressNow();S.energyTime=Date.now();return}
- S.energy+=n;S.energyTime=Date.now();
+ if(S.energy<ENERGY_CAP){
+  const prog=energyProgressNow();
+  S.energyProgress=prog;S.energyTime=Date.now();
+ }
+ S.energy+=n;
 }
 function spendEnergy(){
  if(S.energy<=0)return false;
@@ -1922,9 +2399,9 @@ function auctionTick(){
      S[l.currency]+=l.bid;
      logMessage(`+${l.bid} ${l.currency==='gold'?'G':'D'} · ${partName(l.item)}`);
      toast(T('Лот продан','Лот продано','Lot sold'));
-    }else S.inventory.push(l.item);
+    }else chestAdd(l.item.id);
    }else if(l.mine){
-    S.inventory.push(l.item);
+    storeTrophy(l.item);
     logMessage(partName(l.item));
    }
    S.lots=S.lots.filter(x=>x.id!==l.id);
@@ -1968,9 +2445,11 @@ function bidLot(id,buyout=false){
  }
  S[l.currency]-=cost;
  if(next>=l.buy){
-  S.inventory.push(l.item);
   S.lots=S.lots.filter(x=>x.id!==id);
-  toast(T('Трофей получен','Трофей отримано','Trophy acquired'));
+  const stored=storeTrophy(l.item);
+  toast(stored?T('Трофей в сундуке','Трофей у скрині','Trophy stored in chest')
+   :T('Трофей получен (сундук полон)','Трофей отримано (скриня повна)','Trophy acquired (chest full)'));
+  SFX.openChest();
  }else{
   l.bid=next;l.mine=true;l.hasBid=true;
   toast(T('Ставка принята','Ставку прийнято','Bid placed'));
@@ -1980,6 +2459,13 @@ function bidLot(id,buyout=false){
 function removeItem(id){
  S.inventory=S.inventory.filter(x=>x.id!==id);
  S.slots=S.slots.map(x=>x===id?null:x);
+ S.chest.queue=S.chest.queue.filter(x=>x!==id);
+}
+/* every trophy won/bought goes to the chest; if the chest is full it lands in the bag */
+function storeTrophy(part){
+ S.inventory.push(part);
+ if(S.chest.queue.length<S.chest.cap){chestAdd(part.id);return true}
+ return false;
 }
 function listModal(){
  if(!S.inventory.length)return error(T('Нет трофеев','Немає трофеїв','No trophies'));
@@ -2188,7 +2674,15 @@ function capsuleView(){
  </div>
  <div class="section-title mt-4">
  <span class="label">${T('Боевые мутации','Бойові мутації','Combat mutations')}</span>
- <button class="tiny green inv-link" data-a="inventory">${T('Трофеи','Трофеї','Trophies')} (${S.inventory.length}) ›</button>
+ </div>
+ <div class="meta-grid">
+  <button class="btn ghost" data-a="ascend" data-v="${i}">${icon('star',13,Y)} ${T('Звёзды','Зірки','Stars')} ${S.ascend[i]}/3</button>
+  <button class="btn ghost" data-a="skins" data-v="${i}">${icon('dna',13,C)} ${T('Скины','Скіни','Skins')}</button>
+  <button class="btn ghost" data-a="runes">${icon('capsule',13,G)} ${T('Руны','Руни','Runes')}</button>
+ </div>
+ <div class="chest-links">
+  <button class="tiny green inv-link" data-a="inventory">${T('Трофеи','Трофеї','Trophies')} (${S.inventory.length}) ›</button>
+  <button class="tiny inv-link" style="color:${S.chest.queue.length?Y:'#8fa2b1'}" data-a="chest">${icon('chest',14,S.chest.queue.length?Y:'#8fa2b1')} ${T('Сундук','Скриня','Chest')} · ${S.chest.queue.length}/${S.chest.cap} ›</button>
  </div>
  ${mutationSlots()}
  <div class="cta-bar">
@@ -2277,7 +2771,7 @@ function itemCard(p,actions='',highlight=false){
 
 function shopView(){
  const goods=[
- ['energy',T('Энергетик','Енергетик','Energy drink'),T('+3 энергии','+3 енергії','+3 energy'),150,'#ffad37'],
+ ['energy',T('Энергетик','Енергетик','Energy drink'),T('+5 энергии','+5 енергії','+5 energy'),150,'#ffad37'],
  ['dna',T('Стабилизатор генома','Стабілізатор геному','Genome stabilizer'),T('+15% к следующему синтезу','+15% до наступного синтезу','+15% next synthesis chance'),450,C],
  ['flask',T('Ремнабор','Ремкомплект','Repair kit'),T('+2 заряда мутации','+2 заряди мутації','+2 mutation charges'),220,G]
  ];
@@ -2291,10 +2785,11 @@ function shopView(){
  </div></div>`).join('')}
  </div>
  <div class="card mt-3 small muted">
- ${T('Энергия восстанавливается по 1 единице каждые 15 минут до 5. Купленная энергия может превышать лимит.',
- 'Енергія відновлюється по 1 одиниці кожні 15 хвилин до 5. Куплена енергія може перевищувати ліміт.',
- 'Energy regenerates by 1 every 15 minutes up to 5. Purchased energy can exceed the cap.')}
- </div>`;
+ ${T('Энергия восстанавливается по 1 единице каждые 15 минут до 15. Купленная энергия может превышать лимит.',
+ 'Енергія відновлюється по 1 одиниці кожні 15 хвилин до 15. Куплена енергія може перевищувати ліміт.',
+ 'Energy regenerates by 1 every 15 minutes up to 15. Purchased energy can exceed the cap.')}
+ </div>
+`;
 }
 
 function timerText(end){
@@ -2389,6 +2884,83 @@ function rankView(){
  <div class="mt-3">${[ratingsView,metaView,bountyView][rankTab]()}</div>`;
 }
 
+/* ---------- ascension (stars) ---------- */
+function ascendView(i){
+ const star=S.ascend[i]||0;
+ const max=3;
+ const cost=star<max?ASCEND_COST[star]:0;
+ const dna=star<max?ASCEND_DNA[star]:0;
+ return `<div class="stack">
+  <div class="card text-center" style="margin:0">
+   <div class="display gold" style="font-size:34px;letter-spacing:6px">${'★'.repeat(star)}${'☆'.repeat(max-star)}</div>
+   <p class="small muted mt-2">${T(`${short(i)} · звёзд ${star}/${max}`,`${short(i)} · зірок ${star}/${max}`,`${short(i)} · ${star}/${max} stars`)}</p>
+   <p class="note mt-2">${T('Каждая звезда: +18% HP и ATK, +2 брони, +2 уворота, +2 крита, +3% скорости.',
+    'Кожна зірка: +18% HP і ATK, +2 броні, +2 ухилення, +2 крита, +3% швидкості.',
+    'Each star: +18% HP and ATK, +2 armor, +2 evasion, +2 crit, +3% speed.')}</p>
+  </div>
+  ${star<max?`<div class="card" style="margin:0">
+   <div class="between"><span>${T('Стоимость','Вартість','Cost')}</span>
+    <span class="gold">${icon('gold',14,Y)} ${fmt(cost)} · ${icon('dna',14,C)} ${fmt(dna)}</span></div>
+   <div class="mt-3">${btn(`${'★'} ${T('Повысить','Підвищити','Ascend')}`,'ascendDo',i,'greenbtn full')}</div>
+  </div>`:`<div class="card text-center small muted" style="margin:0">${T('Максимум звёзд достигнут','Максимум зірок досягнуто','Max stars reached')}</div>`}
+ </div>`;
+}
+
+/* ---------- skin picker (pure recolour, no new art) ---------- */
+function skinsView(i){
+ const cur=S.skin[i]||0;
+ return `<div class="stack">
+  <p class="note">${T('Скины меняют цветовую схему модели бойца. Характеристики не меняются.',
+   'Скіни змінюють колірну схему моделі бійця. Характеристики не змінюються.',
+   'Skins recolour the fighter model. Stats are unaffected.')}</p>
+  ${SKIN_NAMES.map((n,k)=>`
+  <div class="card between" style="margin:0">
+   <div><b>${T(...n)}</b><div class="tiny muted">${k===0?T('Базовый','Базовий','Default'):k===1?T('Тёплый акцент','Теплий акцент','Warm accent'):T('Кислотный сдвиг','Кислотний зсув','Acid shift')}</div></div>
+   ${k===cur
+    ?`<span class="badge gold">${T('Активен','Активний','Active')}</span>`
+    :(k===0?btn(T('Выбрать','Вибрати','Select'),'skinSet',i+':'+k,'ghost')
+      :btn(`${icon('gem',13)} ${SKIN_PRICE}`,'skinBuy',i+':'+k,'ghost'))}
+  </div>`).join('')}
+ </div>`;
+}
+
+/* ---------- rune loadout ---------- */
+function runesView(){
+ const owned=RUNES.filter(r=>S.runes.includes(r.id));
+ const free=RUNES.filter(r=>!S.runes.includes(r.id));
+ const counts={};
+ for(const id of S.runes){if(!id)continue;const r=RUNE_BY_ID[id];counts[r.donor]=(counts[r.donor]||0)+1}
+ const active=SYNERGIES.filter(s=>counts[s.donor]>=s.need);
+ return `<div class="stack">
+  <p class="note">${T('4 слота рун. Две руны одного происхождения дают синергию.',
+   '4 слоти рун. Дві руни одного походження дають синергію.',
+   'Four rune slots. Two runes of the same origin unlock a synergy.')}</p>
+  <div class="grid-4">${S.runes.map((id,k)=>`
+   <button class="rune-slot ${id?'on':''}" data-a="runeSlot" data-v="${k}">
+    <span class="rune-ic" style="color:${id?RUNE_BY_ID[id].color:'#3b4b58'}">${icon('star',22)}</span>
+    <b class="tiny">${id?T(...RUNE_BY_ID[id].n):T('Пусто','Порожньо','Empty')}</b>
+   </button>`).join('')}</div>
+  <div class="label">${T('Синергии','Синергії','Synergies')}</div>
+  ${active.length?active.map(s=>`<div class="card small" style="margin:0;border-color:${G}55">
+    <b class="green">${T(...s.n)}</b><div class="tiny muted">${T(...s.d)}</div></div>`).join('')
+   :`<div class="card small muted" style="margin:0">${T('Пока нет активных синергий.','Поки немає активних синергій.','No active synergies yet.')}</div>`}
+  <div class="label mt-3">${T('Руны','Руни','Runes')}</div>
+  ${RUNES.map(r=>{
+   const ownedIt=owned.includes(r);
+   const cnt=S.runes.filter(x=>x===r.id).length;
+   return `<div class="card" style="margin:0;${ownedIt?`border-color:${r.color}55`:''}">
+    <div class="row">
+     <span style="color:${r.color};background:#0a1119;padding:10px;border-radius:10px">${icon('star',22)}</span>
+     <div class="grow"><b>${T(...r.n)}${cnt>1?` ×${cnt}`:''}</b>
+      <div class="tiny muted">${T(...r.d)}</div></div>
+     ${ownedIt
+      ?(cnt>0?btn(T('Снять','Зняти','Remove'),'runeToggle',r.id,'ghost'):btn(T('Надеть','Вдягти','Equip'),'runeToggle',r.id,'cyanbtn'))
+      :btn(`${icon('gold',13,Y)} ${fmt(r.price)}`,'runeBuy',r.id,'ghost')}
+    </div></div>`;
+  }).join('')}
+ </div>`;
+}
+
 function profileView(){
  const l=league(),total=S.wins+S.losses;
  return `
@@ -2420,7 +2992,7 @@ function profileView(){
  <option value="uk" ${S.lang==='uk'?'selected':''}>Українська (UK)</option>
  <option value="en" ${S.lang==='en'?'selected':''}>English (EN)</option>
  </select>
- ${[['sound',T('Звук','Звук','Sound')],['vibration',T('Вибрация','Вібрація','Vibration')]].map(([key,n])=>`
+ ${[['sound',T('Звук','Звук','Sound')],['music',T('Музыка','Музика','Music')],['vibration',T('Вибрация','Вібрація','Vibration')]].map(([key,n])=>`
  <div class="between mt-4"><span>${n}</span>
  <button class="toggle ${S[key]?'on':''}" role="switch" aria-checked="${S[key]}"
  data-a="toggle" data-v="${key}"><i></i></button></div>`).join('')}
@@ -2438,7 +3010,7 @@ function profileView(){
  ${btn(S.premium?T('Отключить Premium','Вимкнути Premium','Disable Premium'):
  T('Активировать демо-Premium','Активувати демо-Premium','Activate demo Premium'),'premium','','full '+(S.premium?'ghost':'greenbtn'))}
  </div>
- <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v1.0 · LOCAL DEMO</div>`;
+ <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v3.0 · LOCAL DEMO</div>`;
 }
 
 function activeInputId(){
@@ -2526,18 +3098,39 @@ function importModal(){
    05. INVENTORY / EVOLUTION / STORE ACTIONS
    ============================================================ */
 
-function inventoryModal(slot=null){
- modal(T('Банк трофеев','Банк трофеїв','Trophy bank'),`
- ${slot!==null?`<div class="mb-3">${btn(T('Очистить слот','Очистити слот','Clear slot'),'unequip',slot,'ghost full')}</div>`:''}
- ${S.inventory.length?S.inventory.map(p=>itemCard(p,
- slot!==null?btn(T('Установить','Встановити','Equip'),'equip',slot+':'+p.id,'greenbtn full',p.q<=0):
- `<div class="row">
- ${btn(T('Слот 1','Слот 1','Slot 1'),'equip','0:'+p.id,'grow',p.q<=0)}
- ${hasSlot(1)?btn(T('Слот 2','Слот 2','Slot 2'),'equip','1:'+p.id,'grow',p.q<=0):''}
- </div>`)).join(''):
- `<div class="card small muted">${T('Побеждайте противников или покупайте трофеи на аукционе.',
- 'Перемагайте противників або купуйте трофеї на аукціоні.',
- 'Defeat enemies or purchase trophies at auction.')}</div>`}`);
+function chestHas(id){return S.chest.queue.includes(id)}
+function chestAdd(id){
+ if(!chestHas(id))S.chest.queue.push(id);
+}
+function chestRemove(id){
+ S.chest.queue=S.chest.queue.filter(x=>x!==id);
+}
+function inventoryModal(mode=null){
+ const inChest=S.inventory.filter(p=>chestHas(p.id));
+ const bag=S.inventory.filter(p=>!chestHas(p.id));
+ const slotMode=Number.isInteger(mode);
+ if(slotMode)bag.unshift(...inChest);   /* slot picker lists everything, chest first */
+ const rowFor=(p)=>slotMode
+  ? btn(T('В слот','У слот','Equip'),'equip',mode+':'+p.id,'greenbtn full',p.q<=0)
+  : `<div class="row">
+     ${btn(T('Слот 1','Слот 1','Slot 1'),'equip','0:'+p.id,'grow',p.q<=0)}
+     ${hasSlot(1)?btn(T('Слот 2','Слот 2','Slot 2'),'equip','1:'+p.id,'grow',p.q<=0):''}
+    </div>`;
+ const renderIt=(p,fromChest)=>itemCard(p,`
+  ${fromChest?`<div class="mb-2">${btn(T('Вынуть из сундука','Вийняти зі скрині','Take out'),'chestOut',p.id,'ghost full')}</div>`:''}
+  ${rowFor(p)}
+  <div class="row mt-2">
+   ${btn(p.lvl>=PART_MAX_LEVEL?`${T('Улучшить','Покращити','Upgrade')} MAX`:`${T('Улучшить','Покращити','Upgrade')} <span class="cost">${icon('gold',13,Y)} ${PART_LVL_COST[p.lvl||0]}</span>`,'partUp',p.id,'grow cyanbtn nowrap',p.lvl>=PART_MAX_LEVEL)}
+   ${btn(T('В сундук','У скриню','To chest'),'chestIn',p.id,'grow ghost',fromChest)}
+  </div>`);
+ modal(slotMode?T('Выбери мутацию','Вибери мутацію','Pick a mutation'):T('Сундук','Скриня','Chest'),`
+ ${!slotMode?`<p class="note mb-3">${T('Трофеи из аукциона и боя попадают в сундук. Вместимость: ','Трофеї з аукціону й бою потрапляють у скриню. Місткість: ','Auction and battle trophies go to your chest. Capacity: ')}${inChest.length}/${S.chest.cap}</p>`:''}
+ ${!slotMode&&inChest.length?`<div class="label mb-2">${T('В сундуке','У скрині','In chest')} · ${inChest.length}</div>
+  <div class="stack">${inChest.map(p=>renderIt(p,true)).join('')}</div>`:''}
+ ${!slotMode?`<div class="label mt-4 mb-2">${T('Сумка','Сумка','Bag')} · ${bag.length}</div>`:''}
+ ${bag.length?`<div class="stack">${bag.map(p=>renderIt(p,false)).join('')}</div>`:
+  `<div class="card small muted">${T('Побеждайте противников или покупайте трофеи на аукционе.','Перемагайте противників або купуйте трофеї на аукціоні.','Defeat enemies or purchase trophies at auction.')}</div>`}
+ ${slotMode?`<div class="mt-3">${btn(T('Очистить слот','Очистити слот','Clear slot'),'unequip',mode,'ghost full')}</div>`:''}`);
 }
 
 function heroSelect(i){
@@ -2693,25 +3286,73 @@ function startFight(){
  if(!S.premium&&S.ads<cap&&S.energy>1){
   S.ads++;save();
   showAd(beginBattle);
- }else beginBattle();
+ }else{
+  /* consume energy inside the battle starter so the ad path can reuse it */
+  if(!spendEnergy())return;
+  beginBattle(true);
+ }
 }
 
+/* ---------- passive runes → combat modifiers ---------- */
+function neutralMods(){
+ return {dmg:1,taken:1,evade:0,cdr:1,bleed:1,gold:1,rage:0,poison:1,windup:0,
+  regen:0,reflect:0,drop:0,healOnHit:1,firstCrit:false,chain:false,
+  poisonPlus:0,poisonNoHeal:false,overtime:1,syn:{}};
+}
+function buildMods(runes){
+ const m=neutralMods();
+ const ids=(runes||[]).filter(id=>RUNE_BY_ID[id]);
+ const donors={};
+ for(const id of ids){
+  const r=RUNE_BY_ID[id];
+  donors[r.donor]=(donors[r.donor]||0)+1;
+  switch(id){
+   case 'blood':m.dmg*=1.06;m.enemyHealCut=1;break;
+   case 'ice':m.taken*=.94;break;
+   case 'wind':m.evade+=8;m.cdr*=1.06;break;
+   case 'iron':m.bleed*=1.16;break;
+   case 'luck':m.gold*=1.2;break;
+   case 'rage':m.rage=.45;break;
+   case 'plague':m.poison*=1.18;break;
+   case 'core':m.windup=.25;break;
+  }
+ }
+ for(const syn of SYNERGIES){
+  if((donors[syn.donor]||0)>=syn.need){
+   m.syn[syn.bonus]=true;
+   if(syn.bonus==='blood')m.healOnHit=.75;
+   if(syn.bonus==='ice')m.reflect=Math.max(m.reflect,.2);
+   if(syn.bonus==='wind')m.firstCrit=true;
+   if(syn.bonus==='iron')m.regen+=.012;
+   if(syn.bonus==='luck')m.drop+=.10;
+   if(syn.bonus==='rage')m.overtime=1.12;
+   if(syn.bonus==='plague'){m.poisonPlus+=2;m.poisonNoHeal=true}
+   if(syn.bonus==='core')m.chain=true;
+  }
+ }
+ return m;
+}
+function playerMods(){return buildMods(S.runes)}
+
 function combatant(id,player,level=0,graft=null){
- const raw=player?currentStats(id):{
+ const star=player?(S.ascend[id]||0):0;
+ const raw=player?currentStats(id,undefined,star):{
   ...HEROES[id],
   hp:Math.round(HEROES[id].hp*(1+level*.075)),
   atk:Math.round(HEROES[id].atk*(1+level*.07))
  };
  const g=graft||{donor:-1,level:0};
+ const mods=player?playerMods():neutralMods();
  return {
   id,player,...raw,max:raw.hp,donor:g.donor,graftLevel:g.level,
   x:player?77:283,home:player?77:283,vx:0,
-  cd:0,stun:0,inv:0,immortal:0,slow:0,speed:0,skin:0,
+  cd:0,stun:0,inv:0,immortal:0,slow:0,speed:0,skin:0,shield:0,
   evasion:0,regen:0,bleed:0,poison:0,suppress:0,
-  hit:0,action:0,mutated:0,guard:0,
-  once:false,stealCD:0,attacks:0,
+  hit:0,action:0,mutated:0,guard:0,pre:0,
+  once:false,stealCD:0,attacks:0,hits:0,
   burst:[],bleedPower:0,poisonPower:0,
-  move:0,power:1
+  mods,windupT:0,charged:false,firstStrike:true,
+  move:0,power:1,eva:raw.eva+(mods.evade||0)
  };
 }
 function affinity(f,id){
@@ -2719,10 +3360,11 @@ function affinity(f,id){
  return f.donor===id?.25+f.graftLevel*.15:0;
 }
 function effectiveSpeed(f){
- return f.spd*(f.speed>0?1.15:1)*(f.slow>0?.68:1);
+ const cdr=f.mods?.cdr||1;
+ return f.spd*(f.speed>0?1.15:1)*(f.slow>0?.68:1)*cdr;
 }
-function beginBattle(){
- if(!spendEnergy())return;
+function beginBattle(paid=false){
+ if(!paid&&!spendEnergy())return;
  const rank=league();
  const playerIds=S.mode?[...S.team]:[S.selected];
  const enemyIds=[];
@@ -2761,11 +3403,12 @@ function beginBattle(){
   particles:[],texts:[],kills:[],log:'',
   rank,mode:S.mode,ended:false,transition:0,
   goldBonus:playerIds.includes(4)?1.2:1,
-  award:null
+  award:null,af:S.autofight,afT:0
  };
  if(!getItem(S.slots[0])&&hasSlot(1))battle.slot=1;
  battle.showHint=!S.tutorialDone;
  battle.hintTimer=0;
+ if(S.music){MUS.bpm=124;musicStart()}
  save();updateHeader();
  stageCtx=null;portraitContexts=[];
  portraitRO?.disconnect();
@@ -2797,10 +3440,15 @@ function beginBattle(){
  </div>
  <div id="battleLog" class="card small logline"></div>
  <div class="battle-slots row" id="combatSlots"></div>
- <div class="controls">
- ${combatButton('attack','sword',T('Рывок / Атака','Ривок / Атака','Dash / Attack'))}
- ${combatButton('parry','shield',T('Отскок / Парирование','Відскок / Парирування','Dodge / Parry'),'<div class="pring" id="parryRing"></div>')}
- ${combatButton('mutate','dna',T('Мутация','Мутація','Mutation'))}
+ <div class="controls v3">
+ ${combatButton('attack','sword',T('Атака','Атака','Attack'))}
+ ${combatButton('jump','dna',T('Прыжок','Стрибок','Leap'))}
+ ${combatButton('block','shield',T('Блок','Блок','Block'))}
+ ${combatButton('parry','shield',T('Парирование','Парирування','Parry'),'<div class="pring" id="parryRing"></div>')}
+ </div>
+ <div class="controls v3 duo">
+  ${combatButton('mutate','flask',T('Мутация','Мутація','Mutation'))}
+  ${combatButton('autofight',S.autofight?'pause':'sword',T('Авто-бой','Авто-бій','Auto-battle'),'','auto')}
  </div>
  </div>`;
  battle.ctx=makeCanvas($('arena'),360,285);
@@ -2809,8 +3457,8 @@ function beginBattle(){
  battleHUD(true);
  haptic('heavy');sound(120,.25,'triangle');
 }
-function combatButton(action,ic,label,extra=''){
- return `<button data-a="${action}" class="combat-btn ${action}">
+function combatButton(action,ic,label,extra='',cls=''){
+ return `<button data-a="${action}" class="combat-btn ${action} ${cls}">
  ${icon(ic,27)}<span>${label}</span><div class="cd" id="cd-${action}"></div>${extra}</button>`;
 }
 function combatSlots(){
@@ -2885,7 +3533,9 @@ function battleHUD(force=false){
  const cds=[
   ['attack',clamp(p.cd*effectiveSpeed(p)/.78,0,1)],
   ['parry',clamp(b.parryCD/1.45,0,1)],
-  ['mutate',clamp(b.mutCD/4.5,0,1)]
+  ['mutate',clamp(b.mutCD/4.5,0,1)],
+  ['jump',clamp(p.cd*effectiveSpeed(p)/.95,0,1)],
+  ['block',p.guard>0?clamp(p.guard/.5,0,1):0]
  ];
  for(const [key,value] of cds){
   const cd=$('cd-'+key);
@@ -2904,6 +3554,8 @@ function battleHUD(force=false){
  if(parryBtn){
   const hint=!!(b.telegraph>0&&b.showHint);
   if(parryBtn.classList.contains('hint')!==hint)parryBtn.classList.toggle('hint',hint);
+  const perfect=!!(b.telegraph>0&&b.telegraph<=.16);
+  if(parryBtn.classList.contains('perfect')!==perfect)parryBtn.classList.toggle('perfect',perfect);
  }
  const pB=$('pBuffs'),eB=$('eBuffs');
  if(pB&&eB){
@@ -2929,17 +3581,21 @@ function impact(f,heavy=false){
  const b=battle;
  f.hit=.24;f.vx+=(f.player?-1:1)*(heavy?220:120);
  b.shake=heavy?7:3;b.flash=heavy?.16:.07;
+ b.spikes=b.spikes||[];
+ b.spikes.push({x:f.x,y:rand(120,150),life:.22,max:.22,heavy});
  for(let i=0;i<(heavy?19:9);i++){
   b.particles.push({
    x:f.x,y:rand(127,180),vx:rand(-120,120),vy:rand(-130,20),
    life:rand(.15,.5),color:pick([R,'#ffb379','#ffe7ce'])
   });
  }
- haptic(heavy?'heavy':'light');sound(heavy?90:155,.08,'triangle');
+ haptic(heavy?'heavy':'light');
 }
 function heal(f,n){
  if(f.hp<=0)return;
- const value=n*(f.suppress>0?.15:1);
+ let cut=f.suppress>0?.15:1;
+ if(f.mods?.healCut)cut=Math.min(cut,f.mods.healCut);
+ const value=n*cut;
  f.hp=Math.min(f.max,f.hp+value);
 }
 function steal(a,d){
@@ -2976,21 +3632,47 @@ function resolveFatal(f,other){
 function strike(a,d,mult=1,opts={}){
  const b=battle;
  if(!b||a.hp<=0||d.hp<=0)return;
- if(d.inv>0||d.guard>0){
-  floating(d,T('БЛОК','БЛОК','BLOCK'),C);return;
+ const am=a.mods||neutralMods(), dm=d.mods||neutralMods();
+ if(d.inv>0||d.guard>0||d.shield>0){
+  if(d.shield>0)d.shield=0;
+  floating(d,T('БЛОК','БЛОК','BLOCK'),C);
+  SFX.ui(true);
+  return;
+ }
+ /* mirror gene: absorb and reflect the next strike */
+ if(d.mirror>0&&!opts.noMirror){
+  d.mirror=0;
+  const back=Math.max(1,Math.round(a.atk*mult*.6));
+  a.hp-=back;
+  floating(d,T('ОТРАЖЕНО','ВІДБИТО','REFLECTED'),C,1.3);
+  floating(a,'−'+back,C,1.15);
+  impact(a,true);
+  SFX.parry();haptic('parry');
+  resolveFatal(a,d);
+  return;
  }
  const evade=d.eva/100+(d.evasion>0?.25:0)+
  (a.id===0?affinity(d,2)*.15:0);
  if(!opts.sure&&Math.random()<evade){
   d.vx+=(d.player?-1:1)*95;
   floating(d,T('УВОРОТ','УХИЛ','DODGE'),C);
+  SFX.whoosh(d.player?1:-1);
   return;
  }
- let damage=a.atk*mult*rand(.9,1.11);
- const crit=!opts.noCrit&&Math.random()<a.crit/100;
+ let damage=a.atk*mult*rand(.9,1.11)*am.dmg*dm.taken;
+ /* rune "core": charged wind-up every 5s */
+ if(a.charged){damage*=1+am.windup;a.charged=false;floating(a,T('ЗАРЯД','ЗАРЯД','CHARGED'),Y,1.25)}
+ /* rage rune + berserker passive */
+ let rageBonus=am.rage||0;
+ if(a.hp/a.max<.3)damage*=1+rageBonus;
+ let crit=!opts.noCrit&&Math.random()<a.crit/100;
+ if(am.firstCrit&&a.firstStrike){crit=true;a.firstStrike=false}
+ if(opts.sureCrit)crit=true;
  if(crit)damage*=1.75+affinity(a,2)*.28;
  if(a.id===2&&d.id===0&&crit)damage*=1.7;
  damage*=1+(1-a.hp/a.max)*affinity(a,5)*.88;
+ /* plague synergy: poison ignores healing */
+ if(d.poison>0&&dm.poisonNoHeal)d.suppress=Math.max(d.suppress,.05);
  const armor=d.arm/100+affinity(d,1)*(d.id===1?0:.13);
  damage*=1-Math.min(.72,armor);
  if(d.skin>0)damage*=.7;
@@ -2998,25 +3680,37 @@ function strike(a,d,mult=1,opts={}){
  if(a.id===1&&d.id===2)damage*=1.15;
  damage=Math.max(1,Math.round(damage));
  d.hp-=damage;
+ a.hits=(a.hits||0)+1;
  impact(d,crit||mult>1.45);
- floating(d,(crit?'CRIT ':'')+'−'+damage,crit?Y:'#ff6f7e');
+ if(crit)SFX.crit();else SFX.hit(mult>1.45);
+ floating(d,(crit?'CRIT ':'')+'−'+damage,crit?Y:'#ff6f7e',crit?1.3:1);
+ if(crit)haptic('crit');
 
  if(affinity(a,0)){
-  d.bleed=3.5;d.bleedPower=a.atk*.14*affinity(a,0);
+  d.bleed=3.5;d.bleedPower=a.atk*.14*affinity(a,0)*am.bleed;
   d.suppress=4;
+  d.mods=d.mods||neutralMods();
+  if(am.healOnHit<1)d.mods.healCut=Math.min(d.mods.healCut??1,am.healOnHit);
   if(d.id===1)d.regen=0;
  }
  if(affinity(a,3)){
   d.bleed=Math.max(d.bleed,3);
-  d.bleedPower=Math.max(d.bleedPower,a.atk*.16*affinity(a,3));
+  d.bleedPower=Math.max(d.bleedPower,a.atk*.16*affinity(a,3)*am.bleed);
  }
- const reflect=affinity(d,1)*(a.id===2?.38:.12)+(d.skin>0?.15:0);
+ let reflect=affinity(d,1)*(a.id===2?.38:.12)+(d.skin>0?.15:0)+dm.reflect;
+ if(dm.syn&&dm.syn.ice)reflect+=.2;
  if(reflect&&a.inv<=0){
   const value=Math.round(damage*reflect);
   a.hp-=value;floating(a,'−'+value,C);
  }
  if(affinity(a,4)&&a.stealCD<=0){
   steal(a,d);a.stealCD=5;
+ }
+ /* core synergy: every 3rd hit echoes */
+ if(am.chain&&(a.hits||0)%3===0&&d.hp>0){
+  const echo=Math.max(1,Math.round(damage*.45));
+  d.hp-=echo;
+  floating(d,'−'+echo,C,.9);
  }
  resolveFatal(d,a);resolveFatal(a,d);
 }
@@ -3031,22 +3725,48 @@ function dash(a,d){
  a.action=.24;
  a.vx=(a.player?1:-1)*55;
 }
-function combatAttack(){
+function combatAttack(charge=0){
  const b=battle;if(!b||b.ended||b.transition)return;
  const p=b.p,e=b.e;
  if(p.cd>0||p.stun>0||p.hp<=0)return;
- p.cd=.78/effectiveSpeed(p);
+ const mult=1.12*(1+charge);
+ p.pre=.25;
+ setTimeout(()=>{if(battle&&battle.p===p)p.pre=0},260);
+ p.cd=(.78*(1+charge*.35))/effectiveSpeed(p);
  p.combo=(p.combo||0)+1;
+ SFX.whoosh(1);
  dash(p,e);p.attacks++;
  if(p.combo>=3)floating(p,'×'+p.combo,G,1.3);
+ if(charge>0)floating(p,T('УСИЛЕННЫЙ','ПІДСИЛЕНИЙ','HEAVY'),Y,1.3);
  if(affinity(p,7)&&p.attacks%3===0){
   queueBurst(p,e,3+Math.floor(Math.random()*3),.54,.7);
   b.log=T('Серия ударов!','Серія ударів!','Burst combo!');
  }else{
-  strike(p,e,1.12);
-  b.log=T('Рывок и удар','Ривок та удар','Dash strike');
+  strike(p,e,mult);
+  b.log=charge>0?T('Тяжёлый удар','Важкий удар','Heavy strike'):T('Рывок и удар','Ривок та удар','Dash strike');
  }
- b.hitstop=Math.max(b.hitstop||0,.03);
+ b.hitstop=Math.max(b.hitstop||0,charge>0?.06:.03);
+}
+function combatJump(){
+ const b=battle;if(!b||b.ended||b.transition)return;
+ const p=b.p,e=b.e;
+ if(p.cd>0||p.stun>0||p.hp<=0)return;
+ p.cd=.95/effectiveSpeed(p);
+ p.guard=.4;
+ p.x=clamp(p.x+46,38,322);
+ SFX.whoosh(1);haptic('light');
+ b.log=T('Прыжок-удар','Стрибок-удар','Leap strike');
+ strike(p,e,1.35,{sure:false});
+ b.hitstop=Math.max(b.hitstop||0,.04);
+}
+function combatBlock(){
+ const b=battle;if(!b||b.ended||b.transition)return;
+ const p=b.p;
+ if(p.stun>0||p.hp<=0)return;
+ p.guard=Math.max(p.guard,.5);
+ p.shield=1;
+ SFX.ui(false);haptic('light');
+ b.log=T('Блок','Блок','Block');
 }
 function combatParry(){
  const b=battle;if(!b||b.ended||b.transition)return;
@@ -3054,22 +3774,33 @@ function combatParry(){
  if(b.parryCD>0||p.stun>0)return;
  b.parryCD=1.45;
  if(b.telegraph>0){
+  const perfect=b.telegraph<=.16;
   b.telegraph=0;b.ai=1.5;
-  p.guard=.55;e.stun=.8;dash(p,e);
-  strike(p,e,2.15,{sure:true});
-  b.log=T('Идеальное парирование!','Ідеальне парирування!','Perfect parry!');
-  floating(p,'PARRY!',C,1.6);
-  b.flash=Math.max(b.flash||0,.16);
-  b.hitstop=.11;b.shake=Math.max(b.shake||0,5);
-  haptic('success');sound(800,.16);sound(1200,.09);
+  p.guard=.55;e.stun=perfect?1.05:.8;dash(p,e);
+  strike(p,e,perfect?3.1:2.15,{sure:true,sureCrit:perfect});
+  b.log=perfect?T('ИДЕАЛЬНОЕ ПАРИРОВАНИЕ!','ІДЕАЛЬНЕ ПАРИРУВАННЯ!','PERFECT PARRY!')
+   :T('Парирование!','Парирування!','Parry!');
+  floating(p,perfect?'PERFECT!':'PARRY!',perfect?Y:C,perfect?2:1.6);
+  if(perfect){
+   b.flash=Math.max(b.flash||0,.22);
+   b.hitstop=.13;b.shake=Math.max(b.shake||0,6);
+   b.perfectFlash=1;
+   SFX.perfect();haptic('parry');
+  }else{
+   b.flash=Math.max(b.flash||0,.16);
+   b.hitstop=.11;b.shake=Math.max(b.shake||0,5);
+   SFX.parry();haptic('parry');
+  }
   if(p.showHint)p.showHint=false;
  }else{
   p.guard=.36;p.x=Math.max(30,p.x-50);p.vx=-95;
+  SFX.whoosh(-1);
   b.log=T('Отскок','Відскок','Retreat');
  }
 }
 function mutationEffect(type,p,e,scale=1){
  const b=battle;
+ const pm=p.mods||neutralMods();
  switch(type){
   case 0:p.speed=9*scale;break;
   case 1:p.skin=8*scale;break;
@@ -3080,13 +3811,46 @@ function mutationEffect(type,p,e,scale=1){
   case 4:p.regen=5*scale;break;
   case 5:
    dash(p,e);queueBurst(p,e,3,1.05*scale);
-   e.bleed=5;e.bleedPower=p.atk*.26*scale;break;
+   e.bleed=5;e.bleedPower=p.atk*.26*scale*pm.bleed;break;
   case 6:p.inv=2.5*scale;break;
   case 7:dash(p,e);queueBurst(p,e,5,.73*scale,1.25);break;
   case 8:steal(p,e);break;
   case 9:
-   e.poison=6*scale;e.poisonPower=p.atk*.32;
+   e.poison=6*scale+pm.poisonPlus;e.poisonPower=p.atk*.32*scale*pm.poison;
    heal(p,p.max*.1*scale);break;
+  /* --- new mutations --- */
+  case 10: /* living shell: barrier + knockback */
+   p.shield=Math.max(p.shield,1);p.skin=Math.max(p.skin,1.5*scale);
+   e.vx=(e.player?-1:1)*260;e.cd+=.6;
+   floating(p,'BARRIER',C,1.3);break;
+  case 11: /* mirror gene: reflect next strike */
+   p.mirror=3.5*scale;floating(p,'MIRROR',C,1.3);break;
+  case 12: /* discharger: AoE stun */
+   for(const t of [e,...b.enemies.filter(x=>x!==e),...b.allies.filter(x=>x!==p)]){
+    if(!t||t.hp<=0)continue;
+    t.stun=Math.max(t.stun,.9*scale);
+    if(t!==p&&t!==e){const dmg=Math.max(1,Math.round(p.atk*.4*scale));t.hp-=dmg;floating(t,'−'+dmg,C)}
+   }
+   b.telegraph=0;b.ai=2.1;
+   b.flash=Math.max(b.flash||0,.2);
+   for(let i=0;i<22;i++)b.particles.push({x:e.x,y:rand(110,170),vx:rand(-190,190),vy:rand(-160,40),life:rand(.2,.5),color:pick([C,'#9df6ff','#ffffff'])});
+   break;
+  case 13: /* parasite: drain hp + poison */
+   {const drain=Math.max(1,Math.round(e.max*.08*scale));
+    e.hp-=drain;heal(p,drain);
+    e.poison=Math.max(e.poison,4*scale+pm.poisonPlus);
+    e.poisonPower=Math.max(e.poisonPower,p.atk*.2*scale*pm.poison);
+    floating(e,'−'+drain,'#a3ff44',1.2);floating(p,'+'+drain,G,1.1);}
+   break;
+  case 14: /* frost gland: slow + cd reset */
+   e.slow=Math.max(e.slow,4*scale);
+   e.cd+=.9;b.ai+=.4;
+   e.skin=0;
+   floating(e,'FROST',C,1.2);break;
+  case 15: /* overclock: reset own cooldowns + speed */
+   p.cd=0;b.parryCD=0;b.mutCD=0;
+   p.speed=Math.max(p.speed,5*scale);
+   floating(p,'OVERCLOCK',Y,1.3);break;
  }
 }
 function combatMutate(){
@@ -3095,29 +3859,38 @@ function combatMutate(){
  if(!p||p.q<=0||!hasSlot(b.slot)){
   return toast(T('Мутация не заряжена — нужен ремнабор','Мутація не заряджена — потрібен ремкомплект','Mutation not charged — use a repair kit'));
  }
+ const before=p.q;
  p.q--;
- const hybrid=p.hybrid>=0;
- mutationEffect(p.type,b.p,b.e,hybrid?1.25:1);
- if(hybrid)mutationEffect(DROP[p.hybrid][0],b.p,b.e,1);
+ const scale=partEffectMult(p)*(p.hybrid>=0?1.25:1);
+ mutationEffect(p.type,b.p,b.e,scale);
+ if(p.hybrid>=0){
+  mutationEffect(DROP[p.hybrid][0],b.p,b.e,partEffectMult(p));
+ }
  b.p.mutated=2.6;
  b.mutCD=4.5;
  b.log=partName(p);
- showBuffBanner(T(...PARTS[p.type].n),hybrid?C:G);
+ showBuffBanner(T(...PARTS[p.type].n)+(p.lvl?` +${p.lvl}`:''),p.hybrid>=0?C:G);
  floating(b.p,'MUTATION',G,1.35);
  b.hitstop=.06;
- haptic('heavy');sound(610,.23,'sawtooth');
+ SFX.mutation();haptic('mutate');
  save();combatSlots();
 }
 
 function updateFighter(f,other,dt){
- const timers=['cd','stun','inv','immortal','slow','speed','skin','evasion',
+ const timers=['cd','stun','inv','immortal','slow','speed','skin','shield','evasion','mirror',
  'regen','bleed','poison','suppress','hit','action','mutated','guard','stealCD'];
  for(const k of timers)f[k]=Math.max(0,f[k]-dt);
+ /* rune: charged wind-up every 5s */
+ if(f.player&&f.mods?.windup>0){
+  f.windupT=(f.windupT||0)+dt;
+  if(f.windupT>=5){f.windupT=0;f.charged=true;floating(f,'CHARGED',Y,1.05)}
+ }
  if(f.inv<=0){
   if(f.bleed>0)f.hp-=f.bleedPower*dt;
   if(f.poison>0)f.hp-=f.poisonPower*dt;
  }
  if(f.regen>0)heal(f,f.max*.04*dt);
+ if(f.mods?.regen)heal(f,f.max*f.mods.regen*dt);
  if(affinity(f,3))heal(f,(f.max-f.hp)*.065*affinity(f,3)*dt);
  if(affinity(f,1))heal(f,f.max*.009*affinity(f,1)*dt);
  if(f.action<=0)f.x+=(f.home-f.x)*Math.min(1,dt*3.1);
@@ -3148,8 +3921,22 @@ function updateBattle(dt){
  }
  b.time+=dt;
  const p=b.p,e=b.e;
+ /* --- autofight: simple but smart bot (attack / parry / leap / block) --- */
+ if(b.af&&!b.ended&&!b.transition){
+  b.afT-=dt;
+  if(b.afT<=0){
+   b.afT=.12;
+   if(b.telegraph>0&&b.parryCD<=0&&p.stun<=0){b.parryCD=.2;combatParry()}
+   else if(p.cd<=0&&p.stun<=0){
+    if(b.mutCD<=0&&p.hp/p.max<.45&&S.slots.some((id,i)=>hasSlot(i)&&getItem(id)?.q>0)){b.slot=S.slots.findIndex((id,i)=>hasSlot(i)&&getItem(id)?.q>0);combatMutate()}
+    else if(e.stun>0)combatAttack(.6);
+    else combatAttack(0);
+   }
+  }
+ }
  b.shake=Math.max(0,b.shake-dt*38);
  b.flash=Math.max(0,b.flash-dt);
+ b.perfectFlash=Math.max(0,(b.perfectFlash||0)-dt*3.4);
  b.parryCD=Math.max(0,b.parryCD-dt);
  b.mutCD=Math.max(0,b.mutCD-dt);
  for(const a of b.particles){
@@ -3158,6 +3945,10 @@ function updateBattle(dt){
  b.particles=b.particles.filter(a=>a.life>0);
  for(const a of b.texts){a.y-=42*dt;a.life-=dt}
  b.texts=b.texts.filter(a=>a.life>0);
+ if(b.spikes){
+  for(const sp of b.spikes)sp.life-=dt;
+  b.spikes=b.spikes.filter(sp=>sp.life>0);
+ }
  if(b.transition>0){
   b.transition=Math.max(0,b.transition-dt);
   return;
@@ -3187,7 +3978,9 @@ function updateBattle(dt){
  if(e.stun<=0){
   if(b.telegraph>0){
    b.telegraph-=dt;
+   e.pre=clamp(b.telegraph/.82,0,1);
    if(b.telegraph<=0){
+    e.pre=0;
     dash(e,p);strike(e,p,2.05);
     b.ai=1.5/effectiveSpeed(e);
     b.log=T('Сильная атака врага','Сильна атака ворога','Heavy enemy attack');
@@ -3198,9 +3991,10 @@ function updateBattle(dt){
     e.attacks++;
     if(e.attacks%3===0||Math.random()<.23){
      b.telegraph=.82;
-     sound(260,.14,'square');
+     SFX.telegraph();
      haptic('warning');
     }else{
+     SFX.whoosh(-1);
      dash(e,p);
      if(affinity(e,7)&&e.attacks%2===0){
       queueBurst(e,p,3+Math.floor(Math.random()*3),.49,.48);
@@ -3217,17 +4011,28 @@ function updateBattle(dt){
    b.overtime=true;
    b.ai=Math.max(b.ai,.4);
    for(const f of [...b.allies,...b.enemies]){
-    f.atk=Math.round(f.atk*1.25);
+    const ot=f.mods?.overtime||1;
+    f.atk=Math.round(f.atk*1.25*ot);
     f.spd=+(f.spd*1.15).toFixed(2);
    }
    b.log=T('ОВЕРТАЙМ: урон усилен','ОВЕРТАЙМ: шкоду посилено','OVERTIME: damage boosted');
    showBuffBanner('OVERTIME',R);
+   SFX.overtime();haptic('warning');
    return;
   }
   const allies=b.allies.reduce((a,f)=>a+Math.max(0,f.hp)/f.max,0);
   const enemies=b.enemies.reduce((a,f)=>a+Math.max(0,f.hp)/f.max,0);
   endBattle(allies>enemies);
  }
+}
+
+function fastForward(dt){
+ const b=battle;if(!b||b.ended)return;
+ const wasHidden=hidden;
+ hidden=true;                      /* suppress per-frame HUD side effects */
+ let guard=0;
+ while(battle&&!battle.ended&&battle.time<150&&guard++<9000)updateBattle(dt);
+ hidden=wasHidden;
 }
 
 /* ------------------ ARENA RENDERER ------------------ */
@@ -3293,10 +4098,15 @@ function arenaDraw(c,t){
   const action=f.action/.24;
   const y=218+Math.sin(t*3+f.id)*1.6-Math.sin(action*Math.PI)*10;
   ellipse(c,f.x,220,52,9,'#0009');
-  if(f.guard>0||f.inv>0){
-   glow(c,f.x,168,67,C);
+  if(f.guard>0||f.inv>0||f.shield>0||f.mirror>0){
+   const col=f.mirror>0?'#c9a2ff':C;
+   glow(c,f.x,168,67,col);
    c.beginPath();c.ellipse(f.x,165,55,68,0,0,TAU);
-   c.strokeStyle='#00f0ff99';c.lineWidth=1.6;c.stroke();
+   c.strokeStyle=col+'99';c.lineWidth=f.shield>0?2.6:1.6;c.stroke();
+   if(f.mirror>0){
+    c.beginPath();c.ellipse(f.x,165,47,60,0,0,TAU);
+    c.strokeStyle='#e6d2ffaa';c.lineWidth=1;c.stroke();
+   }
   }
   if(action>.1){
    for(let j=0;j<5;j++){
@@ -3306,9 +4116,13 @@ function arenaDraw(c,t){
      f.player?'#39ff1477':'#ff1e4277',1.2);
    }
   }
+  const other=f===p?e:p;
+  const focus=clamp((other.x-f.x)/180,-1,1);
+  const wind=f.pre>0?f.pre:0;
   fighter(c,f.id,f.x,y,.585,t+f.id*.5,{
-   flip:!f.player,donor:f.donor,power:f.mutated>0,
-   hit:f.hit/.24,action:f.player?action:-action,dead:f.hp<=0
+   flip:!f.player,donor:f.donor,power:f.mutated>0||(f.charged&&f.player),
+   hit:f.hit/.24,action:f.player?action:-action,dead:f.hp<=0,
+   focus,wind,vel:f.vx,skin:S.skin[f.id]||0
   });
 
   const tags=[];
@@ -3325,10 +4139,59 @@ function arenaDraw(c,t){
   });
  }
 
+ /* charge / rage aura: canvas-level glow around the fighter */
+ for(const f of [p,e]){
+  if(!f.charged&&!(f.player&&f.mods?.rage&&f.hp/f.max<.3))continue;
+  const col=f.charged?Y:R;
+  const pulse=.35+.3*Math.sin(t*7);
+  c.save();c.globalAlpha=pulse;
+  c.strokeStyle=col;c.lineWidth=2;
+  c.beginPath();c.ellipse(f.x,170,52,64,0,0,TAU);c.stroke();
+  c.globalAlpha=pulse*.35;
+  glow(c,f.x,165,64,col);
+  c.restore();
+ }
+
+ /* hit sparks: radiating spikes at impact point */
+ if(b.spikes&&b.spikes.length){
+  for(const sp of b.spikes){
+   const k=sp.life/sp.max;
+   c.save();c.translate(sp.x,sp.y);
+   c.globalAlpha=k;
+   c.strokeStyle=sp.heavy?'#ffe9c9':'#ffb4a0';
+   c.lineWidth=sp.heavy?2.6:1.6;
+   for(let i=0;i<(sp.heavy?10:6);i++){
+    const a=i/(sp.heavy?10:6)*TAU+k*1.2;
+    const r0=(sp.heavy?18:12)*(1.3-k),r1=r0+(sp.heavy?30:18)*k;
+    c.beginPath();c.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);c.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);c.stroke();
+   }
+   c.restore();
+  }
+  c.globalAlpha=1;
+ }
+
+ /* perfect-parry bloom */
+ if(b.perfectFlash>0){
+  const k=b.perfectFlash;
+  c.save();
+  c.globalAlpha=clamp(k,0,1)*.55;
+  c.strokeStyle='#ffffff';c.lineWidth=3*k;
+  c.beginPath();c.arc(p.x,150,40+(1-k)*80,0,TAU);c.stroke();
+  c.strokeStyle=C;c.lineWidth=2*k;
+  c.beginPath();c.arc(p.x,150,20+(1-k)*52,0,TAU);c.stroke();
+  c.restore();
+ }
+
  if(b.telegraph>0){
   const x=e.x;
   glow(c,x,114,75,R);
   c.fillStyle='#ff1e4228';c.fillRect(0,0,360,285);
+  /* pulsing heavy-strike ring around the enemy */
+  const prog=clamp(b.telegraph/.82,0,1);
+  c.save();c.globalAlpha=.5+.5*(1-prog);
+  c.strokeStyle='#ff3b57';c.lineWidth=2+2*(1-prog);
+  c.beginPath();c.arc(x,142,34+prog*42,0,TAU);c.stroke();
+  c.restore();
   c.save();c.translate(x,66);c.rotate(Math.sin(t*19)*.08);
   shape(c,'M0-25L22 14L-22 14Z','#4a0b18',R,2);
   c.fillStyle='#fff';c.font='bold 25px sans-serif';c.fillText('!',0,9);
@@ -3357,9 +4220,16 @@ function arenaDraw(c,t){
   c.fillRect(-10,-10,380,310);
  }
  if(b.transition>0){
-  c.fillStyle='#03080baa';c.fillRect(0,0,360,285);
+  const k=clamp(b.transition/.75,0,1);
+  c.fillStyle=`rgba(3,8,11,${.72*Math.min(1,k*2)})`;c.fillRect(0,0,360,285);
+  c.save();
+  c.globalAlpha=Math.min(1,k*2.2);
+  c.translate(180+(1-k)*90,145);
   c.fillStyle='#fff';c.font='bold 23px Oswald';
-  c.fillText('NEXT GENOME',180,145);
+  c.fillText('NEXT GENOME',0,0);
+  c.strokeStyle=G;c.lineWidth=2;
+  c.beginPath();c.moveTo(-118,12);c.lineTo(118,12);c.stroke();
+  c.restore();
  }
  c.restore();
 }
@@ -3389,7 +4259,7 @@ function endBattle(win){
  const before=snapshotResources();
  S.mmr[b.mode]=Math.max(0,S.mmr[b.mode]+award.delta);
  S.gold+=award.gold;S.dna+=award.dna;
- S.inventory.push(...award.loot);
+ for(const part of award.loot)storeTrophy(part);
  if(win){
   S.wins++;
   for(const k of b.kills){
@@ -3415,6 +4285,13 @@ function endBattle(win){
 }
 function showResult(){
  const a=battle.award;
+ if(a.win&&!battle.cutShown){
+  battle.cutShown=true;
+  const draw=showResult;           /* same function redrawn after the finisher card */
+  cutIn(a);
+  setTimeout(()=>{if(battle&&battle.award===a)draw()},1050);
+  return;
+ }
  const bonusNote=a.rewardedBonus?T('×2 золота уже начислено','×2 золота вже нараховано','×2 gold applied'):
   (a.win?T('Бонус ×2 доступен за рекламу','Бонус ×2 доступний за рекламу','×2 bonus available via ad'):'');
  modal(a.win?T('ПОБЕДА','ПЕРЕМОГА','VICTORY'):
@@ -3433,9 +4310,30 @@ function showResult(){
  T('×2 Золота · Premium','×2 Золота · Premium','×2 Gold · Premium'):
  T('×2 Золота (Реклама)','×2 Золота (Реклама)','×2 Gold (Ad)'),'double','','cyanbtn full')}</div>`:''}
  ${bonusNote?`<p class="note text-center mb-3">${bonusNote}</p>`:''}
- <div class="mt-3">${btn(T('В капсулу','До капсули','Back to capsule'),'finish','','greenbtn full')}</div>`,false);
+ <div class="mt-3">${btn(T('В капсулу','До капсули','Back to capsule'),'finish','','greenbtn full')}</div>
+ <div class="between mt-3" style="padding:0 4px">
+  <span class="small muted">${T('Авто-бой ×2 (быстрее)','Авто-бій ×2 (швидше)','Auto-battle ×2 (faster)')}</span>
+  <button class="toggle ${S.autofight?'on':''}" role="switch" aria-checked="${S.autofight}"
+   data-a="toggle" data-v="autofight"><i></i></button>
+ </div>`,false);
  if(a.win)countResult();
 }
+/* 0.7 s slow-motion finisher card */
+function cutIn(a){
+ const old=document.querySelector('.cutin');
+ if(old)old.remove();
+ const el=document.createElement('div');
+ el.className='cutin';
+ el.innerHTML=`<div class="cutin-card">
+  <span class="cutin-tag">GENESIS // BIO ARENA</span>
+  <b>${T('ФИНИШ','ФІНІШ','FINISH')}</b>
+  <span class="cutin-mmr">+${a.delta} MMR</span>
+ </div>`;
+ document.body.appendChild(el);
+ SFX.win();
+ setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),240)},900);
+}
+
 function applyDoubleReward(){
  if(!battle?.award?.win||battle.award.doubled)return;
  const a=battle.award;
@@ -3466,6 +4364,7 @@ function countResult(){
 }
 function leaveBattle(){
  battle=null;hudCache.clear();closeModal();
+ musicMenu();
  $('header').style.display='';$('footer').style.display='';
  $('main').style.padding='';
  $('main').classList.remove('battle-mode');
@@ -3478,7 +4377,7 @@ function leaveBattle(){
 
 /* ---------- shared action handler ---------- */
 let actionBusy=false;
-const NO_TAP_FEEDBACK=new Set(['attack','parry','mutate','combatSlot']);
+const NO_TAP_FEEDBACK=new Set(['attack','parry','mutate','combatSlot','jump','block','autofight']);
 const FROZEN_ALLOWED=new Set(['double','finish','close']);
 
 async function handleAction(action,v){
@@ -3552,6 +4451,34 @@ async function handleAction(action,v){
   }
 
   case 'inventory':inventoryModal();break;
+  case 'chest':inventoryModal();break;
+
+  case 'chestIn':{
+   const p=getItem(v);if(!p)return;
+   if(S.chest.queue.length>=S.chest.cap)return error(T('Сундук переполнен','Скриня переповнена','Chest is full'));
+   chestAdd(p.id);haptic('light');SFX.ui(false);save();updateView();updateHeader();
+   inventoryModal();break;
+  }
+  case 'chestOut':{
+   chestRemove(v);haptic('light');SFX.ui(false);save();updateView();updateHeader();
+   inventoryModal();break;
+  }
+  case 'partUp':{
+   const p=getItem(v);if(!p)return;
+   if((p.lvl||0)>=PART_MAX_LEVEL)return error(T('Максимальный уровень','Максимальний рівень','Max level'));
+   const cost=PART_LVL_COST[p.lvl||0];
+   if(S.gold<cost){
+    const need=fmt(cost-S.gold);
+    return error(T(`Не хватает ${need} золота`,`Не вистачає ${need} золота`,`Missing ${need} gold`));
+   }
+   const before=snapshotResources();
+   S.gold-=cost;
+   p.lvl=(p.lvl||0)+1;
+   p.q=Math.min(MAX_CHARGES,p.q+Math.round(partMaxCharges(p)*.35));
+   SFX.levelUp();haptic('success');
+   save();inventoryModal();updateHeader();floatDelta(before,'#ffb379');
+   break;
+  }
 
   case 'unequip':
    S.slots[clamp(n,0,1)]=null;closeModal();save();updateView();updateHeader();break;
@@ -3563,11 +4490,93 @@ async function handleAction(action,v){
    if(p.q<=0)return error(T('У трофея нет зарядов — купите ремнабор','У трофея немає зарядів — купіть ремкомплект','No charges left — buy a repair kit'));
    if(!hasSlot(+slot))return error(T('Слот закрыт','Слот закрито','Slot locked'));
    S.slots=S.slots.map(x=>x===id?null:x);
-   S.slots[+slot]=id;closeModal();haptic('success');save();updateView();updateHeader();break;
+   S.slots[+slot]=id;chestRemove(id);closeModal();haptic('success');SFX.success();
+   save();updateView();updateHeader();break;
   }
 
   case 'native':upgrade();break;
   case 'synth':synthesis();break;
+
+  case 'ascend':{
+   const i=+v||0;S.selected=clamp(i,0,HEROES.length-1);
+   modal(T('Звёзды генома','Зірки геному','Genome stars'),ascendView(S.selected));
+   break;
+  }
+  case 'ascendDo':{
+   const i=+v||S.selected,star=S.ascend[i]||0;
+   if(star>=3)return error(T('Максимум звёзд','Максимум зірок','Max stars'));
+   const [cost,dna]=[ASCEND_COST[star],ASCEND_DNA[star]];
+   if(S.gold<cost||S.dna<dna){
+    const need=[];
+    if(S.gold<cost)need.push(fmt(cost-S.gold)+' '+T('золота','золота','gold'));
+    if(S.dna<dna)need.push(fmt(dna-S.dna)+' '+T('ДНК','ДНК','DNA'));
+    return error(T('Не хватает: ','Не вистачає: ','Missing: ')+need.join(', '));
+   }
+   const before=snapshotResources();
+   S.gold-=cost;S.dna-=dna;S.ascend[i]=star+1;
+   SFX.ascend();haptic('success');
+   toast(T('Открыта звезда!','Відкрито зірку!','Star unlocked!'));
+   save();updateView();updateHeader();floatDelta(before,'#ffd76a');
+   modal(T('Звёзды генома','Зірки геному','Genome stars'),ascendView(i));
+   break;
+  }
+  case 'skins':{
+   const i=+v||0;S.selected=clamp(i,0,HEROES.length-1);
+   modal(T('Скины','Скіни','Skins'),skinsView(S.selected));
+   break;
+  }
+  case 'skinSet':{
+   const [i,k]=String(v).split(':').map(Number);
+   S.skin[i]=k;closeModal();SFX.ui(false);save();updateView();break;
+  }
+  case 'skinBuy':{
+   const [i,k]=String(v).split(':').map(Number);
+   if(S.gems<SKIN_PRICE){
+    return error(T(`Не хватает ${SKIN_PRICE-S.gems} алмазов`,`Не вистачає ${SKIN_PRICE-S.gems} алмазів`,`Missing ${SKIN_PRICE-S.gems} gems`));
+   }
+   const before=snapshotResources();
+   S.gems-=SKIN_PRICE;S.skin[i]=k;
+   SFX.success();haptic('success');
+   toast(T('Скин открыт','Скін відкрито','Skin unlocked'));
+   save();updateView();updateHeader();floatDelta(before);
+   modal(T('Скины','Скіни','Skins'),skinsView(i));
+   break;
+  }
+  case 'runes':{
+   modal(T('Руны','Руни','Runes'),runesView());
+   break;
+  }
+  case 'runeBuy':{
+   const r=RUNE_BY_ID[v];if(!r)return;
+   if(S.gold<r.price){
+    return error(T(`Не хватает ${fmt(r.price-S.gold)} золота`,`Не вистачає ${fmt(r.price-S.gold)} золота`,`Missing ${fmt(r.price-S.gold)} gold`));
+   }
+   const before=snapshotResources();
+   S.gold-=r.price;
+   const free=S.runes.indexOf(null);
+   if(free>=0)S.runes[free]=r.id;
+   SFX.success();haptic('success');
+   save();updateView();updateHeader();floatDelta(before);
+   modal(T('Руны','Руни','Runes'),runesView());
+   break;
+  }
+  case 'runeToggle':{
+   if(!v||!RUNE_BY_ID[v])return;
+   if(S.runes.includes(v))S.runes=S.runes.map(x=>x===v?null:x);
+   else{
+    const free=S.runes.indexOf(null);
+    if(free<0)return error(T('Нет свободного слота руны','Немає вільного слоту руни','No free rune slot'));
+    S.runes[free]=v;
+   }
+   SFX.ui(false);save();updateView();
+   modal(T('Руны','Руни','Runes'),runesView());
+   break;
+  }
+  case 'runeSlot':{
+   const k=+v;
+   if(S.runes[k]){S.runes[k]=null;save();updateView();modal(T('Руны','Руни','Runes'),runesView())}
+   break;
+  }
 
   case 'resetGraft':
    modal(T('Удалить гибрид?','Видалити гібрид?','Remove hybrid?'),`
@@ -3647,8 +4656,11 @@ async function handleAction(action,v){
   }
 
   case 'toggle':
-   if(['sound','vibration'].includes(v)){
-    S[v]=!S[v];save();updateView();
+   if(['sound','vibration','music','autofight'].includes(v)){
+    S[v]=!S[v];save();
+    if(v==='music'){S.music?musicStart():musicStop()}
+    if(v==='sound'&&S.sound)SFX.ui(false);
+    updateView();
    }
    break;
 
@@ -3701,6 +4713,21 @@ async function handleAction(action,v){
 
   case 'attack':combatAttack();break;
   case 'parry':combatParry();break;
+  case 'jump':combatJump();break;
+  case 'block':combatBlock();break;
+  case 'autofight':{
+   if(!battle)break;
+   battle.af=!battle.af;
+   S.autofight=battle.af;save();
+   toast(battle.af?T('Авто-бой включён','Авто-бій увімкнено','Auto-battle on')
+    :T('Авто-бой выключен','Авто-бій вимкнено','Auto-battle off'));
+   const btnEl=document.querySelector('.combat-btn.auto');
+   if(btnEl){
+    btnEl.classList.toggle('active',battle.af);
+    btnEl.innerHTML=`${icon(battle.af?'pause':'sword',27)}<span>${T('Авто','Авто','Auto')}</span>`;
+   }
+   break;
+  }
   case 'mutate':combatMutate();break;
 
   case 'combatSlot':
@@ -3740,6 +4767,8 @@ async function copyText(text){
  }
 }
 
+document.addEventListener('pointerdown',unlockAudio,{once:true,passive:true});
+document.addEventListener('keydown',unlockAudio,{once:true});
 document.addEventListener('click',async event=>{
  const el=event.target.closest('[data-a]');
  if(!el||el.disabled||adRunning||actionBusy)return;
@@ -3775,6 +4804,9 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'){e.preventDefault();combatAttack()}
  if(e.code==='KeyQ')combatParry();
  if(e.code==='KeyE')combatMutate();
+ if(e.code==='KeyW'){e.preventDefault();combatJump()}
+ if(e.code==='KeyR')combatBlock();
+ if(e.code==='KeyA')handleAction('autofight','');
 });
 
 try{

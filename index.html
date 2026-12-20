@@ -8,10 +8,8 @@
 <title>GENESIS // Bio Arena</title>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdn.tailwindcss.com"></script>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Roboto+Condensed:wght@400;500;600;700&display=swap');
 
 :root{
  --bg:#080A0D;
@@ -23,6 +21,9 @@
  --cyan:#00f0ff;
  --muted:#8592a4;
  --safe:env(safe-area-inset-bottom,0px);
+ --safeL:env(safe-area-inset-left,0px);
+ --safeR:env(safe-area-inset-right,0px);
+ --tg-vvh:100dvh;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{
@@ -30,9 +31,10 @@ html,body{
  width:100%;
  height:100%;
  overflow:hidden;
+ overscroll-behavior:none;
  background:var(--bg);
  color:#e9eff5;
- font-family:'Roboto Condensed',Arial,sans-serif;
+ font-family:'Roboto Condensed',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
 }
 body{
  background-image:
@@ -54,6 +56,7 @@ h1,h2,h3,.display{
 #app{
  height:100%;
  height:100dvh;
+ height:var(--tg-vvh,100dvh);
  max-width:640px;
  margin:auto;
  display:flex;
@@ -64,7 +67,7 @@ h1,h2,h3,.display{
 }
 header{
  flex-shrink:0;
- padding:calc(8px + env(safe-area-inset-top,0px)) 11px 9px;
+ padding:calc(8px + env(safe-area-inset-top,0px)) calc(11px + var(--safeR)) 9px calc(11px + var(--safeL));
  background:#0d1118;
  border-bottom:1px solid #26302d;
  z-index:5;
@@ -73,17 +76,18 @@ header{
  flex:1;
  overflow:auto;
  min-height:0;
- padding:12px 12px 20px;
+ padding:12px calc(12px + var(--safeR)) 20px calc(12px + var(--safeL));
  scrollbar-width:none;
  overscroll-behavior:contain;
 }
 #main::-webkit-scrollbar{display:none}
+#main.battle-mode{display:flex;flex-direction:column;overflow:hidden}
 footer{
  flex-shrink:0;
  z-index:5;
  background:#0b0e14;
  border-top:1px solid #252e37;
- padding-bottom:var(--safe);
+ padding:0 var(--safeR) var(--safe) var(--safeL);
 }
 .nav{display:grid;grid-template-columns:repeat(5,1fr)}
 .nav button{
@@ -95,7 +99,7 @@ footer{
  gap:4px;
  height:62px;
  position:relative;
- font-size:11px;
+ font-size:12px;
  font-weight:600;
  color:#788599;
 }
@@ -136,12 +140,12 @@ footer{
 .red{color:var(--red)}
 .cyan{color:var(--cyan)}
 .muted{color:var(--muted)}
-.tiny{font-size:11px;line-height:1.35}
+.tiny{font-size:12px;line-height:1.35}
 .small{font-size:13px;line-height:1.4}
 .label{
  text-transform:uppercase;
  letter-spacing:1.7px;
- font-size:10px;
+ font-size:11px;
  color:#8797aa;
  font-weight:700;
 }
@@ -154,11 +158,11 @@ footer{
 .btn{
  background:#1c2632;
  border:1px solid #344453;
- border-radius:8px;
- min-height:39px;
- padding:8px 12px;
+ border-radius:9px;
+ min-height:44px;
+ padding:10px 14px;
  font-weight:700;
- font-size:13px;
+ font-size:14px;
  color:#e6eef8;
  display:inline-flex;
  justify-content:center;
@@ -195,9 +199,10 @@ footer{
 .segment button{
  min-width:0;
  flex:1;
- font-size:12px;
+ min-height:44px;
+ font-size:13px;
  border-radius:7px;
- padding:9px 5px;
+ padding:11px 5px;
  font-weight:600;
  color:#8d9aaa;
 }
@@ -301,7 +306,7 @@ footer{
 .portrait.locked canvas{filter:grayscale(.8) brightness(.48)}
 .portrait canvas{display:block;width:100%;height:61px}
 .portrait .lock{position:absolute;top:20px;left:22px;color:white}
-.portrait .pname{font-size:10px;display:block;overflow:hidden;white-space:nowrap}
+.portrait .pname{font-size:11px;display:block;overflow:hidden;white-space:nowrap}
 .stats{
  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
 }
@@ -328,7 +333,7 @@ footer{
 }
 .slot.filled{border-style:solid;border-color:#39ff1455;background:#16231d}
 .fight-btn{
- width:100%;min-height:57px;
+ width:100%;min-height:58px;
  display:flex;align-items:center;justify-content:center;gap:11px;
  background:linear-gradient(110deg,#b40c29,#ff1e42 48%,#ce0c2b);
  border:1px solid #ff5b72;
@@ -338,6 +343,13 @@ footer{
  letter-spacing:3px;
  color:#fff;
  clip-path:polygon(0 0,97% 0,100% 22%,100% 100%,3% 100%,0 78%);
+ animation:ctaGlow 2.6s ease-in-out infinite;
+}
+@keyframes ctaGlow{50%{box-shadow:0 0 40px #ff1e4275,inset 0 1px 0 #ffffff55}}
+.cta-bar{
+ position:sticky;bottom:-2px;z-index:4;margin-top:12px;
+ padding:10px 0 calc(8px + var(--safe));
+ background:linear-gradient(180deg,#080a0d00,#080a0de6 34%,#080a0dfa);
 }
 .bar{height:7px;border-radius:9px;background:#252f3b;overflow:hidden}
 .bar>i{display:block;height:100%;background:var(--green);border-radius:9px;transition:width .25s}
@@ -355,24 +367,25 @@ footer{
 }
 .node.on{background:#39ff141b;border-color:#39ff1477;color:var(--green)}
 .node.foreign{background:#00f0ff15;border-color:#00f0ff66;color:var(--cyan)}
-select,input{
+select,input,textarea{
  background:#0b1017;
  color:#e6f0f5;
  border:1px solid #34424e;
- padding:10px;
+ padding:12px 10px;
  border-radius:8px;
  min-width:0;
  outline:none;
  width:100%;
+ font-size:16px;
 }
-select:focus,input:focus{border-color:var(--green)}
+textarea{font-family:ui-monospace,Menlo,Consolas,monospace;resize:none}
+select:focus,input:focus,textarea:focus{border-color:var(--green)}
 #overlay{
  display:none;
  position:fixed;
  inset:0;
  z-index:30;
- background:#020509cc;
- backdrop-filter:blur(7px);
+ background:#020509de;
  align-items:flex-end;
  justify-content:center;
  padding-top:25px;
@@ -382,7 +395,7 @@ select:focus,input:focus{border-color:var(--green)}
  border-radius:20px 20px 0 0;
  border:1px solid #33404d;
  background:#10151e;
- padding:17px 15px calc(20px + var(--safe));
+ padding:17px calc(15px + var(--safeR)) calc(20px + var(--safe)) calc(15px + var(--safeL));
  width:100%;
  max-width:640px;
  max-height:90dvh;
@@ -409,24 +422,45 @@ select:focus,input:focus{border-color:var(--green)}
 }
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .battle-screen{
- flex:1;display:flex;flex-direction:column;min-height:0;
- padding:10px;
- overflow:auto;
+ flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:0;
+ padding:10px var(--safeR) calc(10px + var(--safe)) var(--safeL);
+ overflow:hidden;
  background:#080a0d;
 }
 #arena{
  width:100%;
  height:auto;
  aspect-ratio:360/285;
+ max-height:100%;
+ min-height:0;
+ object-fit:contain;
  display:block;
  border-radius:13px;
  border:1px solid #383541;
- margin:12px 0;
+ margin:0;
 }
-.hp{height:11px;margin:7px 0;background:#222c36;border-radius:5px;overflow:hidden}
-.hp i{display:block;height:100%;background:linear-gradient(90deg,#129a28,#39ff14)}
-.hp.enemy i{margin-left:auto;background:linear-gradient(90deg,#ff536d,#ff1e42)}
-.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}
+.arena-wrap{position:relative;flex:0 1 auto;display:flex;justify-content:center;align-items:center;min-height:0;overflow:hidden}
+.arena-wrap canvas{max-width:100%;margin:0}
+.buffbars{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;gap:6px;pointer-events:none;z-index:2}
+.buffbar{display:flex;gap:4px;flex-wrap:wrap;max-width:52%}
+.buffbar.right{justify-content:flex-end}
+.buff{font:700 10px/1 ui-monospace,monospace;padding:3px 5px;border:1px solid #ffffff33;border-radius:5px;background:#060b12cc}
+.buff-banner{
+ position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.7);
+ font:700 22px Oswald,sans-serif;letter-spacing:2px;text-align:center;
+ opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+ text-shadow:0 2px 14px #000,0 0 22px currentColor;white-space:nowrap;max-width:94%;
+}
+.buff-banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.battle-slots{flex:0 0 auto;margin:0}
+.logline{flex:0 0 auto;min-height:42px;margin:0;padding:8px 12px;display:flex;align-items:center;justify-content:center;text-align:center}
+.hp{position:relative;height:12px;margin:7px 0;background:#222c36;border-radius:5px;overflow:hidden}
+.hp i{position:absolute;left:0;top:0;height:100%;width:100%;background:linear-gradient(90deg,#129a28,#39ff14);transition:width .09s linear}
+.hp i.ghost{background:#ffd700;opacity:.75;transition:width .55s ease-out .22s}
+.hp i.instant,.hp i.instant.ghost{transition:none}
+.hp.enemy i{left:auto;right:0;background:linear-gradient(90deg,#ff536d,#ff1e42)}
+.hp.enemy i.ghost{background:#ffd700}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;flex:0 0 auto;width:100%}
 .combat-btn{
  min-height:84px;
  display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -439,7 +473,14 @@ select:focus,input:focus{border-color:var(--green)}
 .combat-btn.attack{border-color:#ff1e4280;color:#ff536d}
 .combat-btn.parry{border-color:#00f0ff80;color:var(--cyan)}
 .combat-btn.mutate{border-color:#39ff1480;color:var(--green)}
-.cd{position:absolute;bottom:0;left:0;right:0;background:#080a0dbb;pointer-events:none}
+.combat-btn.dim{filter:saturate(.55) brightness(.72)}
+.combat-btn.ready{animation:btnReady .38s ease-out}
+@keyframes btnReady{0%{box-shadow:0 0 0 0 #ffffff55,inset 0 0 0 0 #ffffff33;transform:scale(.965)}100%{box-shadow:0 0 0 12px #ffffff00,inset 0 0 0 0 #ffffff00;transform:scale(1)}}
+.combat-btn.hint{box-shadow:0 0 0 2px var(--cyan),0 0 20px #00f0ff77;animation:hintBeat .4s ease-in-out infinite}
+@keyframes hintBeat{50%{box-shadow:0 0 0 3px #00f0ffcc,0 0 28px #00f0ffaa}}
+.combat-btn:active:not(:disabled){transform:scale(.95)}
+.cd{position:absolute;bottom:0;left:0;right:0;background:#080a0dbb;pointer-events:none;transition:height .07s linear}
+.pring{position:absolute;left:0;right:0;bottom:0;height:0%;background:#00f0ff26;border-top:2px solid #00f0ffcc;pointer-events:none}
 .toggle{
  width:43px;height:24px;border-radius:20px;background:#293444;
  padding:3px;display:flex;align-items:center;
@@ -463,13 +504,74 @@ tr:last-child td{border-bottom:0}
  #stage canvas{max-height:365px;object-fit:contain}
  #arena{max-height:440px;object-fit:contain}
 }
-@media(max-width:355px){
- .nav button{font-size:10px}
- .resource{font-size:12px;padding:4px 2px}
- .btn{font-size:12px;padding:8px}
- .hero-name{font-size:20px}
- .slot{font-size:11px}
+@media(orientation:landscape) and (max-height:520px){
+ .banner{display:none}
+ .nav button{height:52px}
+ #arena{max-height:calc(var(--tg-vvh,100dvh) - 250px)}
 }
+@media(prefers-reduced-motion:reduce){
+ *{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+}
+@media(max-width:355px){
+ .nav button{font-size:11px}
+ .resource{font-size:12px;padding:5px 2px}
+ .btn{font-size:13px;padding:9px}
+ .hero-name{font-size:20px}
+ .slot{font-size:12px}
+}
+
+/* ---------- inline utility layer (replaces Tailwind Play CDN) ---------- */
+.block{display:block}
+.relative{position:relative}
+.absolute{position:absolute}
+.top-1{top:.25rem}
+.right-1{right:.25rem}
+.grid{display:grid}
+.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gap-3{gap:.75rem}
+.gap-4{gap:1rem}
+.justify-center{justify-content:center}
+.text-left{text-align:left}
+.text-center{text-align:center}
+.text-right{text-align:right}
+.text-sm{font-size:.9rem;line-height:1.3rem}
+.text-base{font-size:1rem;line-height:1.5rem}
+.text-lg{font-size:1.125rem;line-height:1.55rem}
+.text-xl{font-size:1.25rem;line-height:1.7rem}
+.text-3xl{font-size:1.95rem;line-height:2.15rem}
+.text-4xl{font-size:2.3rem;line-height:2.5rem}
+.font-semibold{font-weight:600}
+.mt-1{margin-top:.3rem}
+.mt-2{margin-top:.55rem}
+.mt-3{margin-top:.8rem}
+.mt-4{margin-top:1.05rem}
+.mt-5{margin-top:1.3rem}
+.mb-2{margin-bottom:.55rem}
+.mb-3{margin-bottom:.8rem}
+.mb-4{margin-bottom:1.05rem}
+.my-2{margin-top:.55rem;margin-bottom:.55rem}
+.my-3{margin-top:.8rem;margin-bottom:.8rem}
+.my-5{margin-top:1.3rem;margin-bottom:1.3rem}
+.py-8{padding-top:2rem;padding-bottom:2rem}
+
+/* ---------- new UI bits ---------- */
+.hero-wrap{position:relative}
+.fx-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.fx{position:absolute;font:700 15px Oswald,sans-serif;color:var(--green);text-shadow:0 2px 6px #000;
+ white-space:nowrap;will-change:transform,opacity;animation:fxUp .85s ease-out forwards}
+@keyframes fxUp{0%{transform:translate(-50%,0) scale(.6);opacity:0}
+ 18%{opacity:1;transform:translate(-50%,-16px) scale(1.12)}
+ 100%{transform:translate(-50%,-58px) scale(.96);opacity:0}}
+.stat .up{display:block;font-size:11px;line-height:1.1;color:var(--green);font-weight:700}
+.next-unlock .badge{flex-shrink:0}
+.shake{animation:shakeX .3s}
+@keyframes shakeX{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.card.loot{animation:lootIn .45s cubic-bezier(.2,1.2,.3,1)}
+@keyframes lootIn{0%{opacity:0;transform:translateY(14px) scale(.94)}100%{opacity:1;transform:none}}
+.counter{font-variant-numeric:tabular-nums}
+.note{font-size:12px;line-height:1.4;color:var(--muted)}
+.inv-link{min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
 </style>
 </head>
 
@@ -489,11 +591,43 @@ tr:last-child td{border-bottom:0}
 
 const TG = window.Telegram?.WebApp;
 
+function stableViewport(vh){
+ const inner=Math.round(window.innerHeight||window.visualViewport?.height||0);
+ let h=Math.round(vh||0);
+ if(!(h>0))h=inner;
+ if(inner>0){
+  if(h>inner+1)h=inner;            /* never exceed the real window */
+  if(h<inner-140)h=inner;          /* ignore collapsed/animated sheet values */
+ }
+ if(h>0)document.documentElement.style.setProperty('--tg-vvh',h+'px');
+}
+
+const tgAtLeast = v => {
+  try { return !!TG && (TG.isVersionAtLeast ? TG.isVersionAtLeast(v) : true); }
+  catch { return false; }
+};
+
 try {
   TG?.ready();
   TG?.expand();
-  TG?.setHeaderColor?.('#080A0D');
-  TG?.setBackgroundColor?.('#080A0D');
+  if(tgAtLeast('7.7')) TG?.disableVerticalSwipes?.();
+  if(tgAtLeast('6.1')){
+   TG?.setHeaderColor?.('#080A0D');
+   TG?.setBackgroundColor?.('#080A0D');
+  }
+  stableViewport(TG?.viewportStableHeight);
+  stableViewport(TG?.viewportHeight);
+  TG?.onEvent?.('viewportChanged', e => {
+    if(e?.isStateStable) stableViewport(e.viewportHeight || TG?.viewportStableHeight || TG?.viewportHeight);
+  });
+} catch {}
+try {
+  if(!TG?.viewportStableHeight){
+    const sync = () => stableViewport(window.visualViewport?.height || window.innerHeight);
+    sync();
+    window.addEventListener('resize', sync);
+    window.visualViewport?.addEventListener('resize', sync);
+  }
 } catch {}
 
 const user = TG?.initDataUnsafe?.user || {};
@@ -508,7 +642,10 @@ const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
 }[c]));
-const dayKey = () => new Date().toISOString().slice(0,10);
+const dayKey = (ms=Date.now()) => {
+ const d=new Date(ms);
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+};
 const unique = () => Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const fmt = n => Number(n).toLocaleString('ru-RU');
 
@@ -546,14 +683,14 @@ function icon(name,size=18,color='currentColor'){
 }
 
 const fresh = () => ({
- gold:1200,dna:400,gems:15,energy:5,
+ gold:1200,dna:400,gems:15,energy:5,energyProgress:0,
  energyTime:Date.now(),
  mmr:[0,0],mode:0,selected:0,team:[0,1,2],
  unlocked:[0,1,2],
  native:Array(8).fill(0),
  graft:Array.from({length:8},()=>({donor:-1,level:0,pity:0})),
  inventory:[],slots:[null,null],second:false,
- premium:false,sound:true,vibration:true,lang:'ru',
+ premium:false,sound:true,vibration:true,lang:'ru',tutorialDone:false,
  wins:0,losses:0,boost:0,
  daily:0,lastDaily:'',
  day:dayKey(),ads:0,contracts:[],
@@ -561,15 +698,90 @@ const fresh = () => ({
  messages:[]
 });
 
-let S=fresh();
+const SAVE_VERSION=4;
 
-try{
- const saved=JSON.parse(localStorage.getItem(STORAGE)||'null');
- if(saved) S={...S,...saved};
-}catch{}
+function normalizeSave(raw){
+ const base=fresh();
+ if(!raw||typeof raw!=='object')return base;
+ const d={...base,...raw};
+ const num=(v,def)=>Number.isFinite(Number(v))?Number(v):def;
+ const arr=(v,len)=>{const a=Array.isArray(v)?[...v]:[];while(a.length<len)a.push(0);return a.slice(0,len)};
+ d.gold=Math.max(0,num(d.gold,base.gold));
+ d.dna=Math.max(0,num(d.dna,base.dna));
+ d.gems=Math.max(0,num(d.gems,base.gems));
+ d.energy=Math.max(0,num(d.energy,base.energy));
+ d.energyTime=num(d.energyTime,Date.now());
+ d.energyProgress=Math.min(1,Math.max(0,num(d.energyProgress,0)));
+ d.mmr=arr(d.mmr,2).map(v=>Math.max(0,num(v,0)));
+ d.mode=d.mode===1?1:0;
+ d.native=arr(d.native,HEROES.length).map(v=>Math.min(5,Math.max(0,Math.round(num(v,0)))));
+ const g=Array.isArray(d.graft)?d.graft:[];
+ d.graft=Array.from({length:HEROES.length},(_,i)=>{
+  const it=g[i]||{};
+  return {donor:Number.isInteger(it.donor)&&it.donor>=0&&it.donor<HEROES.length?it.donor:-1,
+   level:Math.min(4,Math.max(0,Math.round(num(it.level,0)))),
+   pity:Math.min(100,Math.max(0,num(it.pity,0)))};
+ });
+ d.unlocked=Array.isArray(d.unlocked)?[...new Set(d.unlocked.filter(i=>Number.isInteger(i)&&i>=0&&i<HEROES.length))]:[];
+ d.selected=clamp(Math.round(num(d.selected,0)),0,HEROES.length-1);
+ d.team=arr(d.team,3).map(v=>clamp(Math.round(num(v,0)),0,HEROES.length-1));
+ for(let i=0;i<3;i++){
+  if(d.team.indexOf(d.team[i])!==i){
+   const free=HEROES.findIndex((_,j)=>!d.team.includes(j));
+   d.team[i]=free>=0?free:i;
+  }
+ }
+ d.inventory=(Array.isArray(d.inventory)?d.inventory:[])
+  .filter(it=>it&&Number.isInteger(it.type)&&PARTS[it.type])
+  .map(it=>({id:String(it.id??unique()),type:it.type,q:Math.max(0,Math.round(num(it.q,0))),
+   hybrid:Number.isInteger(it.hybrid)&&it.hybrid>=0&&it.hybrid<HEROES.length?it.hybrid:-1}));
+ d.slots=arr(d.slots,2).map(v=>v??null);
+ d.messages=Array.isArray(d.messages)?d.messages.slice(-6):[];
+ d.contracts=Array.isArray(d.contracts)?d.contracts:[];
+ d.lots=Array.isArray(d.lots)?d.lots.filter(l=>l&&l.item&&PARTS[l.item.type]):[];
+ d.boost=Math.min(60,Math.max(0,num(d.boost,0)));
+ d.day=typeof d.day==='string'?d.day:dayKey();
+ d.lastDaily=typeof d.lastDaily==='string'?d.lastDaily:'';
+ d.lang=['ru','uk','en'].includes(d.lang)?d.lang:'ru';
+ d.wins=Math.max(0,num(d.wins,0));d.losses=Math.max(0,num(d.losses,0));
+ d.premium=!!d.premium;d.sound=d.sound!==false;d.vibration=d.vibration!==false;
+ d.second=!!d.second;d.tutorialDone=!!d.tutorialDone;
+ d.ads=Math.max(0,Math.round(num(d.ads,0)));
+ d.daily=Math.round(num(d.daily,0))%7;
+ d.auctionNext=num(d.auctionNext,0);
+ d.version=SAVE_VERSION;
+ return d;
+}
+
+function parseSave(str){
+ if(!str)return null;
+ try{return normalizeSave(JSON.parse(str))}catch{return null}
+}
+
+let S=fresh();
+let SAVE_QUEUED=false;
+let S_LOADED=false;
+
+function loadSave(){
+ const local=parseSave(localStorage.getItem(STORAGE));
+ const legacy=localStorage.getItem(STORAGE+'_backup');
+ S=local||parseSave(legacy)||S;
+ S_LOADED=!!(local||legacy);
+ if(!local&&legacy){try{localStorage.removeItem(STORAGE+'_backup')}catch{}}
+}
 
 function save(){
- try{localStorage.setItem(STORAGE,JSON.stringify(S))}catch{}
+ try{
+  S.version=SAVE_VERSION;
+  if(S.messages.length>6)S.messages=S.messages.slice(-6);
+  localStorage.setItem(STORAGE,JSON.stringify(S));
+  cloudPush();
+ }catch{}
+}
+function saveSoon(){
+ if(SAVE_QUEUED)return;
+ SAVE_QUEUED=true;
+ setTimeout(()=>{SAVE_QUEUED=false;save()},500);
 }
 
 const T=(ru,uk=ru,en=ru)=>S.lang==='uk'?uk:S.lang==='en'?en:ru;
@@ -665,6 +877,7 @@ const DNA_COST=[40,80,150,260,400];
 const SYN_COST=[3,5,8,12];
 const SYN_CHANCE=[45,35,25,15];
 const LEAGUE_COLORS=['#d19263','#c0d1e0',Y,C];
+loadSave();
 
 function leagueName(n){
  return [
@@ -690,11 +903,13 @@ function partName(p){
 function newPart(type,hybrid=-1){
  return {id:unique(),type,hybrid,q:hybrid>=0?15:PARTS[type].q};
 }
+const MIN_LIST_FACTOR=.5;
+const MAX_LIST_FACTOR=1.5;
 function partPrice(p){
  return Math.round(PARTS[p.type].price*(p.hybrid>=0?2.5:1));
 }
-function currentStats(i){
- const h=HEROES[i],lv=S.native[i];
+function currentStats(i,lv=S.native[i]){
+ const h=HEROES[i];
  return {...h,hp:Math.round(h.hp*(1+lv*.09)),
  atk:Math.round(h.atk*(1+lv*.085)),arm:h.arm+lv*1.2,
  spd:+(h.spd*(1+lv*.025)).toFixed(2),
@@ -702,6 +917,9 @@ function currentStats(i){
 }
 
 let audio;
+function audioSuspend(){
+ try{ if(audio&&audio.state==='running')audio.suspend() }catch{}
+}
 function sound(freq=400,duration=.06,type='sine'){
  if(!S.sound)return;
  try{
@@ -718,7 +936,7 @@ function sound(freq=400,duration=.06,type='sine'){
 function haptic(type='light'){
  if(!S.vibration)return;
  try{
-  const h=TG?.HapticFeedback;
+  const h=tgAtLeast('6.1')?TG?.HapticFeedback:null;
   if(h){
    if(['success','warning','error'].includes(type))h.notificationOccurred(type);
    else h.impactOccurred(type);
@@ -736,16 +954,19 @@ function error(text){
  haptic('error');
  toast(text||T('Недостаточно ресурсов','Недостатньо ресурсів','Not enough resources'));
 }
+let overlayOpen=false;
 function modal(title,content,closable=true){
  $('overlay').innerHTML=`<section class="sheet">
  <div class="between mb-4"><h2 class="text-xl font-semibold">${title}</h2>
  ${closable?`<button class="btn ghost" data-a="close">${icon('close')}</button>`:''}</div>
  ${content}</section>`;
  $('overlay').classList.add('open');
+ overlayOpen=true;
 }
 function closeModal(){
  $('overlay').classList.remove('open');
  $('overlay').innerHTML='';
+ overlayOpen=false;
 }
 function btn(text,action,value='',style='',disabled=false){
  return `<button class="btn ${style}" data-a="${action}" data-v="${esc(value)}"
@@ -818,15 +1039,18 @@ function seeded(seed){
 }
 
 const FUR_CACHE=new Map();
+const FUR_SIZE=220;
+const FUR_MAX=36;
 
 function fur(c,d,bounds,seed,colors,amount=200,flow=0){
  const key=seed+'-'+amount+'-'+flow;
  let layer=FUR_CACHE.get(key);
  if(!layer){
+  if(FUR_CACHE.size>=FUR_MAX)FUR_CACHE.delete(FUR_CACHE.keys().next().value);
   layer=document.createElement('canvas');
-  layer.width=440;layer.height=440;
+  layer.width=FUR_SIZE;layer.height=FUR_SIZE;
   const f=layer.getContext('2d');
-  f.scale(2,2);
+  f.scale(1,1);
   f.clip(new Path2D(d));
   const next=seeded(seed);
   const [x,y,w,h]=bounds;
@@ -1401,13 +1625,16 @@ const bubbles=Array.from({length:34},(_,j)=>{
  return {x:78+n()*204,y:n()*240,r:.8+n()*3.2,v:9+n()*19,p:n()*TAU};
 });
 
-function capsule(c,id,t,donor=-1){
- const w=360,h=290;
- c.clearRect(0,0,w,h);
+const CAPSULE_TANK='M76 46C80 19 125 12 180 12C242 12 282 24 286 48L291 213C288 247 237 263 180 263C115 263 69 247 68 213Z';
 
- c.fillStyle=gradient(c,0,0,0,h,['#090d12','#0d191a','#07100e','#080c10']);
- c.fillRect(0,0,w,h);
+/* Static scenery — rendered once to an offscreen canvas and blitted every frame */
+function buildCapsuleBg(){
+ const layer=document.createElement('canvas');
+ layer.width=360;layer.height=290;
+ const c=layer.getContext('2d');
 
+ c.fillStyle=gradient(c,0,0,0,290,['#090d12','#0d191a','#07100e','#080c10']);
+ c.fillRect(0,0,360,290);
  glow(c,180,127,158,'#1eac62');
 
  for(let i=0;i<18;i++){
@@ -1440,51 +1667,18 @@ function capsule(c,id,t,donor=-1){
   c.restore();
  }
 
- const tank='M76 46C80 19 125 12 180 12C242 12 282 24 286 48L291 213C288 247 237 263 180 263C115 263 69 247 68 213Z';
-
- shape(c,tank,gradient(c,68,0,290,0,[
+ shape(c,CAPSULE_TANK,gradient(c,68,0,290,0,[
  [0,'#1e5d4a'],[.09,'#174c40'],[.2,'#0a2b26'],
  [.45,'#0b211d'],[.7,'#102e26'],[.91,'#0b4633'],[1,'#315c51']
  ]),'#61c99b77',1.3);
 
- c.save();c.clip(new Path2D(tank));
-
+ c.save();c.clip(new Path2D(CAPSULE_TANK));
  glow(c,180,121,145,'#2bd664');
  ellipse(c,180,223,106,23,'#020908b0');
  ellipse(c,180,224,95,16,
  radial(c,180,224,98,['#39ff1438','#2a9e5b26','#001a14']));
  c.beginPath();c.ellipse(180,224,90,15,0,0,TAU);
  c.strokeStyle='#39ff1477';c.lineWidth=1.1;c.stroke();
-
- for(let j=0;j<bubbles.length;j++){
-  const b=bubbles[j],y=242-((b.y+t*b.v)%232);
-  const x=b.x+Math.sin(t*1.4+b.p)*4;
-  const r=b.r*(1+Math.sin(t*2+b.p)*.18);
-  c.beginPath();c.arc(x,y,r,0,TAU);
-  c.strokeStyle='#9affbd55';c.lineWidth=.65;c.stroke();
-  ellipse(c,x-r*.3,y-r*.35,r*.25,r*.2,'#deffef99');
- }
-
- fighter(c,id,180,228+Math.sin(t*1.9)*2.5,1.005,t,{donor});
-
- const scan=42+(Math.sin(t*1.22)*.5+.5)*175;
- c.fillStyle=gradient(c,0,scan-29,0,scan+5,
- ['#39ff1400','#39ff1411','#39ff1444','#39ff1400']);
- c.fillRect(62,scan-29,238,34);
- c.fillStyle='#66ff60aa';c.fillRect(66,scan,226,1.2);
- glow(c,180,scan,32,G);
-
- for(let j=0;j<50;j++){
-  c.fillStyle='#95ffc309';
-  c.fillRect(60,j*5,240,.7);
- }
-
- shape(c,'M84 43Q95 22 129 21Q93 80 97 214L82 231Q69 167 84 43Z',
- gradient(c,76,0,124,0,['#b4f9dc04','#c7fff328','#ffffff03']));
- shape(c,'M241 24Q278 27 281 56L284 195Q275 150 267 76Q262 38 241 24Z',
- gradient(c,240,10,282,200,['#eaffff55','#a8ffdf13','#ffffff02']));
- curve(c,[84,59,76,100,76,188,86,214],'#d6ffed55',1.1);
- curve(c,[278,55,285,99,282,172,279,203],'#d6ffed44',.8);
  c.restore();
 
  for(let bottom of [false,true]){
@@ -1512,6 +1706,45 @@ function capsule(c,id,t,donor=-1){
  c.fillStyle='#89aa9d';c.font='7px monospace';
  c.fillText('O₂ 98%',12,140);c.fillText('−84°C',326,140);
  c.fillText('RX-7',15,152);c.fillText('3.8 BAR',323,152);
+ return layer;
+}
+
+function capsule(c,id,t,donor=-1){
+ c.clearRect(0,0,360,290);
+ c.drawImage(getCapsuleBg(),0,0);
+
+ c.save();c.clip(new Path2D(CAPSULE_TANK));
+
+ for(let j=0;j<bubbles.length;j++){
+  const b=bubbles[j],y=242-((b.y+t*b.v)%232);
+  const x=b.x+Math.sin(t*1.4+b.p)*4;
+  const r=b.r*(1+Math.sin(t*2+b.p)*.18);
+  c.beginPath();c.arc(x,y,r,0,TAU);
+  c.strokeStyle='#9affbd55';c.lineWidth=.65;c.stroke();
+  ellipse(c,x-r*.3,y-r*.35,r*.25,r*.2,'#deffef99');
+ }
+
+ fighter(c,id,180,228+Math.sin(t*1.9)*2.5,1.005,t,{donor});
+
+ const scan=42+(Math.sin(t*1.22)*.5+.5)*175;
+ c.fillStyle=gradient(c,0,scan-29,0,scan+5,
+ ['#39ff1400','#39ff1411','#39ff1444','#39ff1400']);
+ c.fillRect(62,scan-29,238,34);
+ c.fillStyle='#66ff60aa';c.fillRect(66,scan,226,1.2);
+ glow(c,180,scan,32,G);
+
+ c.fillStyle='#95ffc309';
+ for(let j=0;j<50;j++){
+  c.fillRect(60,j*5,240,.7);
+ }
+
+ shape(c,'M84 43Q95 22 129 21Q93 80 97 214L82 231Q69 167 84 43Z',
+ gradient(c,76,0,124,0,['#b4f9dc04','#c7fff328','#ffffff03']));
+ shape(c,'M241 24Q278 27 281 56L284 195Q275 150 267 76Q262 38 241 24Z',
+ gradient(c,240,10,282,200,['#eaffff55','#a8ffdf13','#ffffff02']));
+ curve(c,[84,59,76,100,76,188,86,214],'#d6ffed55',1.1);
+ curve(c,[278,55,285,99,282,172,279,203],'#d6ffed44',.8);
+ c.restore();
 }
 
 function makeCanvas(canvas,w,h){
@@ -1524,23 +1757,46 @@ function makeCanvas(canvas,w,h){
  return c;
 }
 
-let stageCtx=null,portraitContexts=[];
+let stageCtx=null,portraitContexts=[],portraitRO=null;
+let capsuleBg=null,arenaBg=null;
+
 function mountArt(){
  stageCtx=makeCanvas($('capsuleCanvas'),360,290);
  portraitContexts=[];
- document.querySelectorAll('canvas[data-hero]').forEach(el=>{
+ portraitRO?.disconnect();
+ const els=document.querySelectorAll('canvas[data-hero]');
+ els.forEach(el=>{
   const id=Number(el.dataset.hero);
   const c=makeCanvas(el,80,75);
-  portraitContexts.push({c,id});
+  portraitContexts.push({c,id,el,visible:true});
  });
+ if(typeof IntersectionObserver==='function'){
+  portraitRO=new IntersectionObserver(entries=>{
+   for(const e of entries){
+    const p=portraitContexts.find(x=>x.el===e.target);
+    if(p)p.visible=e.isIntersecting;
+   }
+  },{root:null,rootMargin:'40px'});
+  els.forEach(el=>portraitRO.observe(el));
+ }else portraitContexts.forEach(p=>p.visible=true);
  drawPortraits(performance.now()/1000);
 }
 function drawPortraits(t){
- for(const {c,id} of portraitContexts){
+ if(document.hidden||overlayOpen||battle)return;
+ for(const {c,id,visible} of portraitContexts){
+  if(visible===false)continue;
   c.clearRect(0,0,80,75);
   glow(c,40,39,45,HEROES[id].color);
-  fighter(c,id,40,80,.395,t+id*.7,{donor:S.graft[id].donor});
+  fighter(c,id,40,80,.395,t+id*.7,{donor:S.graft[id]?.donor??-1});
  }
+}
+function getCapsuleBg(){
+ if(!capsuleBg)capsuleBg=buildCapsuleBg();
+ return capsuleBg;
+}
+function getArenaBg(){
+ if(!arenaBg)arenaBg=buildArenaBg();
+ return arenaBg;
 }
 
 /* ============================================================
@@ -1549,8 +1805,17 @@ function drawPortraits(t){
 
 function refreshDay(){
  const today=dayKey();
- if(S.day!==today){
+ const prev=S.day;
+ if(prev!==today){
   S.day=today;S.ads=0;S.contracts=[];
+  const prevDate=Date.parse(prev+'T00:00:00');
+  const todayDate=Date.parse(today+'T00:00:00');
+  const forward=!Number.isFinite(prevDate)||
+   (!Number.isFinite(todayDate))||(todayDate>=prevDate&&todayDate-prevDate<36*36e5);
+  if(forward&&S.lastDaily&&S.lastDaily!==today){
+   const due=dayKey(Math.min(Date.now(),Date.parse(today+'T00:00:00')+36e5));
+   S.lastDaily=due;
+  }
  }
  if(S.contracts.length!==3){
   const pool=[0,1,2,3,4,5,6,7];
@@ -1561,19 +1826,48 @@ function refreshDay(){
   }));
  }
 }
-function recoverEnergy(){
- if(S.energy>=5){S.energyTime=Date.now();return}
- const step=15*60*1000;
- const n=Math.floor((Date.now()-S.energyTime)/step);
- if(n>0){
-  S.energy=Math.min(5,S.energy+n);
-  S.energyTime+=n*step;
-  save();
+const ENERGY_STEP=15*60*1000;
+const ENERGY_CAP=5;
+function energyProgressNow(){
+ S.energyProgress=clamp(S.energyProgress,0,1);
+ if(S.energy>=ENERGY_CAP){S.energyProgress=1;S.energyTime=Date.now();return S.energyProgress}
+ return clamp(S.energyProgress+(Date.now()-S.energyTime)/ENERGY_STEP,0,1);
+}
+function energySync(){
+ if(S.energy>=ENERGY_CAP){S.energyProgress=1;S.energyTime=Date.now();return false}
+ let prog=clamp(S.energyProgress,0,1)+(Date.now()-S.energyTime)/ENERGY_STEP;
+ S.energyTime=Date.now();
+ if(prog>=1){
+  const gain=Math.floor(prog);
+  S.energy=Math.min(ENERGY_CAP,S.energy+gain);
+  prog-=gain;
+  S.energyProgress=S.energy>=ENERGY_CAP?1:clamp(prog,0,1);
+  return true;
  }
+ S.energyProgress=clamp(prog,0,1);
+ return false;
+}
+function recoverEnergy(){
+ if(!energySync())return;
+ save();
 }
 function addEnergy(n){
- S.energy+=n;
+ if(S.energy<ENERGY_CAP){S.energyProgress=energyProgressNow();S.energyTime=Date.now();return}
+ S.energy+=n;S.energyTime=Date.now();
+}
+function spendEnergy(){
+ if(S.energy<=0)return false;
+ if(S.energy>=ENERGY_CAP)S.energyProgress=0;
+ else S.energyProgress=energyProgressNow();
+ S.energy--;
  S.energyTime=Date.now();
+ return true;
+}
+function energyText(){
+ if(S.energy>=ENERGY_CAP)return S.energy+'/'+ENERGY_CAP;
+ const left=Math.max(0,ENERGY_STEP*(1-clamp(S.energyProgress,0,1)));
+ const m=Math.floor(left/60000),sec=Math.floor(left/1000)%60;
+ return `${S.energy}/${ENERGY_CAP} · ${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
 }
 const DAILY=[
  ['gold',200],['dna',100],['gems',2],['gold',500],
@@ -1595,6 +1889,11 @@ function dailyModal(){
 }
 
 const BOT_NAMES=['Helix_09','CRYO_X','Morfine','BioWolf','Nyx_42','NOVA','Kobalt','Berserk','Syn_404','Axiom','FrostLab','Virus_7'];
+function logMessage(text){
+ S.messages.push(text);
+ if(S.messages.length>6)S.messages=S.messages.slice(-6);
+}
+
 function generateLot(){
  const type=Math.floor(Math.random()*PARTS.length);
  let hybrid=-1;
@@ -1621,11 +1920,12 @@ function auctionTick(){
    if(l.own){
     if(l.hasBid){
      S[l.currency]+=l.bid;
-     S.messages.push(`+${l.bid} ${l.currency==='gold'?'G':'D'} · ${partName(l.item)}`);
+     logMessage(`+${l.bid} ${l.currency==='gold'?'G':'D'} · ${partName(l.item)}`);
+     toast(T('Лот продан','Лот продано','Lot sold'));
     }else S.inventory.push(l.item);
    }else if(l.mine){
     S.inventory.push(l.item);
-    S.messages.push(partName(l.item));
+    logMessage(partName(l.item));
    }
    S.lots=S.lots.filter(x=>x.id!==l.id);
    changed=true;continue;
@@ -1639,7 +1939,8 @@ function auctionTick(){
    }
    if(l.own&&Math.random()<.08){
     S[l.currency]+=l.buy;
-    S.messages.push(`+${l.buy} · ${partName(l.item)}`);
+    logMessage(`+${l.buy} · ${partName(l.item)}`);
+    toast(T('Лот выкуплен','Лот викуплено','Lot bought out'));
     S.lots=S.lots.filter(x=>x.id!==l.id);
    }
    changed=true;
@@ -1648,7 +1949,7 @@ function auctionTick(){
  while(S.lots.filter(x=>!x.own).length<6){
   S.lots.push(generateLot());changed=true;
  }
- if(changed)save();
+ if(changed)saveSoon();
  return changed;
 }
 
@@ -1656,10 +1957,15 @@ function bidLot(id,buyout=false){
  auctionTick();
  const l=S.lots.find(x=>x.id===id);
  if(!l||l.own)return;
- if(l.mine&&!buyout)return;
+ if(l.mine&&!buyout)return error(T('Вы уже лидируете в этом лоте','Ви вже лідируєте в цьому лоті','You are already leading this lot'));
  const next=buyout?l.buy:Math.min(l.buy,l.bid+Math.max(1,Math.ceil(l.bid*.05)));
  const cost=next-(l.mine?l.bid:0);
- if(S[l.currency]<cost)return error();
+ if(S[l.currency]<cost){
+  const need=fmt(cost-S[l.currency]);
+  return error(T(`Не хватает ${need} ${l.currency==='gold'?'золота':'алмазов'}`,
+   `Не вистачає ${need} ${l.currency==='gold'?'золота':'алмазів'}`,
+   `Missing ${need} ${l.currency}`));
+ }
  S[l.currency]-=cost;
  if(next>=l.buy){
   S.inventory.push(l.item);
@@ -1669,7 +1975,7 @@ function bidLot(id,buyout=false){
   l.bid=next;l.mine=true;l.hasBid=true;
   toast(T('Ставка принята','Ставку прийнято','Bid placed'));
  }
- haptic('success');commit();
+ haptic('success');save();updateView();updateHeader();
 }
 function removeItem(id){
  S.inventory=S.inventory.filter(x=>x.id!==id);
@@ -1683,20 +1989,30 @@ function listModal(){
  <select id="sellCurrency"><option value="gold">${T('Золото','Золото','Gold')}</option>
  <option value="gems">${T('Алмазы','Діаманти','Diamonds')}</option></select>
  <label class="small">${T('Стартовая ставка','Стартова ставка','Starting bid')}
- <input id="sellBid" type="number" min="1" value="100"></label>
+ <input id="sellBid" type="number" inputmode="numeric" pattern="[0-9]*" min="1" value="100"></label>
  <label class="small">${T('Мгновенный выкуп','Миттєвий викуп','Buyout')}
- <input id="sellBuy" type="number" min="2" value="250"></label>
+ <input id="sellBuy" type="number" inputmode="numeric" pattern="[0-9]*" min="2" value="250"></label>
  <div id="sellHint" class="small gold"></div>
+ <div class="note">${T('Допустимый диапазон: 50–150% оценки.','Допустимий діапазон: 50–150% оцінки.','Allowed range: 50–150% of estimate.')}</div>
  ${btn(T('Выставить на 5 минут','Виставити на 5 хвилин','List for 5 minutes'),'listConfirm','','greenbtn full')}
  </div>`);
  updateSellHint();
 }
 function updateSellHint(){
  const p=getItem($('sellItem')?.value);if(!p)return;
- const v=$('sellCurrency').value==='gold'?partPrice(p):Math.ceil(partPrice(p)/130);
- $('sellHint').textContent=T('Оценка: ','Оцінка: ','Estimated: ')+v;
- $('sellBid').value=Math.max(1,Math.floor(v*.7));
- $('sellBuy').value=Math.max(2,Math.ceil(v*1.3));
+ const cur=$('sellCurrency')?.value==='gems'?'gems':'gold';
+ const v=cur==='gold'?partPrice(p):Math.max(2,Math.ceil(partPrice(p)/130));
+ const lo=Math.max(1,Math.floor(v*MIN_LIST_FACTOR));
+ const hi=Math.max(lo+1,Math.ceil(v*MAX_LIST_FACTOR));
+ const hint=$('sellHint');
+ if(hint){
+  hint.textContent=T(`Оценка: ${v} · ставка ${lo}–${hi-1} · выкуп до ${hi}`,
+   `Оцінка: ${v} · ставка ${lo}–${hi-1} · викуп до ${hi}`,
+   `Estimate: ${v} · bid ${lo}–${hi-1} · buyout up to ${hi}`);
+ }
+ const bid=$('sellBid'),buy=$('sellBuy');
+ if(bid)bid.value=clamp(Math.floor(v*.7),lo,hi-1);
+ if(buy)buy.value=clamp(Math.ceil(v*1.3),lo+1,hi);
 }
 
 refreshDay();recoverEnergy();auctionTick();save();
@@ -1720,21 +2036,68 @@ function header(){
  <span class="avatar" style="--league:${LEAGUE_COLORS[l]}">${photo}</span>
  <span class="grow">
  <b class="ellipsis block text-sm">${esc(username)}</b>
- <span class="tiny" style="color:${LEAGUE_COLORS[l]}">${leagueName(l)} · ${S.mmr[S.mode]} MMR</span>
+ <span class="tiny" style="color:${LEAGUE_COLORS[l]}">${leagueName(l)} · <span id="hdrMmr">${S.mmr[S.mode]}</span> MMR</span>
  </span></button>
  <div class="row">
  ${S.premium?'<span class="badge gold">PREMIUM</span>':'<span class="label">GENESIS<span class="green">.X</span></span>'}
- <button class="btn ghost relative" data-a="daily">
+ <button class="btn ghost relative" data-a="daily" aria-label="${T('Ежедневная награда','Щоденна нагорода','Daily reward')}">
  ${icon('calendar',20,S.lastDaily!==dayKey()?G:'#94a1b4')}
  ${S.lastDaily!==dayKey()?'<i class="live absolute top-1 right-1"></i>':''}
  </button></div></div>
  <div class="resources">
- <div class="resource gold">${icon('gold',16)}${fmt(S.gold)}</div>
- <div class="resource green">${icon('dna',16)}${fmt(S.dna)}</div>
- <div class="resource cyan">${icon('gem',16)}${fmt(S.gems)}</div>
- <div class="resource" style="color:#ffad37">${icon('energy',16)}${S.energy}/5</div>
+ <div class="resource gold">${icon('gold',16)}<span class="counter" id="hdrGold">${fmt(S.gold)}</span></div>
+ <div class="resource green">${icon('dna',16)}<span class="counter" id="hdrDna">${fmt(S.dna)}</span></div>
+ <div class="resource cyan">${icon('gem',16)}<span class="counter" id="hdrGems">${fmt(S.gems)}</span></div>
+ <div class="resource" style="color:#ffad37">${icon('energy',16)}<span class="counter" id="hdrEnergy">${energyText()}</span></div>
  </div>`;
 }
+
+/* ---------- spot updates: header values without full re-render ---------- */
+let countTimers={};
+function setCounter(id,to,formatter=fmt){
+ const el=$(id);if(!el)return;
+ const from=Number(el.dataset.v??to);
+ el.dataset.v=to;
+ clearInterval(countTimers[id]);
+ if(!Number.isFinite(from)||from===to||Math.abs(to-from)>99999){el.textContent=formatter(to);return}
+ const shown=Number(el.textContent.replace(/[^0-9.-]/g,''))||from;
+ const start=performance.now(),dur=420;
+ countTimers[id]=setInterval(()=>{
+  const k=clamp((performance.now()-start)/dur,0,1);
+  const eased=1-Math.pow(1-k,3);
+  el.textContent=formatter(Math.round(shown+(to-shown)*eased));
+  if(k>=1)clearInterval(countTimers[id]);
+ },33);
+}
+function updateHeader(){
+ if(battle||!$('hdrGold'))return;
+ setCounter('hdrGold',S.gold);
+ setCounter('hdrDna',S.dna);
+ setCounter('hdrGems',S.gems);
+ const e=$('hdrEnergy');
+ if(e)e.textContent=energyText();
+ const m=$('hdrMmr');
+ if(m)m.textContent=S.mmr[S.mode];
+}
+
+/* ---------- floating "+N" feedback near the header ---------- */
+function floatText(text,color=G){
+ const layer=document.querySelector('.fx-layer');
+ if(!layer)return;
+ const n=document.createElement('span');
+ n.className='fx';n.textContent=text;n.style.color=color;
+ n.style.left=(18+Math.random()*34)+'%';n.style.top='0px';
+ layer.appendChild(n);
+ setTimeout(()=>n.remove(),900);
+}
+function floatDelta(before,color=G){
+ const parts=[];
+ if(S.gold!==before.gold)parts.push((S.gold>before.gold?'+':'')+fmt(S.gold-before.gold));
+ if(S.dna!==before.dna)parts.push((S.dna>before.dna?'+':'')+fmt(S.dna-before.dna));
+ if(S.gems!==before.gems)parts.push((S.gems>before.gems?'+':'')+fmt(S.gems-before.gems));
+ if(parts.length)floatText(parts.join('  '),color);
+}
+function snapshotResources(){return {gold:S.gold,dna:S.dna,gems:S.gems}}
 function footer(){
  const items=[
  ['capsule',T('Капсула','Капсула','Capsule')],
@@ -1749,7 +2112,7 @@ function footer(){
  <span class="block tiny muted">${T('Без рекламы · 2-й слот','Без реклами · 2-й слот','No ads · Second slot')}</span></span>
  <span class="badge gold">AD · DEMO</span></button>`}
  <nav class="nav">${items.map(([i,n],k)=>`
- <button data-a="page" data-v="${k}" class="${page===k?'selected':''}">
+ <button data-a="page" data-v="${k}" class="${page===k?'selected':''}" aria-current="${page===k?'page':'false'}">
  ${icon(i,22)}<span>${n}</span></button>`).join('')}</nav>`;
 }
 function heroRoster(){
@@ -1763,12 +2126,21 @@ function heroRoster(){
  <span class="tiny ${available(i)?'green':'muted'}">${available(i)?'LV.'+S.native[i]:leagueName(h.league)}</span>
  </button>`).join('')}</div>`;
 }
-function stats(i){
- const h=currentStats(i);
+function stats(i,preview=false){
+ const lv=S.native[i];
+ const h=currentStats(i,lv);
+ const next=(preview&&lv<5)?currentStats(i,lv+1):null;
+ const fmtV=(k,v,color,key)=>{
+  const up=next&&key?`<span class="up">+${key(next)}</span>`:'';
+  return `<div class="stat"><span>${k}</span><b style="color:${color}">${v}</b>${up}</div>`;
+ };
  return `<div class="stats">
- ${[['HP',h.hp,G],['ATK',h.atk,R],['ARM',h.arm.toFixed(1)+'%',C],
- ['SPD',h.spd,Y],['EVA',h.eva+'%','#c29aff'],['CRIT',h.crit+'%','#ff7852']]
- .map(([k,v,color])=>`<div class="stat"><span>${k}</span><b style="color:${color}">${v}</b></div>`).join('')}
+ ${fmtV('HP',h.hp,G,x=>fmt(x.hp-h.hp))}
+ ${fmtV('ATK',h.atk,R,x=>fmt(x.atk-h.atk))}
+ ${fmtV('ARM',h.arm.toFixed(1)+'%',C,x=>(x.arm-h.arm).toFixed(1))}
+ ${fmtV('SPD',h.spd,Y,x=>(x.spd-h.spd).toFixed(2))}
+ ${fmtV('EVA',h.eva+'%','#c29aff',x=>fmt(x.eva-h.eva))}
+ ${fmtV('CRIT',h.crit+'%','#ff7852',x=>fmt(x.crit-h.crit))}
  </div>`;
 }
 function mutationSlots(){
@@ -1787,6 +2159,8 @@ function mutationSlots(){
 function capsuleView(){
  const i=S.selected,g=S.graft[i];
  return `
+ <div class="hero-wrap">
+ <div class="fx-layer"></div>
  ${segment([T('1 на 1 · Дуэль','1 на 1 · Дуель','1v1 · Duel'),T('3 на 3 · Стая','3 на 3 · Зграя','3v3 · Pack')],S.mode,'mode')}
  <div id="stage">
  <canvas id="capsuleCanvas"></canvas>
@@ -1808,22 +2182,25 @@ function capsuleView(){
  <div class="row mt-2">${S.team.map((id,k)=>`<span class="badge green">${k+1}. ${short(id)}</span>`).join('')}</div>
  </div>`:''}
  <div class="card">
- ${stats(i)}
+ ${stats(i,true)}
  <div class="small muted mt-3">${passive(i)}</div>
  ${g.donor>=0?`<div class="small cyan mt-2">${icon('dna',16)} ${short(g.donor)} · ${passive(g.donor)}</div>`:''}
  </div>
  <div class="section-title mt-4">
  <span class="label">${T('Боевые мутации','Бойові мутації','Combat mutations')}</span>
- <button class="tiny green" data-a="inventory">${T('Трофеи','Трофеї','Trophies')} (${S.inventory.length}) ›</button>
+ <button class="tiny green inv-link" data-a="inventory">${T('Трофеи','Трофеї','Trophies')} (${S.inventory.length}) ›</button>
  </div>
  ${mutationSlots()}
- <button class="fight-btn mt-3" data-a="fight">
+ <div class="cta-bar">
+ <button class="fight-btn" data-a="fight">
  ${icon('sword',25)}${T('В БОЙ','У БІЙ','FIGHT')}
  <span style="font:600 13px Roboto Condensed;letter-spacing:0">−1 ${icon('energy',15)}</span>
  </button>
- <div class="between tiny muted mt-3">
+ <div class="between tiny muted" style="margin-top:8px">
  <span>${T('Победа','Перемога','Victory')}: +30 MMR</span>
- <span>${T('Шанс трофея','Шанс трофея','Drop rate')}: ${[15,25,35,45][league()]}%</span></div>`;
+ <span>${T('Шанс трофея','Шанс трофея','Drop rate')}: ${[15,25,35,45][league()]}%</span></div>
+ </div>
+ </div>`;
 }
 
 function evolutionView(){
@@ -1832,17 +2209,29 @@ function evolutionView(){
  if(donor===i)donor=(i+1)%8;
  const chance=Math.min(100,(SYN_CHANCE[g.level]||0)+g.pity+S.boost);
  const cats=S.inventory.filter(p=>PARTS[p.type].donor===donor&&p.q>0);
+ const nextHero=HEROES.findIndex((h,j)=>!available(j)&&j!==i);
+ const curL=league();
+ const needMmr=curL>=3?0:[300,600,1000][curL]-Math.max(...S.mmr);
  return `
  <div class="section-title"><h2>${T('Эволюция','Еволюція','Evolution')}</h2>
  <span class="badge green">GENE LAB / 02</span></div>
  ${heroRoster()}
+ ${nextHero>=0?`<div class="card next-unlock" style="margin-top:10px">
+  <div class="row">
+   <div style="width:58px;flex:0 0 58px"><canvas data-hero="${nextHero}" style="width:58px;height:55px"></canvas></div>
+   <div class="grow">
+    <span class="label">${T('Следующая цель','Наступна ціль','Next unlock')}</span>
+    <b class="block">${nameOf(nextHero)}</b>
+    <span class="tiny muted">${leagueName(HEROES[nextHero].league)} · ${needMmr>0?('+' + needMmr + ' MMR'):T('Открыто','Відкрито','Unlocked')} · ${icon('gold',12,Y)} ${fmt(HEROES[nextHero].cost)}</span>
+   </div>
+  </div>
+ </div>`:''}
  <div class="card">
  <div class="between"><h3 class="text-lg">${nameOf(i)}</h3><span class="badge green">LV.${lv}/5</span></div>
  <p class="small muted mt-2">${passive(i)}</p>
  <div class="row my-3">${Array.from({length:5},(_,j)=>`<div class="node ${j<lv?'on':''}">${j+1}</div>`).join('')}</div>
- ${stats(i)}
+ ${stats(i,true)}
  <p class="small green mt-3">${T('Родная ветка · Шанс 100%','Рідна гілка · Шанс 100%','Native branch · 100% chance')}</p>
- <p class="tiny muted my-2">HP +9% · ATK +8.5% · ARM +1.2% · SPD +2.5%</p>
  ${btn(lv>=5?'MAX LEVEL':`${T('Улучшить','Покращити','Upgrade')} ${icon('gold',15)} ${NATIVE_COST[lv]} ${icon('dna',15)} ${DNA_COST[lv]}`,'native','','greenbtn full',lv>=5)}
  </div>
  <div class="card" style="border-color:#00f0ff40">
@@ -1871,8 +2260,8 @@ function evolutionView(){
  </div>`;
 }
 
-function itemCard(p,actions=''){
- return `<div class="card">
+function itemCard(p,actions='',highlight=false){
+ return `<div class="card${highlight?' loot':''}">
  <div class="row">
  <div style="padding:10px;background:#0c1820;border-radius:9px;color:${p.hybrid>=0?C:G}">
  ${icon('flask',24)}</div>
@@ -2035,6 +2424,12 @@ function profileView(){
  <div class="between mt-4"><span>${n}</span>
  <button class="toggle ${S[key]?'on':''}" role="switch" aria-checked="${S[key]}"
  data-a="toggle" data-v="${key}"><i></i></button></div>`).join('')}
+ <div class="divider"></div>
+ <div class="between">
+  <div class="grow"><b class="small">${T('Резервная копия','Резервна копія','Backup')}</b>
+  <div class="note">${T('Экспорт кода прогресса и перенос на другое устройство.','Експорт коду прогресу та перенесення на інший пристрій.','Export a progress code and move it to another device.')}</div></div>
+  ${btn(T('Экспорт','Експорт','Export'),'export','','cyanbtn')}
+ </div>
  </div>
  <div class="card" style="border-color:#ffd70055">
  <div class="between"><h3 class="gold text-lg">GENESIS PREMIUM</h3>${icon('gem',22,Y)}</div>
@@ -2046,18 +2441,86 @@ function profileView(){
  <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v1.0 · LOCAL DEMO</div>`;
 }
 
+function activeInputId(){
+ const el=document.activeElement;
+ if(el&&/^(SELECT|INPUT|TEXTAREA)$/.test(el.tagName)&&el.id)return el.id;
+ return null;
+}
 function render(resetScroll=false){
  if(battle)return;
  const scroll=resetScroll?0:$('main').scrollTop;
  const rosterScroll=$('roster')?.scrollLeft||0;
+ const focusId=activeInputId();
  header();footer();
  $('main').innerHTML=[capsuleView,evolutionView,marketView,rankView,profileView][page]();
  $('main').scrollTop=scroll;
  if($('roster'))$('roster').scrollLeft=rosterScroll;
+ if(focusId){
+  const again=$(focusId);
+  if(again){try{again.focus({preventScroll:true})}catch{}}
+ }
  mountArt();
+ updateHeader();
  document.documentElement.lang=S.lang;
 }
+function updateView(){
+ /* in-place refresh: no header/footer rebuild, keeps scroll & focus */
+ if(battle)return;
+ const prevInput=activeInputId();
+ const values={};
+ document.querySelectorAll('#main select,#main input,#main textarea').forEach(el=>{if(el.id)values[el.id]=el.value});
+ $('main').innerHTML=[capsuleView,evolutionView,marketView,rankView,profileView][page]();
+ document.querySelectorAll('#main select,#main input,#main textarea').forEach(el=>{
+  if(el.id&&values[el.id]!==undefined&&values[el.id]!==''){try{el.value=values[el.id]}catch{}}
+ });
+ if(prevInput){const again=$(prevInput);if(again){try{again.focus({preventScroll:true})}catch{}}}
+ mountArt();
+ updateHeader();
+}
 function commit(reset=false){save();render(reset)}
+
+/* ---------- cloud backup / export-import ---------- */
+const CLOUD_KEY='genesis_save_v4';
+let cloudTimer=null;
+function cloudPush(){
+ const cs=tgAtLeast('6.9')?TG?.CloudStorage:null;
+ if(!cs?.setItem)return;
+ clearTimeout(cloudTimer);
+ cloudTimer=setTimeout(()=>{
+  try{cs.setItem(CLOUD_KEY,JSON.stringify(S),err=>{})}catch{}
+ },1500);
+}
+function cloudPull(){
+ return new Promise(resolve=>{
+  const cs=tgAtLeast('6.9')?TG?.CloudStorage:null;
+  if(!cs?.getItem)return resolve(null);
+  try{
+   cs.getItem(CLOUD_KEY,(err,val)=>{
+    if(err||!val)return resolve(null);
+    const parsed=parseSave(val);
+    resolve(parsed&&Number(val.length)>40?parsed:null);
+   });
+  }catch{resolve(null)}
+ });
+}
+function exportModal(){
+ const code=JSON.stringify(S);
+ modal(T('Экспорт прогресса','Експорт прогресу','Export progress'),`
+ <p class="note mb-3">${T('Скопируйте код и сохраните в заметках. Его можно вставить на другом устройстве.',
+ 'Скопіюйте код і збережіть у нотатках. Його можна вставити на іншому пристрої.',
+ 'Copy this code and keep it safe. Paste it on another device.')}</p>
+ <textarea id="exportCode" rows="6" readonly>${esc(code)}</textarea>
+ <div class="mt-3">${btn(T('Скопировать','Скопіювати','Copy'),'copyExport','','greenbtn full')}</div>
+ <div class="mt-2">${btn(T('Импорт из кода','Імпорт із коду','Import from code'),'importTab','','cyanbtn full')}</div>`);
+}
+function importModal(){
+ modal(T('Импорт прогресса','Імпорт прогресу','Import progress'),`
+ <p class="note mb-3">${T('Вставьте код экспорта. Текущий прогресс будет заменён.',
+ 'Вставте код експорту. Поточний прогрес буде замінено.',
+ 'Paste the export code. Current progress will be replaced.')}</p>
+ <textarea id="importCode" rows="6" placeholder='{"gold":...}'></textarea>
+ <div class="mt-3">${btn(T('Загрузить','Завантажити','Load'),'importConfirm','','redbtn full')}</div>`);
+}
 
 /* ============================================================
    05. INVENTORY / EVOLUTION / STORE ACTIONS
@@ -2110,21 +2573,32 @@ function teamModal(){
 function upgrade(){
  const i=S.selected,n=S.native[i];
  if(n>=5)return;
- if(S.gold<NATIVE_COST[n]||S.dna<DNA_COST[n])return error();
+ if(S.gold<NATIVE_COST[n]||S.dna<DNA_COST[n]){
+  const parts=[];
+  if(S.gold<NATIVE_COST[n])parts.push(T(`не хватает ${fmt(NATIVE_COST[n]-S.gold)} золота`,`не вистачає ${fmt(NATIVE_COST[n]-S.gold)} золота`,`missing ${fmt(NATIVE_COST[n]-S.gold)} gold`));
+  if(S.dna<DNA_COST[n])parts.push(T(`не хватает ${fmt(DNA_COST[n]-S.dna)} ДНК`,`не вистачає ${fmt(DNA_COST[n]-S.dna)} ДНК`,`missing ${fmt(DNA_COST[n]-S.dna)} DNA`));
+  return error(T('Улучшение: ','Покращення: ','Upgrade: ')+parts.join(', '));
+ }
+ const before=snapshotResources();
  S.gold-=NATIVE_COST[n];S.dna-=DNA_COST[n];S.native[i]++;
  haptic('success');sound(850,.2);
  toast(T('Геном улучшен','Геном покращено','Genome upgraded'));
- commit();
+ save();updateView();updateHeader();
+ floatDelta(before,'#ffb379');
 }
 function synthesis(){
  const i=S.selected,g=S.graft[i];
  if(g.level>=4||donor===i)return;
- const p=getItem($('catalyst')?.value);
+ const catEl=$('catalyst');
+ const p=catEl?getItem(catEl.value):null;
  if(!p||PARTS[p.type].donor!==donor||!p.q){
   return error(T('Нет катализатора','Немає каталізатора','Catalyst required'));
  }
  const price=SYN_COST[g.level];
- if(S.gems<price)return error();
+ if(S.gems<price){
+  const need=fmt(price-S.gems);
+  return error(T(`Не хватает ${need} алмазов`,`Не вистачає ${need} діамантів`,`Missing ${need} gems`));
+ }
  const chance=Math.min(100,SYN_CHANCE[g.level]+g.pity+S.boost);
  S.gems-=price;
  removeItem(p.id);
@@ -2145,12 +2619,16 @@ function synthesis(){
  <p class="small my-3 ${ok?'green':'red'}">${ok?
  `${T('Гибридный геном','Гібридний геном','Hybrid genome')} LV.${g.level}`:
  T('Катализатор сгорел. Стабилизация +20%.','Каталізатор згорів. Стабілізація +20%.','Catalyst consumed. Stabilization +20%.')}</p>
+ ${ok?`<div class="mt-2">${heroRoster()}</div>`:''}
  ${btn('OK','close','','full greenbtn')}</div>`);
 }
 
 function buyConsumable(i){
  const price=[150,450,220][i];
- if(S.gold<price)return error();
+ if(S.gold<price){
+  const need=fmt(price-S.gold);
+  return error(T(`Не хватает ${need} золота`,`Не вистачає ${need} золота`,`Missing ${need} gold`));
+ }
  if(i===2){
   if(!S.inventory.length)return error(T('Нет мутаций','Немає мутацій','No mutations'));
   modal(T('Ремнабор','Ремкомплект','Repair kit'),S.inventory.map(p=>
@@ -2159,11 +2637,13 @@ function buyConsumable(i){
   return;
  }
  if(i===1&&S.boost)return error(T('Стабилизатор уже активен','Стабілізатор уже активний','Stabilizer already active'));
+ const before=snapshotResources();
  S.gold-=price;
  if(i===0)addEnergy(3);
  else S.boost=15;
  toast(T('Покупка выполнена','Покупку здійснено','Purchased'));
- haptic('success');commit();
+ haptic('success');save();updateView();updateHeader();
+ floatDelta(before,'#ffb379');
 }
 
 /* ============================================================
@@ -2171,28 +2651,38 @@ function buyConsumable(i){
    Time-based combat, distance, parry, status effects, AI
    ============================================================ */
 
+let adState=null;
+
 function showAd(callback,reward=false){
  if(adRunning)return;
  adRunning=true;
- let left=3;
+ const AD_MS=3000;
+ adState={callback,done:false,endAt:Date.now()+AD_MS};
  modal(reward?T('Реклама за награду','Реклама за винагороду','Rewarded ad'):
  T('Рекламная пауза','Рекламна пауза','Ad break'),`
  <div class="card text-center py-8">
  <div class="label">DEMO ADVERTISEMENT</div>
  <h1 class="text-4xl green my-5">GENESIS PRO</h1>
  <p class="small muted">${T('Демонстрация рекламного блока','Демонстрація рекламного блоку','Simulated advertising placement')}</p>
- <h2 id="adTime" class="text-3xl mt-5">${left}</h2></div>`,false);
- const timer=setInterval(()=>{
-  left--;
-  if($('adTime'))$('adTime').textContent=left;
-  if(left<=0){
-   clearInterval(timer);adRunning=false;closeModal();callback();
-  }
- },1000);
+ <h2 id="adTime" class="text-3xl mt-5">3</h2></div>`,false);
+ adTick();
 }
+function adTick(){
+ if(!adState)return;
+ const left=Math.max(0,Math.ceil((adState.endAt-Date.now())/1000));
+ const el=$('adTime');
+ if(el)el.textContent=left;
+ if(left<=0&&!adState.done){
+  adState.done=true;
+  const cb=adState.callback;
+  adState=null;adRunning=false;closeModal();
+  cb?.();
+ }
+}
+setInterval(adTick,250);
 
 function startFight(){
- refreshDay();recoverEnergy();
+ refreshDay();recoverEnergy();updateHeader();
  if(S.energy<=0){
   modal(T('Нет энергии','Немає енергії','No energy'),`
   <p class="small muted mb-3">${T('Восстановление: 1 энергия за 15 минут.','Відновлення: 1 енергія за 15 хвилин.','Recover 1 energy every 15 minutes.')}</p>
@@ -2200,7 +2690,7 @@ function startFight(){
   return;
  }
  const cap=league()>=2?2:1;
- if(!S.premium&&S.ads<cap){
+ if(!S.premium&&S.ads<cap&&S.energy>1){
   S.ads++;save();
   showAd(beginBattle);
  }else beginBattle();
@@ -2232,22 +2722,30 @@ function effectiveSpeed(f){
  return f.spd*(f.speed>0?1.15:1)*(f.slow>0?.68:1);
 }
 function beginBattle(){
- if(S.energy<=0)return;
- S.energy--;S.energyTime=Date.now();
+ if(!spendEnergy())return;
  const rank=league();
  const playerIds=S.mode?[...S.team]:[S.selected];
  const enemyIds=[];
- let pool=HEROES.map((_,i)=>i).filter(i=>HEROES[i].league<=rank+1);
+ const seen=new Set();
+ const enemyPool=HEROES.map((_,i)=>i).filter(i=>HEROES[i].league<=rank+1);
+ let pool=enemyPool.filter(i=>!playerIds.includes(i));
+ if(pool.length<playerIds.length)pool=enemyPool.slice();
+ if(!pool.length)pool=[0,1,2].filter(i=>!playerIds.includes(i));
  const openBounty=S.contracts.filter(x=>!x.claimed&&x.done<x.need);
  if(openBounty.length&&Math.random()<.38){
   const target=pick(openBounty).hero;
-  if(!pool.includes(target))pool.push(target);
-  enemyIds.push(target);
+  if(!pool.includes(target)&&!playerIds.includes(target))pool.push(target);
+  if(!playerIds.includes(target)&&!seen.has(target)){enemyIds.push(target);seen.add(target)}
  }
- while(enemyIds.length<playerIds.length){
-  const choices=pool.filter(x=>!enemyIds.includes(x));
-  enemyIds.push(pick(choices));
+ if(!enemyIds.length&&!pool.length)pool=enemyPool.slice();
+ while(enemyIds.length<playerIds.length&&pool.length){
+  const choices=pool.filter(x=>!seen.has(x));
+  if(!choices.length)pool=[...pool];
+  const chosen=pick(choices);
+  if(chosen==null)break;
+  if(!seen.has(chosen)){enemyIds.push(chosen);seen.add(chosen)}
  }
+ if(!enemyIds.length)enemyIds.push(pick(enemyPool));
  const allies=playerIds.map(i=>combatant(i,true,0,S.graft[i]));
  const enemies=enemyIds.map(i=>{
   let graft={donor:-1,level:0};
@@ -2266,10 +2764,15 @@ function beginBattle(){
   award:null
  };
  if(!getItem(S.slots[0])&&hasSlot(1))battle.slot=1;
- save();
+ battle.showHint=!S.tutorialDone;
+ battle.hintTimer=0;
+ save();updateHeader();
  stageCtx=null;portraitContexts=[];
+ portraitRO?.disconnect();
  $('header').style.display='none';$('footer').style.display='none';
  $('main').style.padding='0';
+ $('main').classList.add('battle-mode');
+
  $('main').innerHTML=`
  <div class="battle-screen">
  <div class="between">
@@ -2279,35 +2782,36 @@ function beginBattle(){
  <h2 id="battleClock" class="text-xl">00:00</h2>
  </div>
  <span class="badge green">LIVE</span></div>
- <div class="grid grid-cols-2 gap-4 mt-4">
+ <div class="grid grid-cols-2 gap-4 mt-2">
  <div><b id="pName" class="small"></b>
- <div class="hp"><i id="pHealth"></i></div>
+ <div class="hp"><i class="ghost" id="pGhost"></i><i id="pHealth"></i></div>
  <div class="between tiny"><span id="pHP"></span><span id="pCount" class="green"></span></div></div>
  <div class="text-right"><b id="eName" class="small"></b>
- <div class="hp enemy"><i id="eHealth"></i></div>
+ <div class="hp enemy"><i class="ghost" id="eGhost"></i><i id="eHealth"></i></div>
  <div class="between tiny"><span id="eCount" class="red"></span><span id="eHP"></span></div></div>
  </div>
- <canvas id="arena"></canvas>
- <div id="battleLog" class="card small text-center" style="min-height:48px"></div>
- <div class="row mt-3" id="combatSlots"></div>
+ <div class="arena-wrap" id="arenaWrap">
+  <canvas id="arena"></canvas>
+  <div class="buffbars"><div class="buffbar" id="pBuffs"></div><div class="buffbar right" id="eBuffs"></div></div>
+  <div class="buff-banner" id="buffBanner"></div>
+ </div>
+ <div id="battleLog" class="card small logline"></div>
+ <div class="battle-slots row" id="combatSlots"></div>
  <div class="controls">
  ${combatButton('attack','sword',T('Рывок / Атака','Ривок / Атака','Dash / Attack'))}
- ${combatButton('parry','shield',T('Отскок / Парирование','Відскок / Парирування','Dodge / Parry'))}
+ ${combatButton('parry','shield',T('Отскок / Парирование','Відскок / Парирування','Dodge / Parry'),'<div class="pring" id="parryRing"></div>')}
  ${combatButton('mutate','dna',T('Мутация','Мутація','Mutation'))}
  </div>
- <p class="tiny muted text-center mt-4">${T('Нажми парирование во время красного «!» для контрудара.',
- 'Натисни парирування під час червоного «!» для контрудару.',
- 'Parry during the red ! to counterattack.')}</p>
  </div>`;
  battle.ctx=makeCanvas($('arena'),360,285);
- battle.log=T('Арена активирована','Арену активовано','Arena online');
+ battle.log=T('Арена активирована','Арену активано','Arena online');
  combatSlots();
- battleHUD();
+ battleHUD(true);
  haptic('heavy');sound(120,.25,'triangle');
 }
-function combatButton(action,ic,label){
+function combatButton(action,ic,label,extra=''){
  return `<button data-a="${action}" class="combat-btn ${action}">
- ${icon(ic,27)}<span>${label}</span><div class="cd" id="cd-${action}"></div></button>`;
+ ${icon(ic,27)}<span>${label}</span><div class="cd" id="cd-${action}"></div>${extra}</button>`;
 }
 function combatSlots(){
  const b=battle;if(!b||!$('combatSlots'))return;
@@ -2319,32 +2823,107 @@ function combatSlots(){
  }).join('');
 }
 
-function battleHUD(){
+const hudCache=new Map();
+function setText(id,value){
+ if(hudCache.get(id)===value)return;
+ hudCache.set(id,value);
+ const el=$(id);if(el)el.textContent=value;
+}
+function setWidth(id,percent){
+ const el=$(id);if(!el)return;
+ const key=Math.round(percent*10);
+ if(hudCache.get(id+'_w')===key)return;
+ hudCache.set(id+'_w',key);
+ el.style.width=key/10+'%';
+}
+const BATTLE_STATUS=[
+ ['bleed','BLEED',R],['poison','TOXIC','#a3ff44'],['stun','STUN',Y],
+ ['regen','REGEN',G],['skin','ARMOR',C],['evasion','EVA+','#c29aff'],
+ ['inv','IMMUNE',C],['speed','SPD+',Y],['slow','SLOW','#9aa8ff'],
+ ['suppress','HEAL−','#ff8f6b'],['guard','GUARD',C],['mutated','MUT',G]
+];
+function statusChips(f){
+ let out='';
+ for(const [k,label,color] of BATTLE_STATUS){
+  if(f[k]>0)out+=`<span class="buff" style="color:${color};border-color:${color}66">${label} ${f[k].toFixed(1)}</span>`;
+ }
+ return out;
+}
+function battleHUD(force=false){
  const b=battle;if(!b||!$('pHealth'))return;
  const p=b.p,e=b.e;
- $('pName').textContent=short(p.id)+(p.donor>=0?' + '+short(p.donor):'');
- $('eName').textContent=short(e.id)+(e.donor>=0?' + '+short(e.donor):'');
- $('pHealth').style.width=clamp(p.hp/p.max*100,0,100)+'%';
- $('eHealth').style.width=clamp(e.hp/e.max*100,0,100)+'%';
- $('pHP').textContent=Math.ceil(Math.max(0,p.hp))+' / '+p.max;
- $('eHP').textContent=Math.ceil(Math.max(0,e.hp))+' / '+e.max;
- $('pCount').textContent=(b.pi+1)+'/'+b.allies.length;
- $('eCount').textContent=(b.ei+1)+'/'+b.enemies.length;
+ setText('pName',short(p.id)+(p.donor>=0?' + '+short(p.donor):''));
+ setText('eName',short(e.id)+(e.donor>=0?' + '+short(e.donor):''));
+ const pPct=clamp(p.hp/p.max*100,0,100);
+ const ePct=clamp(e.hp/e.max*100,0,100);
+ /* ghost bar: lags behind real HP */
+ if(force||b.ghostP===undefined){b.ghostP=pPct;b.ghostE=ePct}
+ if(pPct>b.ghostP)b.ghostP=pPct;
+ if(ePct>b.ghostE)b.ghostE=ePct;
+ b.ghostP=Math.max(pPct,b.ghostP-(b.ghostP-pPct)*.05-0.02);
+ b.ghostE=Math.max(ePct,b.ghostE-(b.ghostE-ePct)*.05-0.02);
+ setWidth('pGhost',b.ghostP);
+ setWidth('eGhost',b.ghostE);
+ setWidth('pHealth',pPct);
+ setWidth('eHealth',ePct);
+ setText('pHP',Math.ceil(Math.max(0,p.hp))+' / '+p.max);
+ setText('eHP',Math.ceil(Math.max(0,e.hp))+' / '+e.max);
+ setText('pCount',Math.min(b.pi+1,b.allies.length)+'/'+b.allies.length);
+ setText('eCount',Math.min(b.ei+1,b.enemies.length)+'/'+b.enemies.length);
  const seconds=Math.floor(b.time);
- $('battleClock').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
- $('battleLog').textContent=b.telegraph>0?
- T('! СИЛЬНЫЙ УДАР — ПАРИРОВАНИЕ','! СИЛЬНИЙ УДАР — ПАРИРУВАННЯ','! HEAVY STRIKE — PARRY'):b.log;
- $('battleLog').style.color=b.telegraph>0?R:'#cbd5e1';
- for(const [key,value] of [
-  ['attack',p.cd*effectiveSpeed(p)/.78],
-  ['parry',b.parryCD/1.45],['mutate',b.mutCD/4.5]
- ]){
-  $('cd-'+key).style.height=clamp(value*100,0,100)+'%';
+ setText('battleClock',String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));
+ const logEl=$('battleLog');
+ if(logEl){
+  const logText=b.telegraph>0?
+   T('! СИЛЬНЫЙ УДАР — ПАРИРОВАНИЕ','! СИЛЬНИЙ УДАР — ПАРИРУВАННЯ','! HEAVY STRIKE — PARRY'):b.log;
+  if(logEl.textContent!==logText){
+   logEl.textContent=logText;
+   logEl.classList.remove('shake');void logEl.offsetWidth;logEl.classList.add('shake');
+  }
+  logEl.style.color=b.telegraph>0?R:'#cbd5e1';
+ }
+ const cds=[
+  ['attack',clamp(p.cd*effectiveSpeed(p)/.78,0,1)],
+  ['parry',clamp(b.parryCD/1.45,0,1)],
+  ['mutate',clamp(b.mutCD/4.5,0,1)]
+ ];
+ for(const [key,value] of cds){
+  const cd=$('cd-'+key);
+  if(cd)cd.style.height=Math.round(value*100)+'%';
+  const btn=document.querySelector('.combat-btn.'+key);
+  if(!btn)continue;
+  const ready=value<=0;
+  const prev=hudCache.get('ready_'+key);
+  if(ready&&prev===false){btn.classList.remove('ready');void btn.offsetWidth;btn.classList.add('ready')}
+  btn.classList.toggle('dim',!ready);
+  hudCache.set('ready_'+key,ready);
+ }
+ const ring=$('parryRing');
+ if(ring)ring.style.height=(b.telegraph>0?Math.round(clamp(b.telegraph/.82,0,1)*100):0)+'%';
+ const parryBtn=document.querySelector('.combat-btn.parry');
+ if(parryBtn){
+  const hint=!!(b.telegraph>0&&b.showHint);
+  if(parryBtn.classList.contains('hint')!==hint)parryBtn.classList.toggle('hint',hint);
+ }
+ const pB=$('pBuffs'),eB=$('eBuffs');
+ if(pB&&eB){
+  const pSig=statusChips(p),eSig=statusChips(e),sig=pSig+'|'+eSig;
+  if(hudCache.get('buffSig')!==sig){
+   hudCache.set('buffSig',sig);
+   pB.innerHTML=pSig;eB.innerHTML=eSig;
+  }
  }
 }
+function showBuffBanner(text,color=G){
+ const el=$('buffBanner');if(!el)return;
+ el.textContent=text;el.style.color=color;
+ el.classList.add('show');
+ clearTimeout(showBuffBanner.timer);
+ showBuffBanner.timer=setTimeout(()=>el.classList.remove('show'),780);
+}
 
-function floating(f,text,color){
- battle.texts.push({x:f.x+rand(-10,10),y:116+rand(-12,9),text,color,life:.85});
+function floating(f,text,color,size=1){
+ battle.texts.push({x:f.x+rand(-12,12),y:116+rand(-12,9),text,color,life:.9,size});
 }
 function impact(f,heavy=false){
  const b=battle;
@@ -2457,11 +3036,17 @@ function combatAttack(){
  const p=b.p,e=b.e;
  if(p.cd>0||p.stun>0||p.hp<=0)return;
  p.cd=.78/effectiveSpeed(p);
+ p.combo=(p.combo||0)+1;
  dash(p,e);p.attacks++;
+ if(p.combo>=3)floating(p,'×'+p.combo,G,1.3);
  if(affinity(p,7)&&p.attacks%3===0){
   queueBurst(p,e,3+Math.floor(Math.random()*3),.54,.7);
- }else strike(p,e,1.12);
- b.log=T('Рывок и удар','Ривок та удар','Dash strike');
+  b.log=T('Серия ударов!','Серія ударів!','Burst combo!');
+ }else{
+  strike(p,e,1.12);
+  b.log=T('Рывок и удар','Ривок та удар','Dash strike');
+ }
+ b.hitstop=Math.max(b.hitstop||0,.03);
 }
 function combatParry(){
  const b=battle;if(!b||b.ended||b.transition)return;
@@ -2473,7 +3058,11 @@ function combatParry(){
   p.guard=.55;e.stun=.8;dash(p,e);
   strike(p,e,2.15,{sure:true});
   b.log=T('Идеальное парирование!','Ідеальне парирування!','Perfect parry!');
-  floating(p,'PARRY',C);haptic('success');sound(800,.16);
+  floating(p,'PARRY!',C,1.6);
+  b.flash=Math.max(b.flash||0,.16);
+  b.hitstop=.11;b.shake=Math.max(b.shake||0,5);
+  haptic('success');sound(800,.16);sound(1200,.09);
+  if(p.showHint)p.showHint=false;
  }else{
   p.guard=.36;p.x=Math.max(30,p.x-50);p.vx=-95;
   b.log=T('Отскок','Відскок','Retreat');
@@ -2504,7 +3093,7 @@ function combatMutate(){
  const b=battle;if(!b||b.ended||b.transition||b.mutCD>0||b.p.stun>0)return;
  const p=getItem(S.slots[b.slot]);
  if(!p||p.q<=0||!hasSlot(b.slot)){
-  return toast(T('Нет зарядов','Немає зарядів','No charges'));
+  return toast(T('Мутация не заряжена — нужен ремнабор','Мутація не заряджена — потрібен ремкомплект','Mutation not charged — use a repair kit'));
  }
  p.q--;
  const hybrid=p.hybrid>=0;
@@ -2513,7 +3102,9 @@ function combatMutate(){
  b.p.mutated=2.6;
  b.mutCD=4.5;
  b.log=partName(p);
- floating(b.p,'MUTATION',G);
+ showBuffBanner(T(...PARTS[p.type].n),hybrid?C:G);
+ floating(b.p,'MUTATION',G,1.35);
+ b.hitstop=.06;
  haptic('heavy');sound(610,.23,'sawtooth');
  save();combatSlots();
 }
@@ -2547,6 +3138,14 @@ function updateFighter(f,other,dt){
 
 function updateBattle(dt){
  const b=battle;if(!b||b.ended)return;
+ if(b.hitstop>0){
+  b.hitstop=Math.max(0,b.hitstop-dt);
+  b.shake=Math.max(0,b.shake-dt*38);
+  b.flash=Math.max(0,b.flash-dt);
+  for(const a of b.particles){a.x+=a.vx*dt*.25;a.y+=a.vy*dt*.25;a.vy+=250*dt*.25;a.life-=dt*.25}
+  b.particles=b.particles.filter(a=>a.life>0);
+  return;
+ }
  b.time+=dt;
  const p=b.p,e=b.e;
  b.shake=Math.max(0,b.shake-dt*38);
@@ -2578,6 +3177,8 @@ function updateBattle(dt){
   b.p=b.allies[b.pi];b.e=b.enemies[b.ei];
   b.p.burst=[];b.e.burst=[];
   b.p.x=77;b.e.x=283;
+  b.ghostP=b.ghostE=100;b.ghostP=100;b.ghostE=100;
+  hudCache.clear();
   b.ai=1.3;b.telegraph=0;b.transition=.75;
   b.log=T('Следующий боец','Наступний боєць','Next fighter');
   return;
@@ -2610,7 +3211,19 @@ function updateBattle(dt){
    }
   }
  }
- if(b.time>=120){
+ const limit=b.overtime?150:120;
+ if(b.time>=limit){
+  if(!b.overtime){
+   b.overtime=true;
+   b.ai=Math.max(b.ai,.4);
+   for(const f of [...b.allies,...b.enemies]){
+    f.atk=Math.round(f.atk*1.25);
+    f.spd=+(f.spd*1.15).toFixed(2);
+   }
+   b.log=T('ОВЕРТАЙМ: урон усилен','ОВЕРТАЙМ: шкоду посилено','OVERTIME: damage boosted');
+   showBuffBanner('OVERTIME',R);
+   return;
+  }
   const allies=b.allies.reduce((a,f)=>a+Math.max(0,f.hp)/f.max,0);
   const enemies=b.enemies.reduce((a,f)=>a+Math.max(0,f.hp)/f.max,0);
   endBattle(allies>enemies);
@@ -2619,14 +3232,13 @@ function updateBattle(dt){
 
 /* ------------------ ARENA RENDERER ------------------ */
 
-function arenaDraw(c,t){
- const b=battle;if(!b)return;
- c.clearRect(0,0,360,285);
- c.save();
- if(b.shake)c.translate(rand(-b.shake,b.shake),rand(-b.shake,b.shake));
+function buildArenaBg(){
+ const layer=document.createElement('canvas');
+ layer.width=360;layer.height=285;
+ const c=layer.getContext('2d');
 
  c.fillStyle=gradient(c,0,0,0,285,['#0b1017','#151923','#18222a','#080b10']);
- c.fillRect(-10,-10,380,305);
+ c.fillRect(0,0,360,285);
  glow(c,182,130,154,'#14696b');
 
  for(let i=0;i<7;i++){
@@ -2647,25 +3259,34 @@ function arenaDraw(c,t){
   c.restore();
  }
  c.fillStyle=gradient(c,0,150,0,285,['#24303a','#121c25','#0a0d12']);
- c.fillRect(-10,150,380,150);
-
+ c.fillRect(0,150,360,135);
  for(let i=-5;i<=5;i++){
   curve(c,[180+i*24,150,180+i*33,186,180+i*50,249,180+i*71,285],'#45606c50',.8);
  }
  for(let i=0;i<6;i++){
   const y=151+i*i*5.2;
-  c.fillStyle='#52717c38';c.fillRect(-10,y,380,1);
+  c.fillStyle='#52717c38';c.fillRect(0,y,360,1);
  }
  c.beginPath();c.ellipse(180,210,150,46,0,0,TAU);
  c.strokeStyle='#43988a66';c.lineWidth=1.4;c.stroke();
+ c.font='bold 12px monospace';c.textAlign='center';
+ c.fillStyle='#6ab4ac66';c.fillText('SECTOR // 07',180,22);
+ return layer;
+}
+
+function arenaDraw(c,t){
+ const b=battle;if(!b)return;
+ c.clearRect(0,0,360,285);
+ c.save();
+ if(b.shake)c.translate(rand(-b.shake,b.shake),rand(-b.shake,b.shake));
+
+ c.drawImage(getArenaBg(),0,0);
 
  for(let i=0;i<15;i++){
   const x=(i*77+t*7)%370,y=34+((i*37-t*11)%178+178)%178;
   c.fillStyle='#80d6c458';c.fillRect(x,y,1.2,1.2);
  }
-
- c.font='bold 12px monospace';c.textAlign='center';
- c.fillStyle='#6ab4ac66';c.fillText('SECTOR // 07',180,22);
+ c.textAlign='center';
 
  const p=b.p,e=b.e;
  for(const f of [p,e]){
@@ -2724,7 +3345,8 @@ function arenaDraw(c,t){
 
  for(const a of b.texts){
   c.globalAlpha=clamp(a.life*2,0,1);
-  c.font='bold 14px "Roboto Condensed",sans-serif';
+  const size=Math.round(14*(a.size||1));
+  c.font=`bold ${size}px "Roboto Condensed",sans-serif`;
   c.lineWidth=3;c.strokeStyle='#05090d';
   c.strokeText(a.text,a.x,a.y);
   c.fillStyle=a.color;c.fillText(a.text,a.x,a.y);
@@ -2744,43 +3366,57 @@ function arenaDraw(c,t){
 
 /* ------------------ END BATTLE / REWARDS ------------------ */
 
+function computeAward(win){
+ const b=battle,rank=b.rank;
+ const delta=win?30:-[0,15,30,38][rank];
+ const award={win,gold:0,dna:0,loot:[],delta,doubled:false,
+  goldBase:Math.round((b.mode?210:100)*[1,1.3,1.7,2.5][rank]*b.goldBonus),
+  dnaBase:b.mode?75:35};
+ if(!win)return award;
+ award.gold=award.goldBase;award.dna=award.dnaBase;
+ for(const k of b.kills){
+  if(Math.random()<[.15,.25,.35,.45][rank]){
+   award.loot.push(newPart(pick(DROP[k.id]),k.donor));
+  }
+ }
+ return award;
+}
+
 function endBattle(win){
  const b=battle;if(!b||b.ended)return;
  b.ended=true;
- const rank=b.rank;
- const delta=win?30:-[0,15,30,38][rank];
- S.mmr[b.mode]=Math.max(0,S.mmr[b.mode]+delta);
-
- let gold=0,dna=0,loot=[];
+ const award=computeAward(win);
+ const before=snapshotResources();
+ S.mmr[b.mode]=Math.max(0,S.mmr[b.mode]+award.delta);
+ S.gold+=award.gold;S.dna+=award.dna;
+ S.inventory.push(...award.loot);
  if(win){
   S.wins++;
-  gold=Math.round((b.mode?210:100)*[1,1.3,1.7,2.5][rank]*b.goldBonus);
-  dna=b.mode?75:35;
-  S.gold+=gold;S.dna+=dna;
   for(const k of b.kills){
    for(const contract of S.contracts){
     if(contract.hero===k.id&&!contract.claimed){
      contract.done=Math.min(contract.need,contract.done+1);
     }
    }
-   if(Math.random()<[.15,.25,.35,.45][rank]){
-    const p=newPart(pick(DROP[k.id]),k.donor);
-    S.inventory.push(p);loot.push(p);
-   }
   }
+  S.tutorialDone=true;
   haptic('success');sound(950,.38);
  }else{
   S.losses++;haptic('error');sound(110,.5,'triangle');
  }
- for(let i=0;i<8;i++){
+ for(let i=0;i<HEROES.length;i++){
   if(HEROES[i].league<=maxLeague()&&!S.unlocked.includes(i))S.unlocked.push(i);
  }
- b.award={win,gold,dna,loot,delta,doubled:false};
- save();
+ b.award=award;
+ b.awardPulse=win?1:0;
+ b.awardBefore=before;
+ save();updateHeader();
  showResult();
 }
 function showResult(){
  const a=battle.award;
+ const bonusNote=a.rewardedBonus?T('×2 золота уже начислено','×2 золота вже нараховано','×2 gold applied'):
+  (a.win?T('Бонус ×2 доступен за рекламу','Бонус ×2 доступний за рекламу','×2 bonus available via ad'):'');
  modal(a.win?T('ПОБЕДА','ПЕРЕМОГА','VICTORY'):
  T('ПОРАЖЕНИЕ','ПОРАЗКА','DEFEAT'),`
  <div class="card text-center">
@@ -2788,20 +3424,51 @@ function showResult(){
  <h1 class="text-3xl mt-2 ${a.win?'green':'red'}">${a.delta>0?'+':''}${a.delta} MMR</h1>
  <p class="small muted my-2">${leagueName(league())} · ${S.mmr[S.mode]} MMR</p>
  ${a.win?`<div class="row justify-center text-xl my-3">
- <b class="gold">${icon('gold',21)} +${a.gold*(a.doubled?2:1)}</b>
- <b class="green">${icon('dna',21)} +${a.dna}</b></div>`:''}
+ <b class="gold">${icon('gold',21)} +<span class="counter" id="resGold" data-v="${a.goldBase}">${fmt(a.gold)}</span></b>
+ <b class="green">${icon('dna',21)} +<span class="counter" id="resDna" data-v="${a.dnaBase}">${fmt(a.dnaBase)}</span></b></div>`:''}
  </div>
- ${a.loot.map(p=>`<div class="mt-3">${itemCard(p)}</div>`).join('')}
+ ${a.loot.map(p=>`<div class="mt-3">${itemCard(p,'',true)}</div>`).join('')}
  ${a.win&&!a.loot.length?`<p class="small muted text-center my-3">${T('Трофей не выпал','Трофей не випав','No trophy dropped')}</p>`:''}
  ${a.win&&!a.doubled?`<div class="my-3">${btn(S.premium?
  T('×2 Золота · Premium','×2 Золота · Premium','×2 Gold · Premium'):
  T('×2 Золота (Реклама)','×2 Золота (Реклама)','×2 Gold (Ad)'),'double','','cyanbtn full')}</div>`:''}
+ ${bonusNote?`<p class="note text-center mb-3">${bonusNote}</p>`:''}
  <div class="mt-3">${btn(T('В капсулу','До капсули','Back to capsule'),'finish','','greenbtn full')}</div>`,false);
+ if(a.win)countResult();
+}
+function applyDoubleReward(){
+ if(!battle?.award?.win||battle.award.doubled)return;
+ const a=battle.award;
+ a.doubled=true;a.rewardedBonus=true;
+ const extra=a.goldBase;
+ S.gold+=extra;a.gold+=extra;
+ closeModal();
+ haptic('success');sound(1100,.2);
+ save();updateHeader();
+ showResult();
+}
+function countResult(){
+ const a=battle?.award;if(!a)return;
+ const el=$('resGold'),ed=$('resDna');
+ if(!el||!ed)return;
+ const gold=a.gold,dna=a.dna;
+ if(a.doubled){el.textContent=fmt(gold);ed.textContent=fmt(dna);return}
+ const t0=performance.now(),dur=650;
+ const step=()=>{
+  if(!battle||battle.award!==a)return;
+  const k=clamp((performance.now()-t0)/dur,0,1);
+  const e=1-Math.pow(1-k,3);
+  el.textContent=fmt(Math.round(gold*e));
+  ed.textContent=fmt(Math.round(dna*e));
+  if(k<1)requestAnimationFrame(step);
+ };
+ requestAnimationFrame(step);
 }
 function leaveBattle(){
- battle=null;closeModal();
+ battle=null;hudCache.clear();closeModal();
  $('header').style.display='';$('footer').style.display='';
  $('main').style.padding='';
+ $('main').classList.remove('battle-mode');
  page=0;commit(true);
 }
 
@@ -2809,42 +3476,59 @@ function leaveBattle(){
    07. EVENTS / ROUTING
    ============================================================ */
 
-document.addEventListener('click',async event=>{
- const el=event.target.closest('[data-a]');
- if(!el||el.disabled||adRunning)return;
- const action=el.dataset.a,v=el.dataset.v||'',n=Number(v);
- if(!['attack','parry','mutate'].includes(action)){
+/* ---------- shared action handler ---------- */
+let actionBusy=false;
+const NO_TAP_FEEDBACK=new Set(['attack','parry','mutate','combatSlot']);
+const FROZEN_ALLOWED=new Set(['double','finish','close']);
+
+async function handleAction(action,v){
+ const n=Number(v);
+ if(!NO_TAP_FEEDBACK.has(action)){
   haptic('light');sound(430,.035);
  }
+ if(battle?.ended&&!FROZEN_ALLOWED.has(action))return;
 
  switch(action){
   case 'close':closeModal();break;
+
   case 'page':
    if(battle)return;
-   page=n;closeModal();render(true);break;
+   page=clamp(n,0,4);closeModal();render(true);break;
+
   case 'mode':
-   S.mode=n;
-   if(n===1){
-    if(!S.team.includes(S.selected))S.team[0]=S.selected;
+   S.mode=n?1:0;
+   if(S.mode){
     S.team=[S.selected,...S.team.filter(x=>x!==S.selected)].slice(0,3);
+    while(S.team.length<3)S.team.push(HEROES.findIndex((h,i)=>!S.team.includes(i)));
    }
    commit();break;
 
   case 'selectHero':heroSelect(n);break;
-  case 'unlock':
+
+  case 'unlock':{
    if(!available(n)){
-    if(S.gold<HEROES[n].cost)return error();
-    S.gold-=HEROES[n].cost;S.unlocked.push(n);
+    if(S.gold<HEROES[n].cost){
+     const need=fmt(HEROES[n].cost-S.gold);
+     return error(T(`Не хватает ${need} золота`,`Не вистачає ${need} золота`,`Missing ${need} gold`));
+    }
+    S.gold-=HEROES[n].cost;
+    if(!S.unlocked.includes(n))S.unlocked.push(n);
+    save();updateHeader();
    }
    closeModal();heroSelect(n);break;
+  }
 
   case 'team':teamModal();break;
+
   case 'teamSave':{
-   const ids=[0,1,2].map(i=>Number($('team'+i).value));
-   if(new Set(ids).size!==3){
+   const ids=[0,1,2].map(i=>Number($('team'+i)?.value));
+   if(new Set(ids).size!==3||ids.some(i=>!available(i))){
     return error(T('Выберите трёх разных бойцов','Виберіть трьох різних бійців','Choose three different fighters'));
    }
-   S.team=ids;S.selected=ids[0];closeModal();commit();break;
+   S.team=ids;S.selected=ids[0];closeModal();
+   haptic('success');
+   toast(T('Состав сохранён','Склад збережено','Lineup saved'));
+   commit();break;
   }
 
   case 'slot':
@@ -2857,22 +3541,34 @@ document.addEventListener('click',async event=>{
     <div class="mt-2">${btn('DEMO PREMIUM','premium','','greenbtn full')}</div>`);
    }else inventoryModal(n);
    break;
-  case 'unlockSlot':
-   if(S.second)return;
-   if(S.gems<20)return error();
-   S.gems-=20;S.second=true;closeModal();commit();break;
-  case 'inventory':inventoryModal();break;
-  case 'unequip':
-   S.slots[n]=null;closeModal();commit();break;
-  case 'equip':{
-   const [slot,id]=v.split(':');
-   const p=getItem(id);
-   if(!p||p.q<=0||!hasSlot(+slot))return;
-   S.slots=S.slots.map(x=>x===id?null:x);
-   S.slots[+slot]=id;closeModal();commit();break;
+
+  case 'unlockSlot':{
+   if(S.second)return closeModal();
+   if(S.gems<20){
+    const need=fmt(20-S.gems);
+    return error(T(`Не хватает ${need} алмазов`,`Не вистачає ${need} діамантів`,`Missing ${need} gems`));
+   }
+   S.gems-=20;S.second=true;closeModal();updateHeader();commit();break;
   }
+
+  case 'inventory':inventoryModal();break;
+
+  case 'unequip':
+   S.slots[clamp(n,0,1)]=null;closeModal();save();updateView();updateHeader();break;
+
+  case 'equip':{
+   const [slot,id]=String(v).split(':');
+   const p=getItem(id);
+   if(!p)return error(T('Трофей не найден','Трофей не знайдено','Trophy not found'));
+   if(p.q<=0)return error(T('У трофея нет зарядов — купите ремнабор','У трофея немає зарядів — купіть ремкомплект','No charges left — buy a repair kit'));
+   if(!hasSlot(+slot))return error(T('Слот закрыт','Слот закрито','Slot locked'));
+   S.slots=S.slots.map(x=>x===id?null:x);
+   S.slots[+slot]=id;closeModal();haptic('success');save();updateView();updateHeader();break;
+  }
+
   case 'native':upgrade();break;
   case 'synth':synthesis();break;
+
   case 'resetGraft':
    modal(T('Удалить гибрид?','Видалити гібрид?','Remove hybrid?'),`
    <p class="small muted mb-3">${T('Прогресс чужой ветки будет потерян без возврата ресурсов.',
@@ -2880,74 +3576,107 @@ document.addEventListener('click',async event=>{
    'All graft progress will be lost without refunds.')}</p>
    ${btn(T('Подтвердить','Підтвердити','Confirm'),'resetConfirm','','redbtn full')}`);
    break;
+
   case 'resetConfirm':
    S.graft[S.selected]={donor:-1,level:0,pity:0};
    closeModal();commit();break;
 
   case 'daily':dailyModal();break;
+
   case 'claimDaily':{
    if(S.lastDaily===dayKey())return;
    const [key,value]=DAILY[S.daily%7];
+   const before=snapshotResources();
    if(key==='energy')addEnergy(value);else S[key]+=value;
    S.lastDaily=dayKey();S.daily=(S.daily+1)%7;
-   haptic('success');commit();dailyModal();break;
+   haptic('success');save();updateView();updateHeader();
+   floatDelta(before,key==='gems'?C:key==='dna'?G:Y);
+   dailyModal();break;
   }
 
-  case 'marketTab':marketTab=n;render(true);break;
+  case 'marketTab':marketTab=n?1:0;updateView();break;
   case 'buy':buyConsumable(n);break;
+
   case 'repair':{
    const p=getItem(v);
-   if(!p||S.gold<220)return error();
-   S.gold-=220;p.q+=2;closeModal();commit();
-   toast('+2 '+T('заряда','заряди','charges'));break;
+   if(!p)return error(T('Трофей не найден','Трофей не знайдено','Trophy not found'));
+   if(S.gold<220){
+    const need=fmt(220-S.gold);
+    return error(T(`Не хватает ${need} золота`,`Не вистачає ${need} золота`,`Missing ${need} gold`));
+   }
+   const before=snapshotResources();
+   S.gold-=220;p.q+=2;closeModal();
+   toast('+2 '+T('заряда','заряди','charges'));
+   save();updateView();updateHeader();floatDelta(before,'#ffb379');break;
   }
+
   case 'list':listModal();break;
+
   case 'listConfirm':{
-   const p=getItem($('sellItem').value);
-   const currency=$('sellCurrency').value;
-   const start=Number($('sellBid').value),buy=Number($('sellBuy').value);
-   if(!p||!Number.isSafeInteger(start)||!Number.isSafeInteger(buy)||
-      start<1||buy<=start||buy>10000000){
+   const p=getItem($('sellItem')?.value);
+   if(!p)return error(T('Трофей не найден','Трофей не знайдено','Trophy not found'));
+   const currency=$('sellCurrency')?.value==='gems'?'gems':'gold';
+   const start=Number($('sellBid')?.value),buy=Number($('sellBuy')?.value);
+   if(!Number.isSafeInteger(start)||!Number.isSafeInteger(buy)||start<1||buy<=start){
     return error(T('Некорректная цена','Некоректна ціна','Invalid price'));
+   }
+   const est=currency==='gold'?partPrice(p):Math.max(2,Math.ceil(partPrice(p)/130));
+   const lo=Math.max(1,Math.floor(est*MIN_LIST_FACTOR));
+   const hi=Math.max(lo+1,Math.ceil(est*MAX_LIST_FACTOR));
+   if(buy>hi||start<lo){
+    return error(T(`Цена вне диапазона ${fmt(lo)}–${fmt(hi)}`,`Ціна поза діапазоном ${fmt(lo)}–${fmt(hi)}`,`Price out of range ${fmt(lo)}–${fmt(hi)}`));
    }
    removeItem(p.id);
    S.lots.unshift({id:unique(),item:p,currency,bid:start,buy,
     own:true,mine:false,hasBid:false,seller:username,
     end:Date.now()+300000,next:Date.now()+15000});
-   closeModal();commit();break;
+   closeModal();haptic('success');save();updateView();updateHeader();break;
   }
+
   case 'bid':bidLot(v);break;
   case 'buyout':bidLot(v,true);break;
-  case 'rankTab':rankTab=n;render(true);break;
-  case 'rankMode':rankMode=n;render();break;
-  case 'testMmr':
-   S.mmr[rankMode]+=150;
-   HEROES.forEach((h,i)=>{
-    if(h.league<=maxLeague()&&!S.unlocked.includes(i))S.unlocked.push(i);
-   });
-   commit();break;
+
+  case 'rankTab':rankTab=n;updateView();break;
+  case 'rankMode':rankMode=n;updateView();break;
+
   case 'bounty':{
    const contract=S.contracts[n];
    if(!contract||contract.claimed||contract.done<contract.need)return;
    contract.claimed=true;S.gems+=contract.reward;
    haptic('success');commit();break;
   }
+
   case 'toggle':
    if(['sound','vibration'].includes(v)){
-    S[v]=!S[v];commit();
+    S[v]=!S[v];save();updateView();
    }
    break;
+
   case 'copy':
-   try{
-    await navigator.clipboard.writeText(String(uid));
-    toast(T('ID скопирован','ID скопійовано','ID copied'));
-   }catch{
-    const a=document.createElement('textarea');
-    a.value=String(uid);document.body.append(a);a.select();
-    try{document.execCommand('copy')}catch{}
-    a.remove();toast(String(uid));
-   }
+   await copyText(String(uid));
+   toast(T('ID скопирован','ID скопійовано','ID copied'));
    break;
+
+  case 'copyExport':{
+   const code=$('exportCode')?.value||'';
+   await copyText(code);
+   toast(T('Код скопирован','Код скопійовано','Code copied'));
+   break;
+  }
+
+  case 'export':exportModal();break;
+  case 'importTab':importModal();break;
+
+  case 'importConfirm':{
+   const parsed=parseSave($('importCode')?.value);
+   if(!parsed)return error(T('Не удалось прочитать код','Не вдалося прочитати код','Could not read the code'));
+   S=parsed;
+   save();closeModal();render(true);
+   haptic('success');
+   toast(T('Прогресс загружен','Прогрес завантажено','Progress loaded'));
+   break;
+  }
+
   case 'premiumInfo':
    modal('GENESIS PREMIUM',`
    <div class="card text-center">
@@ -2959,18 +3688,25 @@ document.addEventListener('click',async event=>{
    ${btn(T('Активировать бесплатно','Активувати безкоштовно','Activate free'),'premium','','greenbtn full')}
    </div>`);
    break;
+
   case 'premium':
    S.premium=!S.premium;
-   closeModal();commit();haptic('success');break;
+   if(S.premium)S.second=true;
+   closeModal();haptic('success');save();render();break;
+
   case 'gotoShop':
    closeModal();marketTab=0;page=2;render(true);break;
+
   case 'fight':startFight();break;
+
   case 'attack':combatAttack();break;
   case 'parry':combatParry();break;
   case 'mutate':combatMutate();break;
+
   case 'combatSlot':
    if(battle&&hasSlot(n)){battle.slot=n;combatSlots()}
    break;
+
   case 'retreat':
    if(battle&&!battle.ended){
     modal(T('Покинуть бой?','Залишити бій?','Leave battle?'),`
@@ -2978,18 +3714,43 @@ document.addEventListener('click',async event=>{
     ${btn(T('Сдаться','Здатися','Surrender'),'surrender','','redbtn full')}`);
    }
    break;
+
   case 'surrender':closeModal();endBattle(false);break;
+
   case 'double':{
    if(!battle?.award?.win||battle.award.doubled)return;
-   const reward=()=>{
-    if(!battle||battle.award.doubled)return;
-    battle.award.doubled=true;
-    S.gold+=battle.award.gold;save();showResult();haptic('success');
-   };
-   if(S.premium)reward();else showAd(reward,true);
+   if(S.premium)applyDoubleReward();else showAd(applyDoubleReward,true);
    break;
   }
+
   case 'finish':leaveBattle();break;
+ }
+}
+
+async function copyText(text){
+ try{
+  await navigator.clipboard.writeText(text);
+ }catch{
+  const a=document.createElement('textarea');
+  a.value=text;a.setAttribute('readonly','');
+  a.style.position='fixed';a.style.opacity='0';
+  document.body.append(a);a.select();
+  try{document.execCommand('copy')}catch{}
+  a.remove();
+ }
+}
+
+document.addEventListener('click',async event=>{
+ const el=event.target.closest('[data-a]');
+ if(!el||el.disabled||adRunning||actionBusy)return;
+ actionBusy=true;
+ try{
+  await handleAction(el.dataset.a,el.dataset.v||'');
+ }catch(err){
+  console.error(err);
+  toast(T('Что-то пошло не так','Щось пішло не так','Something went wrong'));
+ }finally{
+  actionBusy=false;
  }
 });
 
@@ -2997,11 +3758,11 @@ document.addEventListener('change',e=>{
  const el=e.target;
  switch(el.id){
   case 'language':
-   S.lang=el.value;commit();break;
+   S.lang=el.value||'ru';save();render(true);break;
   case 'donor':
-   donor=Number(el.value);render();break;
+   donor=Number(el.value);updateView();break;
   case 'metaLeague':
-   metaLeague=Number(el.value);render();break;
+   metaLeague=Number(el.value);updateView();break;
   case 'sellItem':
   case 'sellCurrency':
    updateSellHint();break;
@@ -3009,7 +3770,7 @@ document.addEventListener('change',e=>{
 });
 
 document.addEventListener('keydown',e=>{
- if(!battle||battle.ended||$('overlay').classList.contains('open'))return;
+ if(!battle||battle.ended||overlayOpen)return;
  if(e.repeat)return;
  if(e.code==='Space'){e.preventDefault();combatAttack()}
  if(e.code==='KeyQ')combatParry();
@@ -3017,18 +3778,21 @@ document.addEventListener('keydown',e=>{
 });
 
 try{
+ if(tgAtLeast('6.1')){
  TG?.BackButton?.show();
  TG?.BackButton?.onClick(()=>{
   if(adRunning)return;
-  if(battle?.ended)return;
-  if($('overlay').classList.contains('open')){closeModal();return}
+  if(battle?.ended){leaveBattle();return}
+  if(overlayOpen){closeModal();return}
   if(battle){
-   document.querySelector('[data-a="retreat"]')?.click();
+   const btn=document.querySelector('[data-a="retreat"]');
+   if(btn&&!actionBusy){actionBusy=true;Promise.resolve(handleAction('retreat','')).finally(()=>actionBusy=false)}
    return;
   }
   if(page!==0){page=0;render(true)}
   else TG?.close();
  });
+ }
 }catch{}
 
 /* ============================================================
@@ -3036,29 +3800,29 @@ try{
    ============================================================ */
 
 let last=performance.now();
-let portraitTime=0,hudTime=0;
+let portraitTime=0,hudTime=0,hidden=false;
 
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000);
  last=now;
  const t=now/1000;
 
- if(!document.hidden){
+ if(!hidden){
   if(battle){
-   const paused=$('overlay').classList.contains('open')&&!battle.ended;
+   const paused=overlayOpen&&!battle.ended;
    if(!paused&&!battle.ended)updateBattle(dt);
    if(battle?.ctx){
     arenaDraw(battle.ctx,t);
-    if(now-hudTime>45){
+    if(!paused&&now-hudTime>110){
      battleHUD();hudTime=now;
     }
    }
   }else{
-   if(stageCtx&&page===0){
+   if(stageCtx&&page===0&&!overlayOpen){
     const i=S.selected;
-    capsule(stageCtx,i,t,S.graft[i].donor);
+    capsule(stageCtx,i,t,S.graft[i]?.donor??-1);
    }
-   if(now-portraitTime>90){
+   if(now-portraitTime>120){
     drawPortraits(t);portraitTime=now;
    }
   }
@@ -3066,33 +3830,60 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 
+/* ---------- one-second tick: throttled to 1 pass per 2.5s ---------- */
+let lastSlowTick=0,lastTickAt=0;
 setInterval(()=>{
- if(document.hidden)return;
- const oldEnergy=S.energy;
- const oldDay=S.day;
- refreshDay();recoverEnergy();
- const changed=auctionTick();
+ if(hidden)return;
+ const now=Date.now();
+ if(now-lastTickAt<450)return;
+ lastTickAt=now;
+ if(now-lastSlowTick<2500){ /* fast pass: only timers/energy label */ }
+ else{
+  lastSlowTick=now;
+  const oldEnergy=S.energy,oldDay=S.day;
+  refreshDay();recoverEnergy();
+  const changed=(battle||overlayOpen)?false:auctionTick();
+  if(!battle){
+   if(oldEnergy!==S.energy||oldDay!==S.day)updateHeader();
+   if(changed&&page===2&&marketTab===1&&!overlayOpen){
+    updateView();
+   }
+  }
+ }
+ const eEl=$('hdrEnergy');
+ if(eEl&&!battle)eEl.textContent=energyText();
  document.querySelectorAll('[data-timer]').forEach(el=>{
   el.textContent=timerText(Number(el.dataset.timer));
  });
- if(!battle){
-  if(oldEnergy!==S.energy||oldDay!==S.day)header();
-  if(changed&&page===2&&marketTab===1&&!$('overlay').classList.contains('open')){
-   render();
-  }
- }
-},1000);
+},500);
 
 document.addEventListener('visibilitychange',()=>{
+ hidden=document.hidden;
  last=performance.now();
- if(document.hidden){
+ if(hidden){
   save();
+  audioSuspend();
  }else{
   refreshDay();recoverEnergy();auctionTick();
-  if(!battle)render();
+  if(!battle)updateView();
+  adTick();
  }
 });
-window.addEventListener('pagehide',save);
+window.addEventListener('pagehide',()=>{save();audioSuspend()});
+
+/* ---------- cloud restore on first launch ---------- */
+(async function(){
+ try{
+  if(S_LOADED)return;
+  const cloud=await cloudPull();
+  if(cloud){
+   S=cloud;
+   save();
+   refreshDay();recoverEnergy();auctionTick();
+   render(true);
+  }
+ }catch{}
+})();
 
 render(true);
 requestAnimationFrame(frame);

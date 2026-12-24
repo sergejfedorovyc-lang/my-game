@@ -230,7 +230,14 @@ function buildGooseGLB(rig){
  rig.arms=[by('sock_wing_R'),by('sock_wing_L')];           /* первым — крыло со стороны камеры */
  rig.legs=[by('sock_leg_R'),by('sock_leg_L')];
  rig.eyes=[by('eye_L'),by('eye_R')].filter(Boolean);
- scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false}});
+ /* тело и перья — тот же мягкий белый материал с рельефом перьев, что и у героев из кода */
+ const swap={goose_body:['feather','#f4f2ec',.28],feather_white:['feather','#f1efe9',.18],feather_grey:['feather','#cfd2d4',.18]};
+ scene.traverse(o=>{
+  if(!o.isMesh)return;
+  o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;
+  const sw=swap[o.material.name];
+  if(sw){const m=mat(sw[0],sw[1]).clone();m.normalScale.set(sw[2],sw[2]);m.name=o.material.name;o.material=m}
+ });
  for(const [n,at] of [['helmet',.55],['plate',.75],['wingtip_R',.4],['wingtip_L',.3],['tail_feathers',.2]]){const o=by(n);if(o)part(rig,o,at)}
  skeleton(rig,rig.body,.62,.42);
  rig.wounds.push({obj:wound(rig.body,[.3,.12,.46],[0,.5,0],.17),at:.5});

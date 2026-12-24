@@ -39,3 +39,18 @@ footer{background:linear-gradient(0deg,#0a0d12f5,#0d1117eb);box-shadow:0 -4px 14
 .bar{border-radius:999px;box-shadow:0 1px 2px #000a inset;overflow:hidden}
 .bar>i{border-radius:999px}
 @media (prefers-reduced-motion:reduce){.fight-btn:after{animation:none}}
+
+/* Капсула подстраивается под высоту экрана, чтобы карточки HP / ATK / ARM
+   не уходили под кнопку «В бой». Кнопка — закреплённая панель с плотным фоном. */
+#stage .gl-canvas{aspect-ratio:auto;height:clamp(200px,calc(var(--tg-vvh,100dvh) - 640px),330px)}
+#stage #capsuleCanvas{max-height:clamp(200px,calc(var(--tg-vvh,100dvh) - 640px),330px);object-fit:contain}
+.cta-bar{bottom:0;padding:8px 0 10px;background:#080a0d;box-shadow:0 -16px 16px -6px #080a0d;-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (max-height:800px){
+ #stage .gl-canvas{height:clamp(130px,calc(var(--tg-vvh,100dvh) - 610px),330px)}
+ #stage #capsuleCanvas{max-height:clamp(130px,calc(var(--tg-vvh,100dvh) - 610px),330px)}
+ .portrait canvas{height:50px}
+ .stat{padding:5px 7px}
+ .stat b{font-size:15px}
+ #stage .stage-bottom .label{display:none}
+ #stage .hero-name{font-size:19px}
+}

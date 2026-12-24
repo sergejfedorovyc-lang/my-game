@@ -115,7 +115,7 @@ function eye(parent,pos,r,iris,side,brow){
 }
 /* бронепластина лаборатории со светящейся эмблемой */
 function plate(parent,pos,rot,size,accent){
- const g=group(pos,parent,rot);
+ const g=group(pos,parent,rot);g.userData.plate=size;
  mesh(G.hex,mat('metal','#8a95a0'),[0,0,0],[size,size*.16,size*1.12],[Math.PI/2,0,0],g);
  mesh(G.hex,mat('metal','#1f252c',{roughness:.5}),[0,0,size*.09],[size*.78,size*.16,size*.88],[Math.PI/2,0,0],g);
  for(let a=0;a<6;a++){                                               /* заклёпки */
@@ -129,7 +129,7 @@ function plate(parent,pos,rot,size,accent){
 }
 /* «рана»: тёмная полость с рёбрами, изначально скрыта */
 function wound(parent,pos,rot,size){
- const g=group(pos,parent,rot);
+ const g=group(pos,parent,rot);g.userData.wound=size;
  mesh(G.sphere,mat('flesh'),[0,0,-size*.25],[size,size*.8,size*.35],[0,0,0],g);
  for(let i=-1;i<=1;i++)mesh(G.rib,mat('bone'),[i*size*.42,0,0],[size*.52,size*.62,size*.5],[0,0,Math.PI*1.45],g);
  mesh(G.capsule,mat('bone'),[0,size*.55,-size*.1],[size*.08,size*.55,size*.08],[0,0,Math.PI/2],g);
@@ -182,6 +182,7 @@ export function buildHero(id,{skin=0,donor=-1}={}){
  if(d.kind==='goose')buildGoose(rig,d,accent);
  else if(d.kind==='owl')buildOwl(rig,d,accent);
  else buildMammal(rig,d,accent);
+ seat(root);
  /* свои копии материалов у каждой модели: вспышка удара не красит соперника того же вида */
  const copies=new Map();
  root.traverse(o=>{
@@ -238,6 +239,43 @@ function mergeInto(list){
  out.computeBoundingSphere();
  return out;
 }
+/* Посадка брони и ран на поверхность тела.
+   Формы тела — эллипсоиды; броню выдвигаем вдоль её лицевой стороны, пока
+   задняя грань не окажется снаружи всех эллипсоидов, а рану — пока её центр
+   не выйдет на поверхность. Так ничего не тонет в теле ни у одного героя. */
+const _v=new THREE.Vector3(),_n=new THREE.Vector3(),_inv=new THREE.Matrix4(),_q=new THREE.Quaternion();
+function insideDepth(meshes,p){
+ let worst=Infinity;
+ for(const m of meshes){_v.copy(p).applyMatrix4(m.userData.inv);worst=Math.min(worst,_v.length())}
+ return worst;                       /* <1 — точка внутри хотя бы одной формы */
+}
+function seat(root){
+ const holders=[];root.traverse(o=>{if(o.userData.plate||o.userData.wound)holders.push(o)});
+ for(const h of holders){
+  const parent=h.parent;
+  const meshes=parent.children.filter(c=>c.isMesh&&(c.geometry===G.sphere||c.geometry===G.sphereMd));
+  if(!meshes.length)continue;
+  for(const m of meshes){m.updateMatrix();m.userData.inv=_inv.copy(m.matrix).invert().clone()}
+  _n.set(0,0,1).applyQuaternion(h.quaternion).normalize();
+  const size=h.userData.plate||h.userData.wound;
+  const probes=[];
+  if(h.userData.plate){
+   for(let a=0;a<6;a++){const an=a/6*Math.PI*2;probes.push(new THREE.Vector3(Math.cos(an)*size*.85,Math.sin(an)*size*.95,-size*.08))}
+   probes.push(new THREE.Vector3(0,0,-size*.08));
+  }else probes.push(new THREE.Vector3(0,0,size*.02));
+  _q.copy(h.quaternion);
+  for(let step=0;step<60;step++){
+   let ok=true;
+   for(const pr of probes){
+    const w=pr.clone().applyQuaternion(_q).add(h.position);
+    if(insideDepth(meshes,w)<1){ok=false;break}
+   }
+   if(ok)break;
+   h.position.addScaledVector(_n,.01);
+  }
+ }
+}
+
 /* отделяемая деталь: at — доля здоровья, ниже которой она отлетает */
 function part(rig,obj,at){rig.parts.push({obj,at,off:false})}
 
@@ -352,7 +390,7 @@ function buildMammal(rig,d,accent){
   if(side===1)part(rig,ear,.55);
  }
  const pl=plate(body,[bx*.18,by*.22,bz*.93],[0,0,0],Math.min(bx,by)*.3,accent);part(rig,pl,.75);
- rig.wounds.push({obj:wound(body,[-bx*.28,-by*.05,bz*.9],[0,-.15,0],Math.min(bx,by)*.3),at:.5});
+ rig.wounds.push({obj:wound(body,[-bx*.12,-by*.08,bz*.85],[0,.2,0],Math.min(bx,by)*.36),at:.5});
  const tail=group([-bx*.92,by*.08,0],body);rig.tail=tail;
  const tailPart=group([0,0,0],tail);
  if(d.tail==='bushy')tube([[0,0,0],[-.22,.1,0],[-.42,.24,0],[-.52,.36,0]],.13,fur2,tailPart,.45);

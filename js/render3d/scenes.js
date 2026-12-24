@@ -169,7 +169,9 @@ export function mountCapsule(stage){
 export function drawCapsule(id,t,donor,skin){
  const r=getRenderer();if(!r||!cap.scene||!r.domElement.isConnected)return;
  const el=r.domElement,w=el.clientWidth;if(!w)return;
- sizeTo(el,w,w*290/360);
+ const h=el.clientHeight||w*290/360;
+ sizeTo(el,w,h);
+ if(Math.abs(cap.camera.aspect-w/h)>.001){cap.camera.aspect=w/h;cap.camera.updateProjectionMatrix()}
  const key=id+'|'+donor+'|'+skin;
  if(cap.key!==key){
   if(cap.hero){cap.scene.remove(cap.hero);disposeHero(cap.hero)}

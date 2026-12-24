@@ -252,6 +252,7 @@ function buildGLB(rig,key){
  rig.legs=cfg.legs.map(by).filter(Boolean);
  rig.eyes=[by('eye_L'),by('eye_R')].filter(Boolean);
  rig.lids=cfg.lids?[by('lid_L'),by('lid_R')].filter(Boolean):[];  /* у совы веки опускаются на мгновение */
+ for(const l of rig.lids)l.visible=false;
  /* у гуся из скрипта — тот же мягкий белый материал с рельефом перьев, что и у героев из кода */
  const swap={goose_body:['feather','#f4f2ec',.28],feather_white:['feather','#f1efe9',.18],feather_grey:['feather','#cfd2d4',.18]};
  scene.traverse(o=>{
@@ -667,7 +668,7 @@ function animateGLB(rig,root,s){
  if(s.dead)root.rotation.x=Math.min(1.45,(root.rotation.x||0)+.08);else root.rotation.x=0;
  const bl=((t+rig.seed)*.31)%1;
  for(const e of rig.eyes)e.scale.y=bl<.035?.15:1;
- for(const l of rig.lids||[])l.scale.y=bl<.035?1:.02;
+ for(const l of rig.lids||[])l.visible=bl<.035;   /* веко видно только в момент моргания */
  for(const sp of rig.spin)sp.obj.rotation[sp.axis]=t*sp.speed;
  const pw=s.power?(.35+.25*Math.sin(t*8)):0;
  for(const m of rig.flash){

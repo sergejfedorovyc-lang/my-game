@@ -217,9 +217,12 @@ function skeleton(rig,parent,len,height){
    Пока файл не загрузился (или с ?goose=code в адресе), рисуется прежний гусь из кода. */
 export const ASSETS={rev:0,goose:null,failed:false};
 export function loadAssets(){
- if(/[?&]goose=code\b/.test(location.search))return Promise.resolve(false);
+ const q=location.search;
+ if(/[?&]goose=code\b/.test(q))return Promise.resolve(false);
+ /* по умолчанию — гусь пользователя из Meshy; ?goose=blender — гусь, собранный скриптом */
+ const file=/[?&]goose=blender\b/.test(q)?'models/goose.glb':'models/goose_meshy.glb';
  return new Promise(res=>{
-  new GLTFLoader().load('models/goose.glb',g=>{ASSETS.goose=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)});
+  new GLTFLoader().load(file,g=>{ASSETS.goose=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)});
  });
 }
 function buildGooseGLB(rig){
@@ -237,10 +240,16 @@ function buildGooseGLB(rig){
   o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;
   const sw=swap[o.material.name];
   if(sw){const m=mat(sw[0],sw[1]).clone();m.normalScale.set(sw[2],sw[2]);m.name=o.material.name;o.material=m}
+  else if(o.material.name==='goose_meshy'){o.material.normalScale.set(.55,.55);o.material.roughness=.82} /* гусь из Meshy: свои текстуры, рельеф помягче */
  });
  for(const [n,at] of [['helmet',.55],['plate',.75],['wingtip_R',.4],['wingtip_L',.3],['tail_feathers',.2]]){const o=by(n);if(o)part(rig,o,at)}
  skeleton(rig,rig.body,.62,.42);
- rig.wounds.push({obj:wound(rig.body,[.43,.02,.33],[0,.9,0],.15),at:.5});
+ const ws=by('sock_wound'),wo=by('sock_wound_out');
+ if(ws&&wo){                                   /* точка раны снята с поверхности модели в Blender */
+  scene.updateMatrixWorld(true);
+  const w=wound(ws,[0,0,0],[0,0,0],.15);w.lookAt(wo.getWorldPosition(new THREE.Vector3()));
+  rig.wounds.push({obj:w,at:.5});
+ }else rig.wounds.push({obj:wound(rig.body,[.43,.02,.33],[0,.9,0],.15),at:.5});
  rig.mixer=new THREE.AnimationMixer(scene);rig.actions={};
  for(const clip of g.animations){
   const a=rig.mixer.clipAction(clip);rig.actions[clip.name]=a;

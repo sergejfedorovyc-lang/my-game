@@ -41,10 +41,7 @@ const METAL='#8f9aa5',DARK='#262c33';
 
 /* опорные точки тела для каждого вида (в координатах группы body/head) */
 function anchors(rig,d){
- if(rig.glb)return{                     /* гусь из Blender: точки сняты с его модели */
-  band:{y:-.17,r:.062},collar:{pos:[0,0,0],n:[.38,.92,0],r:.21,neck:true},
-  shoulder:{pos:[.16,.3,.4],rot:[-.55,.25,0],s:.13},back:{pos:[-.22,.44,0],rot:[-Math.PI/2,0,0]},
-  headTop:[-.02,.2,0],aura:.8,beak:[.05,-.075,0]};
+ if(rig.glb)return rig.glb;            /* готовые модели: точки сняты с их поверхности в Blender */
  if(d.kind==='goose')return{
   band:{y:-.16,r:.048},collar:{pos:[.49,.3,0],n:[.52,.85,0],r:.145},
   shoulder:{pos:[.12,.26,.28],rot:[-.75,.35,0],s:.13},back:{pos:[-.12,.4,0],rot:[-Math.PI/2,0,0]},
@@ -159,10 +156,10 @@ function signature(rig,d,A,accent,n){
    });
    break;
   case 2: /* капибара: панцирь из трёх пластин вдоль спины */
-   for(let i=0;i<3;i++)plate(body,[A.back.pos[0]+(i-1)*A.bx*.42,A.back.pos[1],0],[-Math.PI/2,0,0],A.by*.28,accent);
+   for(let i=0;i<3;i++)plate(body,[A.back.pos[0]+(i-1)*A.bx*.42,A.backYs?A.backYs[i]:A.back.pos[1],0],[-Math.PI/2,0,0],A.by*.28,accent);
    break;
   case 3:{ /* капибара: капсула с сывороткой */
-   const c=group([-A.bx*.5,A.by*1.05,0],body);c.userData.plate=.12;c.rotation.set(-Math.PI/2,0,0);
+   const c=group(A.capsule?[A.capsule[0],A.capsule[1],0]:[-A.bx*.5,A.by*1.05,0],body);c.userData.plate=.12;c.rotation.set(-Math.PI/2,0,0);
    mesh(G.cyl,dark,[0,0,.05],[.13,.04,.13],[Math.PI/2,0,0],c);
    const glass=mesh(G.capsule,mat('glow',accent,{transparent:true,opacity:.65}),[0,0,.13],[.08,.16,.08],[0,0,Math.PI/2],c);
    glass.rotation.set(0,Math.PI/2,0);

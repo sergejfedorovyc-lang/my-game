@@ -212,44 +212,58 @@ function skeleton(rig,parent,len,height){
  return sk;
 }
 
-/* ---------- готовые модели из Blender ----------
-   Гусь собран в Blender (models/goose.glb): сплошное тело, перья, скелет и анимации.
-   Пока файл не загрузился (или с ?goose=code в адресе), рисуется прежний гусь из кода. */
-export const ASSETS={rev:0,goose:null,failed:false};
+/* ---------- готовые модели (собраны в Blender из моделей пользователя) ----------
+   Гусь — из Meshy, капибара — из TRELLIS.2: облегчены, со скелетом и анимациями.
+   Пока файл не загрузился (или с ?goose=code / ?capy=code в адресе), рисуется герой из кода. */
+export const ASSETS={rev:0,goose:null,capy:null,failed:false};
+/* как собрать каждого: кости-точки, отлетающие детали, рёбра, материал, точки для снаряжения */
+const GLB={
+ goose:{arms:['sock_wing_R','sock_wing_L'],legs:['sock_leg_R','sock_leg_L'],tail:'sock_tail',
+  parts:[['helmet',.55],['plate',.75],['wingtip_R',.4],['wingtip_L',.3],['tail_feathers',.2]],sk:[.62,.42],wound:.15,
+  gear:{band:{y:-.17,r:.062},collar:{pos:[0,0,0],n:[.38,.92,0],r:.21,neck:true},
+   shoulder:{pos:[.16,.3,.4],rot:[-.55,.25,0],s:.13},back:{pos:[-.22,.44,0],rot:[-Math.PI/2,0,0]},
+   headTop:[-.02,.2,0],aura:.8,beak:[.05,-.075,0]}},
+ capy:{arms:[],legs:['sock_leg_FR','sock_leg_FL','sock_leg_BR','sock_leg_BL'],tail:null,
+  parts:[['ear_R',.45],['ear_L',.3]],sk:[.9,.5],wound:.17,
+  gear:{band:{y:-.12,r:.085},collar:{pos:[.06,.05,0],n:[.7,.7,0],r:.27,neck:true},
+   shoulder:{pos:[.4,.3,.27],rot:[-.34,-.06,0],s:.15},back:{pos:[-.1,.46,0],rot:[-Math.PI/2,0,0]},backYs:[.51,.46,.54],
+   headTop:[0,.2,0],aura:1.1,bx:.8,by:.5,capsule:[-.4,.5]}}
+};
+const glbFile={goose:q=>/[?&]goose=blender\b/.test(q)?'models/goose.glb':'models/goose_meshy.glb',capy:()=>'models/capybara.glb'};
 export function loadAssets(){
- const q=location.search;
- if(/[?&]goose=code\b/.test(q))return Promise.resolve(false);
- /* по умолчанию — гусь пользователя из Meshy; ?goose=blender — гусь, собранный скриптом */
- const file=/[?&]goose=blender\b/.test(q)?'models/goose.glb':'models/goose_meshy.glb';
- return new Promise(res=>{
-  new GLTFLoader().load(file,g=>{ASSETS.goose=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)});
- });
+ const q=location.search,jobs=[];
+ for(const k of ['goose','capy']){
+  if(new RegExp('[?&]'+k+'=code\\b').test(q))continue;
+  jobs.push(new Promise(res=>new GLTFLoader().load(glbFile[k](q),g=>{ASSETS[k]=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)})));
+ }
+ return Promise.all(jobs).then(r=>r.some(Boolean));
 }
-function buildGooseGLB(rig){
- const g=ASSETS.goose,scene=skeletonClone(g.scene);
- rig.root.add(scene);rig.glb=true;
+function buildGLB(rig,key){
+ const g=ASSETS[key],cfg=GLB[key],scene=skeletonClone(g.scene);
+ rig.root.add(scene);rig.glb=cfg.gear;
  const by=n=>scene.getObjectByName(n);
- rig.body=by('sock_body');rig.head=by('sock_head');rig.neck=by('sock_neck');rig.tail=by('sock_tail');
- rig.arms=[by('sock_wing_R'),by('sock_wing_L')];           /* первым — крыло со стороны камеры */
- rig.legs=[by('sock_leg_R'),by('sock_leg_L')];
+ rig.body=by('sock_body');rig.head=by('sock_head');rig.neck=by('sock_neck');rig.tail=cfg.tail?by(cfg.tail):null;
+ rig.arms=cfg.arms.map(by).filter(Boolean);           /* первой — сторона, обращённая к камере */
+ rig.legs=cfg.legs.map(by).filter(Boolean);
  rig.eyes=[by('eye_L'),by('eye_R')].filter(Boolean);
- /* тело и перья — тот же мягкий белый материал с рельефом перьев, что и у героев из кода */
+ /* у гуся из скрипта — тот же мягкий белый материал с рельефом перьев, что и у героев из кода */
  const swap={goose_body:['feather','#f4f2ec',.28],feather_white:['feather','#f1efe9',.18],feather_grey:['feather','#cfd2d4',.18]};
  scene.traverse(o=>{
   if(!o.isMesh)return;
   o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;
-  const sw=swap[o.material.name];
-  if(sw){const m=mat(sw[0],sw[1]).clone();m.normalScale.set(sw[2],sw[2]);m.name=o.material.name;o.material=m}
-  else if(o.material.name==='goose_meshy'){o.material.normalScale.set(1,1);o.material.roughness=.52;o.material.metalness=0;o.material.color.setScalar(1.04)} /* гусь из Meshy: как в его исходнике (шероховатость 0.52) */
+  const m0=o.material,sw=swap[m0.name];
+  if(sw){const m=mat(sw[0],sw[1]).clone();m.normalScale.set(sw[2],sw[2]);m.name=m0.name;o.material=m}
+  else if(m0.name==='goose_meshy'){m0.normalScale.set(1,1);m0.roughness=.52;m0.metalness=0;m0.color.setScalar(1.04)} /* гусь из Meshy: как в его исходнике (шероховатость 0.52) */
+  else if(m0.name==='capy_trellis'){m0.normalScale.set(.5,.5);m0.metalness=0;m0.envMapIntensity=1.6} /* капибара: шерсть тёмная, подсвечиваем окружением, цвет не трогаем */
  });
- for(const [n,at] of [['helmet',.55],['plate',.75],['wingtip_R',.4],['wingtip_L',.3],['tail_feathers',.2]]){const o=by(n);if(o)part(rig,o,at)}
- skeleton(rig,rig.body,.62,.42);
+ for(const [n,at] of cfg.parts){const o=by(n);if(o)part(rig,o,at)}
+ skeleton(rig,rig.body,cfg.sk[0],cfg.sk[1]);
  const ws=by('sock_wound'),wo=by('sock_wound_out');
  if(ws&&wo){                                   /* точка раны снята с поверхности модели в Blender */
   scene.updateMatrixWorld(true);
-  const w=wound(ws,[0,0,0],[0,0,0],.15);w.lookAt(wo.getWorldPosition(new THREE.Vector3()));
+  const w=wound(ws,[0,0,0],[0,0,0],cfg.wound);w.lookAt(wo.getWorldPosition(new THREE.Vector3()));
   rig.wounds.push({obj:w,at:.5});
- }else rig.wounds.push({obj:wound(rig.body,[.43,.02,.33],[0,.9,0],.15),at:.5});
+ }else rig.wounds.push({obj:wound(rig.body,[.43,.02,.33],[0,.9,0],cfg.wound),at:.5});
  rig.mixer=new THREE.AnimationMixer(scene);rig.actions={};
  for(const clip of g.animations){
   const a=rig.mixer.clipAction(clip);rig.actions[clip.name]=a;
@@ -294,7 +308,8 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false}={}){
  const rig={root,id,body:null,head:null,tail:null,tailPart:null,legs:[],arms:[],accent,flash:[],parts:[],wounds:[],skeleton:null,hp:1,
   eyes:[],shells:[],spin:[],seed:id*1.37};
  CUR=rig;
- if(id===0&&ASSETS.goose&&!code)buildGooseGLB(rig);
+ if(id===0&&ASSETS.goose&&!code)buildGLB(rig,'goose');
+ else if(id===1&&ASSETS.capy&&!code)buildGLB(rig,'capy');
  else if(d.kind==='goose')buildGoose(rig,d,accent);
  else if(d.kind==='owl')buildOwl(rig,d,accent);
  else buildMammal(rig,d,accent);

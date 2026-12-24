@@ -1,5 +1,6 @@
 import { capsule, drawPortraits, stage3D, stageCtx } from './art/capsule.js';
-import { drawArena, drawCapsule } from './render3d/scenes.js';
+import { drawArena, drawCapsule, use3D } from './render3d/scenes.js';
+import { loadAssets } from './render3d/models.js';
 import { skinOf } from './game/rules.js';
 import { acResume, audioSuspend, audioUnlocked } from './audio/audio.js';
 import { arenaDraw } from './battle/arena.js';
@@ -120,3 +121,5 @@ window.addEventListener('pagehide',()=>{save();audioSuspend()});
 })();
 render(true);
 requestAnimationFrame(frame);
+/* гусь из Blender подгружается в фоне; когда готов — перерисовываем экран */
+if(use3D())loadAssets().then(ok=>{if(ok&&!battle&&!overlayOpen)render(true)});

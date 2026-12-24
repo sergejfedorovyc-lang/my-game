@@ -13,6 +13,8 @@
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { addGear, gearList } from './gear.js';
+import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
+import { clone as skeletonClone } from '../vendor/addons/SkeletonUtils.js';
 export { gearList };
 
 /* ---------- процедурные карты нормалей: мех и перья ---------- */
@@ -210,6 +212,37 @@ function skeleton(rig,parent,len,height){
  return sk;
 }
 
+/* ---------- готовые модели из Blender ----------
+   Гусь собран в Blender (models/goose.glb): сплошное тело, перья, скелет и анимации.
+   Пока файл не загрузился (или с ?goose=code в адресе), рисуется прежний гусь из кода. */
+export const ASSETS={rev:0,goose:null,failed:false};
+export function loadAssets(){
+ if(/[?&]goose=code\b/.test(location.search))return Promise.resolve(false);
+ return new Promise(res=>{
+  new GLTFLoader().load('models/goose.glb',g=>{ASSETS.goose=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)});
+ });
+}
+function buildGooseGLB(rig){
+ const g=ASSETS.goose,scene=skeletonClone(g.scene);
+ rig.root.add(scene);rig.glb=true;
+ const by=n=>scene.getObjectByName(n);
+ rig.body=by('sock_body');rig.head=by('sock_head');rig.neck=by('sock_neck');rig.tail=by('sock_tail');
+ rig.arms=[by('sock_wing_R'),by('sock_wing_L')];           /* первым — крыло со стороны камеры */
+ rig.legs=[by('sock_leg_R'),by('sock_leg_L')];
+ rig.eyes=[by('eye_L'),by('eye_R')].filter(Boolean);
+ scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false}});
+ for(const [n,at] of [['helmet',.55],['plate',.75],['wingtip_R',.4],['wingtip_L',.3],['tail_feathers',.2]]){const o=by(n);if(o)part(rig,o,at)}
+ skeleton(rig,rig.body,.62,.42);
+ rig.wounds.push({obj:wound(rig.body,[.3,.12,.46],[0,.5,0],.17),at:.5});
+ rig.mixer=new THREE.AnimationMixer(scene);rig.actions={};
+ for(const clip of g.animations){
+  const a=rig.mixer.clipAction(clip);rig.actions[clip.name]=a;
+  if(clip.name!=='idle'&&clip.name!=='step'){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=false}
+ }
+ rig.actions.idle?.play();
+ if(rig.actions.step){rig.actions.step.play();rig.actions.step.setEffectiveWeight(0)}
+}
+
 /* ---------- описание героев ---------- */
 export const HERO3D=[
  {kind:'goose',fur:'#f3f1eb',fur2:'#c7cbd1',accent:'#45e36a',iris:'#ff9d2a'},
@@ -237,7 +270,7 @@ function skinColor(hex,skin){
 }
 
 /* ---------- сборка ---------- */
-export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0}={}){
+export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false}={}){
  const d={...HERO3D[id]};
  for(const k of ['fur','fur2','belly','stripe','face'])if(d[k])d[k]=skinColor(d[k],skin);
  const accent=donor>=0?HERO3D[donor].accent:d.accent;
@@ -245,7 +278,8 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0}={}){
  const rig={root,id,body:null,head:null,tail:null,tailPart:null,legs:[],arms:[],accent,flash:[],parts:[],wounds:[],skeleton:null,hp:1,
   eyes:[],shells:[],spin:[],seed:id*1.37};
  CUR=rig;
- if(d.kind==='goose')buildGoose(rig,d,accent);
+ if(id===0&&ASSETS.goose&&!code)buildGooseGLB(rig);
+ else if(d.kind==='goose')buildGoose(rig,d,accent);
  else if(d.kind==='owl')buildOwl(rig,d,accent);
  else buildMammal(rig,d,accent);
  CUR=null;
@@ -259,12 +293,11 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0}={}){
   o.material=copies.get(o.material);
  });
  for(const m of copies.values()){
-  if(m.type==='MeshPhysicalMaterial')rig.flash.push(m);
+  if(m.type==='MeshPhysicalMaterial'||(rig.glb&&m.type==='MeshStandardMaterial'&&m.emissive&&m.emissive.getHex()===0))rig.flash.push(m);
   /* три звезды: металл становится золотым */
   if(star>=3&&m.metalness>.5)m.color.lerp(new THREE.Color('#d9b45c'),.75);
  }
- bake(root);
- addShells(rig);
+ if(!rig.glb){bake(root);addShells(rig)}
  root.userData.rig=rig;
  return root;
 }
@@ -543,6 +576,7 @@ export function clearDebris(scene){
 const WHITE=new THREE.Color('#ffffff'),TMP=new THREE.Color();
 export function animateHero(root,s){
  const rig=root.userData.rig;if(!rig)return;
+ if(rig.glb)return animateGLB(rig,root,s);
  const t=s.t||0,dir=s.flip?-1:1;
  root.rotation.y=s.flip?Math.PI:0;
  const breathe=Math.sin(t*3)*.02;
@@ -570,6 +604,31 @@ export function animateHero(root,s){
  rig.arms.forEach((a,i)=>{a.rotation.x=(i?-1:1)*(.15+lunge*.55+Math.sin(t*3.4)*.05)});
  if(s.dead)root.rotation.x=Math.min(1.45,(root.rotation.x||0)+.08);else root.rotation.x=0;
  const hit=s.hit||0,pw=s.power?(.35+.25*Math.sin(t*8)):0;
+ for(const m of rig.flash){
+  if(!m.userData.base)m.userData.base=m.emissive.clone();
+  m.emissive.copy(m.userData.base);
+  if(pw)m.emissive.lerp(TMP.set(rig.accent),pw*.35);
+  if(hit)m.emissive.lerp(WHITE,hit*.6);
+ }
+}
+
+/* анимация гуся из Blender: клипы скелета + вспышки и моргание */
+function animateGLB(rig,root,s){
+ const t=s.t||0,dt=rig.lastT==null?0:Math.min(.1,Math.max(0,t-rig.lastT));rig.lastT=t;
+ root.rotation.y=s.flip?Math.PI:0;
+ const A=rig.actions,walk=Math.min(1,Math.abs(s.vel||0)/60);
+ A.idle?.setEffectiveWeight(1-walk*.8);A.step?.setEffectiveWeight(walk);
+ const act=Math.abs(s.action||0),hit=s.hit||0;
+ if(act>.05&&(rig.prevAct||0)<=.05)A.attack?.reset().play();
+ if(hit>(rig.prevHit||0)+.2)A.hit?.reset().play();
+ if(s.adr!=null&&(rig.prevAdr||0)>=99&&s.adr<5)A.ult?.reset().play();
+ rig.prevAct=act;rig.prevHit=hit;rig.prevAdr=s.adr;
+ rig.mixer.update(dt);
+ if(s.dead)root.rotation.x=Math.min(1.45,(root.rotation.x||0)+.08);else root.rotation.x=0;
+ const bl=((t+rig.seed)*.31)%1;
+ for(const e of rig.eyes)e.scale.y=bl<.035?.15:1;
+ for(const sp of rig.spin)sp.obj.rotation[sp.axis]=t*sp.speed;
+ const pw=s.power?(.35+.25*Math.sin(t*8)):0;
  for(const m of rig.flash){
   if(!m.userData.base)m.userData.base=m.emissive.clone();
   m.emissive.copy(m.userData.base);

@@ -41,6 +41,10 @@ const METAL='#8f9aa5',DARK='#262c33';
 
 /* опорные точки тела для каждого вида (в координатах группы body/head) */
 function anchors(rig,d){
+ if(rig.glb)return{                     /* гусь из Blender: точки сняты с его модели */
+  band:{y:-.17,r:.062},collar:{pos:[0,0,0],n:[.38,.92,0],r:.21,neck:true},
+  shoulder:{pos:[.16,.3,.4],rot:[-.55,.25,0],s:.13},back:{pos:[-.22,.44,0],rot:[-Math.PI/2,0,0]},
+  headTop:[-.02,.2,0],aura:.8,beak:[.05,-.075,0]};
  if(d.kind==='goose')return{
   band:{y:-.16,r:.048},collar:{pos:[.49,.3,0],n:[.52,.85,0],r:.145},
   shoulder:{pos:[.12,.26,.28],rot:[-.75,.35,0],s:.13},back:{pos:[-.12,.4,0],rot:[-Math.PI/2,0,0]},
@@ -97,7 +101,7 @@ export function addGear(rig,d,accent,lvl,star){
  }
  /* LV.2: ошейник и наплечник */
  if(lvl>=2){
-  collar(body,A.collar,accent,id===5&&lvl>=3?8:0);
+  collar(A.collar.neck&&rig.neck?rig.neck:body,A.collar,accent,id===5&&lvl>=3?8:0);
   pauldron(body,A.shoulder.pos,A.shoulder.rot,A.shoulder.s,accent,id===3&&lvl>=4?3:0);
  }
  /* LV.3 и LV.4: фирменные детали */
@@ -141,7 +145,7 @@ function signature(rig,d,A,accent,n){
  const steel=mat('metal','#b7c1ca'),dark=mat('metal',DARK),gl=mat('glow',accent);
  switch(id*2+n){
   case 0:{ /* гусь: стальной клюв */
-   const tip=group([.2,-.03,0],head);
+   const tip=group(A.beak||[.2,-.03,0],head);
    mesh(G.sphere,steel,[.15,.02,0],[.2,.06,.082],[0,0,-.14],tip);
    mesh(G.cone,steel,[.37,-.01,0],[.05,.14,.045],[0,0,-Math.PI/2-.12],tip);
    mesh(new THREE.BoxGeometry(.26,.012,.088),gl,[.18,-.025,0],[1,1,1],[0,0,-.1],tip);

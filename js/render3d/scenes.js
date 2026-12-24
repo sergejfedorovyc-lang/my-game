@@ -5,7 +5,7 @@
    отвалился, игра сама возвращается к старой 2D-отрисовке.
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
-import { buildHero, animateHero, damageHero, updateDebris, clearDebris, disposeHero, HERO3D, SHELLS } from './models.js';
+import { buildHero, animateHero, damageHero, updateDebris, clearDebris, disposeHero, HERO3D, SHELLS, ASSETS } from './models.js';
 
 /* ---------- поддержка и общий рендерер ---------- */
 let failed=false;
@@ -173,7 +173,7 @@ export function drawCapsule(id,t,donor,skin,lvl=0,star=0){
  const h=el.clientHeight||w*290/360;
  sizeTo(el,w,h);
  if(Math.abs(cap.camera.aspect-w/h)>.001){cap.camera.aspect=w/h;cap.camera.updateProjectionMatrix()}
- const key=id+'|'+donor+'|'+skin+'|'+lvl+'|'+star;
+ const key=id+'|'+donor+'|'+skin+'|'+lvl+'|'+star+'|'+ASSETS.rev;
  if(cap.key!==key){
   if(cap.hero){cap.scene.remove(cap.hero);disposeHero(cap.hero)}
   cap.hero=buildHero(id,{skin,donor,lvl,star});cap.hero.position.set(0,.33,0);
@@ -318,7 +318,7 @@ export function drawArena(b,t,skins){
  const dt=ar.lastT?Math.min(.05,Math.max(0,t-ar.lastT)):0;ar.lastT=t;
  const fighters=[['p',b.p],['e',b.e]];
  for(const [slot,f] of fighters){
-  const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0);
+  const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+ASSETS.rev;
   if(ar.keys[slot]!==key){
    if(ar.models[slot]){ar.scene.remove(ar.models[slot]);disposeHero(ar.models[slot])}
    ar.models[slot]=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor,lvl:f.lvl||0,star:f.star||0});
@@ -329,7 +329,7 @@ export function drawArena(b,t,skins){
   const action=(f.action||0)/.24;
   m.position.set((f.x-180)/ARENA_UNIT,ARENA_GROUND+Math.sin(action*Math.PI)*.18,0);
   animateHero(m,{t:t+f.id*.5,flip:!f.player,action,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24,
-   dead:f.hp<=0,stun:f.stun,power:f.mutated>0||(f.charged&&f.player),vel:f.vx});
+   dead:f.hp<=0,stun:f.stun,power:f.mutated>0||(f.charged&&f.player),vel:f.vx,adr:f.adr});
   /* искры при попадании и пыль при рывке */
   const hitNow=f.hit||0,prevHit=ar.prevHit[slot]||0;
   if(hitNow>prevHit+.05)burst(m.position.x+(f.player?.25:-.25),ARENA_GROUND+.85,f.player?-1:1,f.max&&f.hp/f.max<.35?22:14,0xffd27a);
@@ -366,7 +366,7 @@ export function drawArena(b,t,skins){
 let pr=null;
 const portraitCache=new Map();
 export function portrait(id,skin,donor,lvl=0,star=0,w=160,h=150){
- const key=id+'|'+skin+'|'+donor+'|'+lvl+'|'+star+'|'+w+'x'+h;
+ const key=id+'|'+skin+'|'+donor+'|'+lvl+'|'+star+'|'+w+'x'+h+'|'+ASSETS.rev;
  if(portraitCache.has(key))return portraitCache.get(key);
  if(!use3D())return null;
  try{

@@ -1,3 +1,4 @@
+import { mountCapsule, portrait } from '../render3d/scenes.js';
 import { fighter } from './animals.js';
 import { TAU, curve, ellipse, glow, gradient, metal, radial, seeded, shape } from './primitives.js';
 import { buildArenaBg } from '../battle/arena.js';
@@ -41,12 +42,12 @@ export function buildCapsuleBg(){
    curve(c,[92+k*8,13,153+k*5,45,109+k*11,180,155+k*3,272],
    '#28323a',5);
    curve(c,[92+k*8,13,153+k*5,45,109+k*11,180,155+k*3,272],
-   k===1?'#39ff1466':'#5a6c7266',.8);
+   k===1?'#45e36a66':'#5a6c7266',.8);
   }
   shape(c,'M98 26L121 34L136 65L130 224L111 252L96 230L104 193L104 65Z',
   metal(c,93,32,44,207),'#55666a',1);
   shape(c,'M111 54L125 67L120 216L111 229L108 212Z','#061112','#122a2a',1.4);
-  const liquid=gradient(c,0,63,0,224,['#123926','#39ff14','#0a9c55','#133928']);
+  const liquid=gradient(c,0,63,0,224,['#123926','#45e36a','#0a9c55','#133928']);
   shape(c,'M115 67L120 72L117 209L113 218Z',liquid);
   for(let k=0;k<9;k++){
    curve(c,[107,74+k*15,112,75+k*15,119,76+k*15,124,75+k*15],'#607782',.8);
@@ -64,9 +65,9 @@ export function buildCapsuleBg(){
  glow(c,180,121,145,'#2bd664');
  ellipse(c,180,223,106,23,'#020908b0');
  ellipse(c,180,224,95,16,
- radial(c,180,224,98,['#39ff1438','#2a9e5b26','#001a14']));
+ radial(c,180,224,98,['#45e36a38','#2a9e5b26','#001a14']));
  c.beginPath();c.ellipse(180,224,90,15,0,0,TAU);
- c.strokeStyle='#39ff1477';c.lineWidth=1.1;c.stroke();
+ c.strokeStyle='#45e36a77';c.lineWidth=1.1;c.stroke();
  c.restore();
 
  for(let bottom of [false,true]){
@@ -115,7 +116,7 @@ export function capsule(c,id,t,donor=-1){
 
  const scan=42+(Math.sin(t*1.22)*.5+.5)*175;
  c.fillStyle=gradient(c,0,scan-29,0,scan+5,
- ['#39ff1400','#39ff1411','#39ff1444','#39ff1400']);
+ ['#45e36a00','#45e36a11','#45e36a44','#45e36a00']);
  c.fillRect(62,scan-29,238,34);
  c.fillStyle='#66ff60aa';c.fillRect(66,scan,226,1.2);
  glow(c,180,scan,32,G);
@@ -144,8 +145,10 @@ export function makeCanvas(canvas,w,h){
 }
 export let stageCtx=null,portraitContexts=[],portraitRO=null;
 export let capsuleBg=null,arenaBg=null;
+export let stage3D=false;
 export function mountArt(){
  stageCtx=makeCanvas($('capsuleCanvas'),360,290);
+ stage3D=!!$('stage')&&mountCapsule($('stage'));
  portraitContexts=[];
  portraitRO?.disconnect();
  const els=document.querySelectorAll('canvas[data-hero]');
@@ -171,7 +174,9 @@ export function drawPortraits(t){
   if(visible===false)continue;
   c.clearRect(0,0,80,75);
   glow(c,40,39,45,HEROES[id].color);
-  fighter(c,id,40,80,.395,t+id*.7,{donor:S.graft[id]?.donor??-1,skin:skinOf(id)});
+  const img=portrait(id,skinOf(id),S.graft[id]?.donor??-1);   /* 3D snapshot, cached */
+  if(img)c.drawImage(img,0,0,80,75);
+  else fighter(c,id,40,80,.395,t+id*.7,{donor:S.graft[id]?.donor??-1,skin:skinOf(id)});
  }
 }
 export function getCapsuleBg(){

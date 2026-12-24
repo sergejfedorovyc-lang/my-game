@@ -1,1 +1,1 @@
-export const G='#39ff14',R='#ff1e42',Y='#ffd700',C='#00f0ff';
+export const G='#45e36a',R='#ff4757',Y='#ffcb47',C='#4fd6ff';

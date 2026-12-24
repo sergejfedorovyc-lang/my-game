@@ -1,0 +1,41 @@
+/* Отделка интерфейса v4: мягкие тени, скругления, глубина.
+   Подключается после остальных стилей и только уточняет их. */
+:root{
+ --r-sm:10px;--r-md:14px;--r-lg:18px;
+ --e1:0 1px 0 #ffffff0d inset,0 2px 6px #00000059;
+ --e2:0 1px 0 #ffffff12 inset,0 6px 18px #00000073,0 1px 3px #0006;
+ --e3:0 1px 0 #ffffff1a inset,0 12px 30px #0000008c;
+ --panel-grad:linear-gradient(160deg,#1a212b 0%,#131921 55%,#10151c 100%);
+}
+.card{border-radius:var(--r-lg);background:var(--panel-grad);box-shadow:var(--e2);border-color:#ffffff0f}
+.card+.card{margin-top:12px}
+.btn{border-radius:var(--r-md);box-shadow:var(--e1);border-color:#ffffff12;transition:filter .16s,transform .16s,box-shadow .16s}
+.btn:active:not(:disabled){box-shadow:0 1px 2px #0008}
+.btn.greenbtn{background:linear-gradient(180deg,#58ec7b,#2fb855);color:#06140b;box-shadow:0 1px 0 #ffffff55 inset,0 6px 16px #2fb85540,0 2px 4px #0007}
+.btn.redbtn{background:linear-gradient(180deg,#ff6472,#d12c43);box-shadow:0 1px 0 #ffffff40 inset,0 6px 16px #d12c4340,0 2px 4px #0007}
+.btn.ghost{background:#121820;box-shadow:none}
+.segment{border-radius:var(--r-md);background:#0d1218;box-shadow:0 1px 3px #000a inset;padding:3px}
+.segment button{border-radius:11px}
+.segment button.active{background:linear-gradient(180deg,#203a2a,#182c20);box-shadow:var(--e1)}
+.resource{border-radius:12px;box-shadow:var(--e1);background:linear-gradient(180deg,#161d26,#11161d)}
+.portrait{border-radius:var(--r-md);box-shadow:var(--e1);background:linear-gradient(180deg,#18202a,#10151c);overflow:hidden}
+.portrait.selected{box-shadow:0 0 0 1px #45e36a,0 6px 16px #45e36a30}
+.stat,.slot{border-radius:12px;background:linear-gradient(180deg,#151b23,#10151c);box-shadow:var(--e1)}
+.slot.filled{box-shadow:0 1px 0 #ffffff12 inset,0 4px 12px #0007}
+.fight-btn{border-radius:var(--r-lg);position:relative;overflow:hidden;letter-spacing:1px;
+ box-shadow:0 1px 0 #ffffff55 inset,0 10px 26px #d12c4344,0 3px 6px #0008}
+.fight-btn:after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#ffffff2e 48%,transparent 62%);
+ transform:translateX(-120%);animation:sheen 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes sheen{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.badge{border-radius:999px}
+.sheet{border-radius:22px 22px 0 0;box-shadow:var(--e3);background:linear-gradient(180deg,#171e27,#0f141a)}
+#stage{border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--e2)}
+header{background:linear-gradient(180deg,#0f141bf2,#0c1016e6);box-shadow:0 4px 14px #0007;backdrop-filter:blur(8px)}
+footer{background:linear-gradient(0deg,#0a0d12f5,#0d1117eb);box-shadow:0 -4px 14px #0007;backdrop-filter:blur(8px)}
+.nav button.selected{background:radial-gradient(ellipse at 50% 0%,#45e36a1f,transparent 70%)}
+.toggle{box-shadow:0 1px 3px #000a inset}
+.toggle i{box-shadow:0 2px 4px #0008}
+.arena-wrap #arena,.arena-wrap .gl-canvas{border-radius:16px}
+.bar{border-radius:999px;box-shadow:0 1px 2px #000a inset;overflow:hidden}
+.bar>i{border-radius:999px}
+@media (prefers-reduced-motion:reduce){.fight-btn:after{animation:none}}

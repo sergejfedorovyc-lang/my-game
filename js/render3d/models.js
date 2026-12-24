@@ -1,0 +1,459 @@
+/* ============================================================
+   3D-модели героев, собранные из гладких форм прямо в коде.
+   Модель смотрит вдоль +X и стоит на y=0, высота ~1.6 ед.
+
+   Устройство модели (rig):
+   - root, body, head, tail, legs[], arms[] — части для анимации;
+   - внутри тела лежат кости (череп, позвоночник, рёбра, кости лап);
+   - снаружи — отделяемые детали (броня, перья, ухо, хвост...),
+     которые отлетают, когда у героя падает здоровье;
+   - «раны» — открытые места, через которые видны рёбра.
+   Всё это только внешний вид: на характеристики, слоты мутаций
+   и результат боя повреждения не влияют.
+   ============================================================ */
+import * as THREE from '../vendor/three.module.min.js';
+
+/* ---------- процедурные карты нормалей: мех и перья ---------- */
+let FUR_NORMAL=null,FEATHER_NORMAL=null;
+function noiseNormal(kind){
+ const s=256,c=document.createElement('canvas');c.width=c.height=s;
+ const g=c.getContext('2d');
+ g.fillStyle='rgb(128,128,255)';g.fillRect(0,0,s,s);
+ let seed=kind==='fur'?7:13;
+ const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+ if(kind==='fur'){
+  for(let i=0;i<5200;i++){
+   const x=rnd()*s,y=rnd()*s,a=-1.2+rnd()*.5,l=3+rnd()*7;
+   const nx=Math.round(128+Math.cos(a+1.57)*70),ny=Math.round(128+Math.sin(a+1.57)*70);
+   g.strokeStyle=`rgba(${nx},${ny},230,.55)`;g.lineWidth=.8+rnd()*.6;
+   g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke();
+  }
+ }else{
+  for(let y=0;y<s+16;y+=11){
+   for(let x=(y/11%2)*9;x<s+18;x+=18){
+    const gr=g.createRadialGradient(x,y-4,1,x,y,11);
+    gr.addColorStop(0,'rgb(128,150,255)');gr.addColorStop(.7,'rgb(128,118,240)');gr.addColorStop(1,'rgb(128,95,220)');
+    g.fillStyle=gr;g.beginPath();g.ellipse(x,y,10,8,0,Math.PI,0,true);g.fill();
+   }
+  }
+ }
+ const t=new THREE.CanvasTexture(c);
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='fur'?3:4,kind==='fur'?3:4);
+ return t;
+}
+const furTex=()=>FUR_NORMAL||(FUR_NORMAL=noiseNormal('fur'));
+const featherTex=()=>FEATHER_NORMAL||(FEATHER_NORMAL=noiseNormal('feather'));
+
+/* ---------- материалы ---------- */
+const matCache=new Map();
+function mat(kind,color,extra={}){
+ const key=kind+color+JSON.stringify(extra);
+ if(matCache.has(key))return matCache.get(key);
+ let m;
+ switch(kind){
+  case 'fur':
+   m=new THREE.MeshPhysicalMaterial({color,roughness:.9,sheen:1,sheenRoughness:.5,
+    sheenColor:new THREE.Color(color).lerp(new THREE.Color('#ffffff'),.5),normalMap:furTex(),normalScale:new THREE.Vector2(.6,.6),...extra});break;
+  case 'feather':
+   m=new THREE.MeshPhysicalMaterial({color,roughness:.7,sheen:.7,sheenRoughness:.4,sheenColor:new THREE.Color('#ffffff'),
+    normalMap:featherTex(),normalScale:new THREE.Vector2(.5,.5),...extra});break;
+  case 'skin':m=new THREE.MeshPhysicalMaterial({color,roughness:.45,clearcoat:.3,clearcoatRoughness:.35,...extra});break;
+  case 'metal':m=new THREE.MeshStandardMaterial({color,roughness:.3,metalness:.85,...extra});break;
+  case 'glow':m=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2.4,roughness:.35,...extra});break;
+  case 'eye':m=new THREE.MeshPhysicalMaterial({color,roughness:.05,clearcoat:1,clearcoatRoughness:.02,...extra});break;
+  case 'bone':m=new THREE.MeshStandardMaterial({color:'#efe6cf',roughness:.55,...extra});break;
+  case 'flesh':m=new THREE.MeshStandardMaterial({color:'#5a1f24',roughness:.7,emissive:'#2a0508',emissiveIntensity:.4,...extra});break;
+  default:m=new THREE.MeshStandardMaterial({color,roughness:.6,...extra});
+ }
+ matCache.set(key,m);
+ return m;
+}
+
+/* ---------- геометрия и помощники ---------- */
+const G={
+ sphere:new THREE.SphereGeometry(1,28,18),
+ sphereMd:new THREE.SphereGeometry(1,20,14),
+ sphereLo:new THREE.SphereGeometry(1,12,8),
+ capsule:new THREE.CapsuleGeometry(1,1,8,18),
+ cone:new THREE.ConeGeometry(1,1,28),
+ hex:new THREE.CylinderGeometry(1,1,1,6),
+ cyl:new THREE.CylinderGeometry(1,1,1,16),
+ torus:new THREE.TorusGeometry(1,.12,10,40),
+ rib:new THREE.TorusGeometry(1,.09,8,24,Math.PI*1.1)
+};
+function mesh(geo,material,pos=[0,0,0],scl=[1,1,1],rot=[0,0,0],parent){
+ if(geo===G.sphere&&Math.max(...scl)<.13)geo=G.sphereMd;      /* мелким деталям хватит простой сферы */
+ const m=new THREE.Mesh(geo,material);
+ m.position.set(...pos);m.scale.set(...scl);m.rotation.set(...rot);
+ m.castShadow=true;m.receiveShadow=true;
+ if(parent)parent.add(m);
+ return m;
+}
+function group(pos=[0,0,0],parent,rot){const g=new THREE.Group();g.position.set(...pos);if(rot)g.rotation.set(...rot);if(parent)parent.add(g);return g}
+function tube(points,radius,material,parent,taper=1,seg=28){
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+ const geo=new THREE.TubeGeometry(curve,seg,radius,14,false);
+ if(taper!==1){
+  const pos=geo.attributes.position,n=geo.parameters.tubularSegments,rs=geo.parameters.radialSegments,v=new THREE.Vector3();
+  for(let i=0;i<=n;i++){
+   const k=1-(1-taper)*(i/n),c=curve.getPointAt(i/n);
+   for(let j=0;j<=rs;j++){const idx=i*(rs+1)+j;v.fromBufferAttribute(pos,idx).sub(c).multiplyScalar(k).add(c);pos.setXYZ(idx,v.x,v.y,v.z)}
+  }
+  geo.computeVertexNormals();
+ }
+ return mesh(geo,material,[0,0,0],[1,1,1],[0,0,0],parent);
+}
+/* глаз: яблоко, радужка, зрачок, блик + бровь */
+function eye(parent,pos,r,iris,side,brow){
+ const g=group(pos,parent);
+ mesh(G.sphere,mat('eye','#f4f1e8'),[0,0,0],[r,r,r*.75],[0,0,0],g);
+ mesh(G.sphere,mat('eye',iris,{emissive:iris,emissiveIntensity:.2}),[r*.3,0,side*r*.48],[r*.66,r*.66,r*.3],[0,side*.55,0],g);
+ mesh(G.sphere,mat('eye','#030303'),[r*.42,0,side*r*.62],[r*.34,r*.4,r*.16],[0,side*.55,0],g);
+ mesh(G.sphereLo,mat('basic','#ffffff',{emissive:'#ffffff',emissiveIntensity:1.6}),[r*.55,r*.3,side*r*.66],[r*.15,r*.15,r*.08],[0,0,0],g);
+ if(brow)mesh(G.capsule,mat('skin',brow),[r*.15,r*.95,side*r*.2],[r*.22,r*.7,r*.22],[side*.15,0,Math.PI/2-.45],g);
+ return g;
+}
+/* бронепластина лаборатории со светящейся эмблемой */
+function plate(parent,pos,rot,size,accent){
+ const g=group(pos,parent,rot);
+ mesh(G.hex,mat('metal','#8a95a0'),[0,0,0],[size,size*.16,size*1.12],[Math.PI/2,0,0],g);
+ mesh(G.hex,mat('metal','#1f252c',{roughness:.5}),[0,0,size*.09],[size*.78,size*.16,size*.88],[Math.PI/2,0,0],g);
+ for(let a=0;a<6;a++){                                               /* заклёпки */
+  const an=a/6*Math.PI*2+Math.PI/6;
+  mesh(G.sphereLo,mat('metal','#c3ccd4'),[Math.cos(an)*size*.88,Math.sin(an)*size*1.0,size*.08],[size*.06,size*.06,size*.04],[0,0,0],g);
+ }
+ const bolt=new THREE.Shape();
+ [[0,.36],[-.16,0],[-.02,0],[-.12,-.36],[.16,.06],[.02,.06],[.12,.36]].forEach(([x,y],i)=>i?bolt.lineTo(x,y):bolt.moveTo(x,y));
+ mesh(new THREE.ExtrudeGeometry(bolt,{depth:.03,bevelEnabled:false}),mat('glow',accent),[0,0,size*.17],[size*1.1,size*1.1,1],[0,0,0],g);
+ return g;
+}
+/* «рана»: тёмная полость с рёбрами, изначально скрыта */
+function wound(parent,pos,rot,size){
+ const g=group(pos,parent,rot);
+ mesh(G.sphere,mat('flesh'),[0,0,-size*.25],[size,size*.8,size*.35],[0,0,0],g);
+ for(let i=-1;i<=1;i++)mesh(G.rib,mat('bone'),[i*size*.42,0,0],[size*.52,size*.62,size*.5],[0,0,Math.PI*1.45],g);
+ mesh(G.capsule,mat('bone'),[0,size*.55,-size*.1],[size*.08,size*.55,size*.08],[0,0,Math.PI/2],g);
+ g.visible=false;
+ return g;
+}
+/* кости внутри тела: позвоночник и рёбра */
+function skeleton(rig,parent,len,height){
+ const sk=group([0,0,0],parent);sk.name='skeleton';
+ for(let i=0;i<7;i++)mesh(G.sphereLo,mat('bone'),[len*(.5-i/6),height*.45,0],[.05,.05,.05],[0,0,0],sk);
+ for(let i=0;i<4;i++)mesh(G.rib,mat('bone'),[len*(.25-i*.15),height*.05,0],[height*.4,height*.5,height*.4],[Math.PI/2,0,Math.PI*1.45],sk);
+ sk.visible=false;                        /* кости видны только через открытую рану */
+ rig.skeleton=sk;
+ return sk;
+}
+
+/* ---------- описание героев ---------- */
+export const HERO3D=[
+ {kind:'goose',fur:'#f3f1eb',fur2:'#c7cbd1',accent:'#45e36a',iris:'#ff9d2a'},
+ {kind:'mammal',name:'capybara',fur:'#a8794a',fur2:'#7a5233',belly:'#c79865',accent:'#ffb547',iris:'#2b1a10',
+  body:[.98,.62,.58],head:[.46,.4,.38],snout:[.3,.3,.3],snoutLen:.3,ear:'round',earSize:.1,tail:'none',legLen:.34,neck:.06},
+ {kind:'owl',fur:'#6e5b49',fur2:'#40352c',belly:'#d3bd95',accent:'#ffd34e',iris:'#ffb21e'},
+ {kind:'mammal',name:'wolverine',fur:'#4c3629',fur2:'#2a1d18',belly:'#3c2b22',stripe:'#c79a62',accent:'#51ff6e',iris:'#3a2210',
+  body:[.92,.54,.46],head:[.42,.36,.36],snout:[.24,.2,.22],snoutLen:.28,ear:'round',earSize:.1,tail:'bushy',legLen:.4,claws:true,neck:.12},
+ {kind:'mammal',name:'raccoon',fur:'#8f989d',fur2:'#5b646c',belly:'#d3d8d8',mask:'#15191d',accent:'#69d6ff',iris:'#1b1410',
+  body:[.84,.5,.45],head:[.44,.38,.4],snout:[.2,.16,.18],snoutLen:.32,ear:'pointy',earSize:.16,tail:'ringed',legLen:.4,neck:.12},
+ {kind:'mammal',name:'badger',fur:'#26282b',fur2:'#141619',belly:'#1c1e21',stripe:'#e2e0d4',accent:'#ff6b42',iris:'#1a1210',
+  body:[.95,.52,.5],head:[.4,.34,.36],snout:[.22,.17,.2],snoutLen:.28,ear:'tiny',earSize:.07,tail:'short',legLen:.34,claws:true,neck:.1},
+ {kind:'mammal',name:'opossum',fur:'#b5b0ab',fur2:'#7f7c7f',belly:'#efe6da',face:'#f5eee4',accent:'#ff8a6b',iris:'#0e0b0b',
+  body:[.84,.48,.43],head:[.4,.33,.32],snout:[.3,.15,.16],snoutLen:.42,ear:'leaf',earSize:.15,tail:'bare',legLen:.34,neck:.12},
+ {kind:'mammal',name:'hamster',fur:'#e9b46a',fur2:'#c7843f',belly:'#fff1d4',accent:'#ffd34e',iris:'#160e08',
+  body:[.7,.6,.58],head:[.5,.45,.47],snout:[.2,.17,.22],snoutLen:.22,ear:'round',earSize:.12,tail:'none',legLen:.2,cheeks:true,neck:0}
+];
+
+function skinColor(hex,skin){
+ if(!skin)return hex;
+ const c=new THREE.Color(hex);
+ if(skin===1)c.offsetHSL(-.03,.12,-.02).lerp(new THREE.Color('#b8562a'),.22);
+ else c.lerp(new THREE.Color('#5fd36a'),.32).offsetHSL(0,.05,-.03);
+ return '#'+c.getHexString();
+}
+
+/* ---------- сборка ---------- */
+export function buildHero(id,{skin=0,donor=-1}={}){
+ const d={...HERO3D[id]};
+ for(const k of ['fur','fur2','belly','stripe','face'])if(d[k])d[k]=skinColor(d[k],skin);
+ const accent=donor>=0?HERO3D[donor].accent:d.accent;
+ const root=new THREE.Group();
+ const rig={root,body:null,head:null,tail:null,legs:[],arms:[],accent,flash:[],parts:[],wounds:[],skeleton:null,hp:1};
+ if(d.kind==='goose')buildGoose(rig,d,accent);
+ else if(d.kind==='owl')buildOwl(rig,d,accent);
+ else buildMammal(rig,d,accent);
+ /* свои копии материалов у каждой модели: вспышка удара не красит соперника того же вида */
+ const copies=new Map();
+ root.traverse(o=>{
+  if(!o.isMesh)return;
+  if(!copies.has(o.material))copies.set(o.material,o.material.clone());
+  o.material=copies.get(o.material);
+ });
+ for(const m of copies.values())if(m.type==='MeshPhysicalMaterial')rig.flash.push(m);
+ bake(root);
+ root.userData.rig=rig;
+ return root;
+}
+/* Склейка: в каждой группе меши с одинаковым материалом сливаются в один.
+   Модель выглядит так же, но телефон рисует её за ~15 вызовов вместо ~80. */
+function bake(root){
+ const groups=[];root.traverse(o=>{if(o.isGroup||o===root)groups.push(o)});
+ for(const g of groups){
+  const byMat=new Map();
+  for(const c of g.children)if(c.isMesh&&!c.userData.keep){(byMat.get(c.material)||byMat.set(c.material,[]).get(c.material)).push(c)}
+  for(const [m,list] of byMat){
+   if(list.length<2)continue;
+   const merged=mergeInto(list);merged.userData.own=true;
+   const mesh=new THREE.Mesh(merged,m);mesh.castShadow=mesh.receiveShadow=true;
+   for(const c of list)g.remove(c);
+   g.add(mesh);
+  }
+ }
+}
+function mergeInto(list){
+ let vCount=0,iCount=0;
+ const parts=list.map(c=>{
+  c.updateMatrix();
+  let geo=c.geometry.clone().applyMatrix4(c.matrix);
+  if(!geo.index){const n=geo.attributes.position.count,idx=new Uint32Array(n);for(let i=0;i<n;i++)idx[i]=i;geo.setIndex(new THREE.BufferAttribute(idx,1))}
+  vCount+=geo.attributes.position.count;iCount+=geo.index.count;
+  return geo;
+ });
+ const pos=new Float32Array(vCount*3),nor=new Float32Array(vCount*3),uv=new Float32Array(vCount*2),idx=new Uint32Array(iCount);
+ let vo=0,io=0;
+ for(const geo of parts){
+  const P=geo.attributes.position,N=geo.attributes.normal,U=geo.attributes.uv,I=geo.index;
+  pos.set(P.array.subarray?P.array.slice(0,P.count*3):P.array,vo*3);
+  if(N)nor.set(N.array.slice(0,N.count*3),vo*3);
+  if(U)uv.set(U.array.slice(0,U.count*2),vo*2);
+  for(let k=0;k<I.count;k++)idx[io+k]=I.array[k]+vo;
+  vo+=P.count;io+=I.count;
+  geo.dispose();
+ }
+ const out=new THREE.BufferGeometry();
+ out.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ out.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+ out.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+ out.setIndex(new THREE.BufferAttribute(idx,1));
+ out.computeBoundingSphere();
+ return out;
+}
+/* отделяемая деталь: at — доля здоровья, ниже которой она отлетает */
+function part(rig,obj,at){rig.parts.push({obj,at,off:false})}
+
+function buildGoose(rig,d,accent){
+ const body=group([0,.8,0],rig.root);rig.body=body;
+ const white=mat('feather',d.fur),grey=mat('feather',d.fur2),orange=mat('skin','#ff8a1e'),orangeD=mat('skin','#d8641a');
+ mesh(G.sphere,white,[-.05,0,0],[.68,.44,.42],[0,0,-.14],body);
+ mesh(G.sphere,white,[.3,-.02,0],[.38,.38,.37],[0,0,0],body);
+ mesh(G.sphere,grey,[-.1,-.22,0],[.55,.2,.34],[0,0,-.1],body);
+ skeleton(rig,body,1.1,.5);
+ for(const side of [1,-1]){
+  const wing=group([-.02,.14,.33*side],body,[side*.22,0,.26]);rig.arms.push(wing);
+  mesh(G.sphere,white,[-.12,0,0],[.42,.18,.07],[0,0,-.12],wing);
+  const tips=group([0,0,0],wing);
+  for(let i=0;i<6;i++)mesh(G.sphere,i%2?grey:white,[-.2-i*.1,-.04-i*.025,side*.01],[.3-i*.02,.1,.05],[0,0,-.22-i*.08],tips);
+  mesh(new THREE.BoxGeometry(.26,.06,.08),mat('metal','#808b96'),[.04,.03,.04*side],[1,1,1],[0,0,.2],wing);
+  if(side===1)part(rig,tips,.4);
+  for(let i=0;i<3;i++)mesh(G.cyl,mat('bone'),[-.15-i*.14,-.02,0],[.018,.14,.018],[0,0,Math.PI/2-.2],wing);
+ }
+ const tail=group([-.7,.1,0],body);rig.tail=tail;
+ const tailF=group([0,0,0],tail);
+ for(let i=-1;i<=1;i++)mesh(G.sphere,i?grey:white,[-.12,.02,i*.07],[.22,.07,.06],[i*.2,0,.5],tailF);
+ part(rig,tailF,.2);
+ tube([[.4,.16,0],[.56,.42,0],[.5,.72,0],[.6,.95,0],[.68,1.04,0]],.14,white,body,.85);
+ const head=group([.72,1.1,0],body);rig.head=head;
+ mesh(G.sphere,white,[0,0,0],[.25,.22,.21],[0,0,0],head);
+ const helmet=group([0,0,0],head);
+ mesh(G.torus,mat('metal','#717c87'),[-.02,.04,0],[.235,.235,.4],[0,Math.PI/2,0],helmet);
+ mesh(G.sphereLo,mat('glow',accent),[-.02,.27,0],[.03,.03,.03],[0,0,0],helmet);
+ part(rig,helmet,.55);
+ const beak=group([.2,-.03,0],head);
+ mesh(G.sphere,orange,[.12,0,0],[.2,.075,.075],[0,0,-.12],beak);
+ mesh(G.sphere,orangeD,[.1,-.06,0],[.16,.045,.06],[0,0,.05],beak);
+ mesh(G.sphereLo,mat('skin','#2a1206'),[.2,.03,.04],[.015,.01,.012],[0,0,0],beak);
+ mesh(G.sphereLo,mat('skin','#2a1206'),[.2,.03,-.04],[.015,.01,.012],[0,0,0],beak);
+ mesh(G.sphere,mat('skin','#1d1a18'),[-.02,.01,0],[.05,.08,.09],[0,0,0],beak);
+ for(const side of [1,-1])eye(head,[.11,.06,.16*side],.055,d.iris,side,'#1d1a18');
+ const pl=plate(body,[.34,0,.3],[0,.5,-.12],.19,accent);part(rig,pl,.75);
+ rig.wounds.push({obj:wound(body,[.26,-.1,.4],[0,.45,0],.19),at:.5});
+ for(const side of [1,-1]){
+  const leg=group([.05,-.3,.15*side],body);rig.legs.push(leg);
+  mesh(G.sphere,white,[0,.02,0],[.12,.12,.11],[0,0,0],leg);
+  mesh(G.capsule,orange,[0,-.22,0],[.035,.15,.035],[0,0,.08],leg);
+  const foot=new THREE.Shape();foot.moveTo(0,0);foot.lineTo(.24,.13);foot.quadraticCurveTo(.31,0,.24,-.13);foot.lineTo(0,0);
+  mesh(new THREE.ExtrudeGeometry(foot,{depth:.025,bevelEnabled:true,bevelSize:.012,bevelThickness:.01}),orange,[.02,-.46,0],[1,1,1],[-Math.PI/2,0,0],leg);
+ }
+}
+
+function buildOwl(rig,d,accent){
+ const body=group([0,.76,0],rig.root);rig.body=body;
+ const fur=mat('feather',d.fur),dark=mat('feather',d.fur2),belly=mat('feather',d.belly);
+ mesh(G.sphere,fur,[0,.05,0],[.48,.6,.45],[0,0,0],body);
+ mesh(G.sphere,belly,[.2,-.02,0],[.34,.48,.35],[0,0,0],body);
+ for(let i=0;i<12;i++){const a=i%3-1,y=-.3+Math.floor(i/3)*.15;mesh(G.sphereLo,dark,[.5-Math.abs(y)*.25,y,a*.11],[.02,.035,.045],[0,0,0],body)}
+ skeleton(rig,body,.5,.7);
+ const head=group([.06,.66,0],body);rig.head=head;
+ mesh(G.sphere,fur,[0,0,0],[.42,.36,.4],[0,0,0],head);
+ for(const side of [1,-1]){
+  mesh(G.sphere,belly,[.25,0,.15*side],[.12,.21,.18],[0,side*.4,0],head);
+  eye(head,[.32,.03,.15*side],.105,d.iris,side,d.fur2);
+ }
+ const tufts=group([0,0,0],head);
+ for(const side of [1,-1])mesh(G.cone,dark,[-.02,.38,.2*side],[.08,.26,.06],[side*.3,0,.25],tufts);
+ part(rig,tufts,.55);
+ mesh(G.cone,mat('skin','#e0a43a'),[.42,-.08,0],[.06,.16,.05],[0,0,-Math.PI/2-.6],head);
+ for(const side of [1,-1]){
+  const wing=group([-.08,.05,.4*side],body,[side*.15,0,.1]);rig.arms.push(wing);
+  const feathers=group([0,0,0],wing);
+  for(let i=0;i<5;i++)mesh(G.sphere,i%2?dark:fur,[-.05-i*.06,-.12*i,0],[.26,.44-i*.05,.07],[0,0,-.12],feathers);
+  if(side===1)part(rig,feathers,.3);
+ }
+ const tail=group([-.45,-.35,0],body);rig.tail=tail;
+ mesh(G.sphere,dark,[0,0,0],[.22,.08,.2],[0,0,.5],tail);
+ const pl=plate(body,[.36,.2,.26],[0,.6,0],.15,accent);part(rig,pl,.75);
+ rig.wounds.push({obj:wound(body,[.1,-.1,.4],[0,.2,0],.16),at:.5});
+ for(const side of [1,-1]){
+  const leg=group([.12,-.55,.16*side],body);rig.legs.push(leg);
+  mesh(G.capsule,mat('skin','#d9a441'),[0,-.08,0],[.05,.07,.05],[0,0,0],leg);
+  for(let k=-1;k<=1;k++)mesh(G.cone,mat('metal','#2a2d31'),[.07,-.2,k*.05],[.02,.09,.02],[0,0,-1.8],leg);
+ }
+}
+
+function buildMammal(rig,d,accent){
+ const fur=mat('fur',d.fur),fur2=mat('fur',d.fur2),belly=mat('fur',d.belly);
+ const legH=d.legLen,[bx,by,bz]=d.body;
+ const body=group([0,legH+by*.82,0],rig.root);rig.body=body;
+ mesh(G.sphere,fur,[bx*.38,by*.06,0],[bx*.5,by*.98,bz*.98],[0,0,-.08],body);
+ mesh(G.sphere,fur,[-bx*.02,0,0],[bx*.72,by*.9,bz*.95],[0,0,0],body);
+ mesh(G.sphere,fur,[-bx*.45,-by*.02,0],[bx*.5,by*.92,bz*.96],[0,0,.08],body);
+ mesh(G.sphere,belly,[bx*.05,-by*.38,0],[bx*.75,by*.5,bz*.82],[0,0,0],body);
+ if(d.stripe)mesh(G.sphere,mat('fur',d.stripe),[-bx*.05,by*.6,0],[bx*.9,by*.28,bz*.62],[0,0,0],body);
+ skeleton(rig,body,bx*1.4,by*1.1);
+ const head=group([bx*.82,by*.42+d.neck,0],body);rig.head=head;
+ const [hx,hy,hz]=d.head;
+ mesh(G.sphere,fur,[bx*-.05,-hy*.25,0],[hx*.7,hy*.7,hz*.75],[0,0,.3],head);
+ mesh(G.sphere,fur,[0,0,0],[hx,hy,hz],[0,0,0],head);
+ const face=d.face?mat('fur',d.face):belly;
+ const snout=group([hx*.7,-hy*.18,0],head);
+ mesh(G.sphere,face,[d.snoutLen*.35,0,0],[d.snout[0],d.snout[1],d.snout[2]],[0,0,0],snout);
+ mesh(G.sphere,face,[d.snoutLen*.1,d.snout[1]*.35,0],[d.snout[0]*.8,d.snout[1]*.7,d.snout[2]*.85],[0,0,-.3],snout);
+ mesh(G.sphere,mat('skin',d.name==='opossum'?'#f0a39a':'#141214'),[d.snoutLen*.35+d.snout[0]*.95,d.snout[1]*.2,0],[.06,.048,.07],[0,0,0],snout);
+ mesh(new THREE.BoxGeometry(.12,.012,.12),mat('skin','#2a1616'),[d.snoutLen*.35+d.snout[0]*.6,-d.snout[1]*.55,0],[1,1,1],[0,0,-.1],snout);
+ if(d.mask)for(const side of [1,-1])mesh(G.sphere,mat('fur',d.mask),[hx*.5,hy*.15,hz*.52*side],[hx*.34,hy*.27,hz*.3],[0,side*.5,0],head);
+ if(d.cheeks)for(const side of [1,-1])mesh(G.sphere,belly,[hx*.38,-hy*.38,hz*.62*side],[hx*.42,hy*.38,hz*.36],[0,0,0],head);
+ for(const side of [1,-1]){
+  eye(head,[hx*.6,hy*.24,hz*.62*side],hx*(d.name==='hamster'?.21:.17),d.iris,side,d.fur2);
+  const es=d.earSize,earMat=d.name==='opossum'?mat('skin','#e9a6a0'):fur2;
+  const ear=group([-hx*.05,hy*.8,hz*.58*side],head);
+  if(d.ear==='pointy'){mesh(G.cone,earMat,[0,es*.4,0],[es*.55,es,es*.22],[side*.25,0,-.15],ear);mesh(G.cone,mat('skin','#3a2a2a'),[es*.05,es*.35,side*es*.06],[es*.32,es*.7,es*.1],[side*.25,0,-.15],ear)}
+  else if(d.ear==='leaf')mesh(G.sphere,earMat,[0,es*.4,0],[es*.55,es*.75,es*.12],[side*.3,0,-.1],ear);
+  else{mesh(G.sphere,earMat,[0,es*.3,0],[es,es*.9,es*.35],[side*.3,0,0],ear);mesh(G.sphere,mat('skin','#5a3a34'),[es*.08,es*.3,side*es*.1],[es*.6,es*.55,es*.15],[side*.3,0,0],ear)}
+  if(side===1)part(rig,ear,.55);
+ }
+ const pl=plate(body,[bx*.18,by*.22,bz*.93],[0,0,0],Math.min(bx,by)*.3,accent);part(rig,pl,.75);
+ rig.wounds.push({obj:wound(body,[-bx*.28,-by*.05,bz*.9],[0,-.15,0],Math.min(bx,by)*.3),at:.5});
+ const tail=group([-bx*.92,by*.08,0],body);rig.tail=tail;
+ const tailPart=group([0,0,0],tail);
+ if(d.tail==='bushy')tube([[0,0,0],[-.22,.1,0],[-.42,.24,0],[-.52,.36,0]],.13,fur2,tailPart,.45);
+ else if(d.tail==='ringed'){
+  const pts=[[0,0,0],[-.22,.14,0],[-.42,.32,0],[-.5,.52,0]];
+  tube(pts,.12,fur,tailPart,.6);
+  const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));
+  for(let i=1;i<5;i++){const p=curve.getPointAt(i/5.2),k=.118*(1-i*.08);mesh(G.torus,mat('fur',d.mask),[p.x,p.y,0],[k,k,.7],[Math.PI/2,0,Math.atan2(p.y,p.x)],tailPart)}
+ }
+ else if(d.tail==='bare')tube([[0,0,0],[-.25,-.08,0],[-.5,.02,0],[-.66,.18,0]],.05,mat('skin','#e9b8ae'),tailPart,.35);
+ else if(d.tail==='short')mesh(G.cone,fur2,[-.1,0,0],[.08,.22,.08],[0,0,1.9],tailPart);
+ if(d.tail!=='none')part(rig,tailPart,.25);
+ for(const [fx,side] of [[.55,1],[.55,-1],[-.5,1],[-.5,-1]]){
+  const leg=group([bx*fx,-by*.5,bz*.55*side],body);rig.legs.push(leg);
+  mesh(G.sphere,fur,[0,0,0],[.16,.2,.14],[0,0,0],leg);
+  mesh(G.capsule,fur2,[0,-legH*.48,0],[.085,legH*.4,.085],[0,0,fx>0?.05:-.05],leg);
+  mesh(G.cyl,mat('bone'),[0,-legH*.48,0],[.03,legH*.9,.03],[0,0,0],leg);
+  mesh(G.sphere,fur2,[.05,-legH-.02,0],[.12,.06,.1],[0,0,0],leg);
+  if(d.claws)for(let k=-1;k<=1;k++)mesh(G.cone,mat('skin','#e8e2d2'),[.15,-legH-.03,k*.04],[.014,.07,.014],[0,0,-1.75],leg);
+ }
+}
+
+/* освобождает память модели (общие формы не трогаем) */
+export function disposeHero(root){
+ if(!root)return;
+ const mats=new Set();
+ root.traverse(o=>{if(o.isMesh){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}});
+ const rig=root.userData.rig;
+ for(const p of rig?.parts||[])p.obj.traverse(o=>{if(o.isMesh){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}});
+ for(const m of mats)m.dispose();
+}
+
+/* ---------- повреждения ----------
+   damageHero вызывается каждый кадр с долей здоровья (0..1).
+   Перешли порог — деталь отрывается и летит, рана открывается.
+   push: направление удара (+1 вправо, −1 влево) */
+const debris=[];
+export function damageHero(root,hpFrac,scene,push=1){
+ const rig=root.userData.rig;if(!rig)return;
+ rig.hp=hpFrac;
+ for(const w of rig.wounds)w.obj.visible=hpFrac<w.at;
+ if(rig.skeleton)rig.skeleton.visible=hpFrac<.5;
+ for(const p of rig.parts){
+  if(p.off||hpFrac>=p.at)continue;
+  p.off=true;
+  if(!scene||!p.obj.parent){p.obj.visible=false;continue}
+  scene.attach(p.obj);
+  debris.push({obj:p.obj,vx:push*(1.2+Math.random()*1.6),vy:2.2+Math.random()*1.6,vz:(Math.random()-.2)*1.6,
+   rx:(Math.random()-.5)*12,rz:(Math.random()-.5)*12,ground:null,life:0});
+  const bone=mesh(G.capsule,mat('bone'),[0,0,0],[.025,.07,.025],[0,0,Math.random()*3]);
+  bone.position.copy(p.obj.getWorldPosition(new THREE.Vector3()));
+  scene.add(bone);
+  debris.push({obj:bone,vx:push*(.8+Math.random()),vy:2.6,vz:(Math.random()-.5),rx:9,rz:7,ground:null,life:0});
+ }
+}
+export function updateDebris(dt,groundY){
+ for(const d of debris){
+  d.life+=dt;
+  if(d.ground!==null)continue;
+  d.vy-=9.5*dt;
+  d.obj.position.x+=d.vx*dt;d.obj.position.y+=d.vy*dt;d.obj.position.z+=d.vz*dt;
+  d.obj.rotation.x+=d.rx*dt;d.obj.rotation.z+=d.rz*dt;
+  if(d.obj.position.y<=groundY+.04){
+   d.obj.position.y=groundY+.04;
+   if(Math.abs(d.vy)>1.5){d.vy*=-.35;d.vx*=.5;d.rx*=.4;d.rz*=.4}
+   else d.ground=d.obj.position.y;
+  }
+ }
+}
+export function clearDebris(scene){
+ for(const d of debris)scene?.remove(d.obj);
+ debris.length=0;
+}
+
+/* ---------- анимация ----------
+   s: {t, action(-1..1 рывок), wind(0..1 замах), hit(0..1), dead, stun, power, flip, vel} */
+const WHITE=new THREE.Color('#ffffff'),TMP=new THREE.Color();
+export function animateHero(root,s){
+ const rig=root.userData.rig;if(!rig)return;
+ const t=s.t||0,dir=s.flip?-1:1;
+ root.rotation.y=s.flip?Math.PI:0;
+ const breathe=Math.sin(t*3)*.02;
+ const lunge=Math.sin(Math.abs(s.action||0)*Math.PI);
+ const hurt=1-Math.min(1,rig.hp*1.4);
+ const lean=lunge*.32-(s.wind||0)*.28-(s.hit||0)*.35+(s.vel||0)*.0006*dir-hurt*.08;
+ rig.body.rotation.z=lean;
+ rig.body.scale.set(1+(s.wind||0)*.04-breathe*.5,1+breathe-(s.hit||0)*.06,1);
+ rig.body.position.x=lunge*.12;
+ if(rig.head){
+  rig.head.rotation.z=Math.sin(t*1.7)*.05+(s.stun>0?Math.sin(t*14)*.18:0)-lean*.4;
+  rig.head.rotation.y=Math.sin(t*.9)*.12;
+ }
+ if(rig.tail)rig.tail.rotation.z=Math.sin(t*4.2)*.18+lunge*.3;
+ rig.legs.forEach((l,i)=>{l.rotation.z=lunge*(i%2?.45:-.45)+Math.sin(t*3+i)*.02});
+ rig.arms.forEach((a,i)=>{a.rotation.x=(i?-1:1)*(.15+lunge*.55+Math.sin(t*3.4)*.05)});
+ if(s.dead)root.rotation.x=Math.min(1.45,(root.rotation.x||0)+.08);else root.rotation.x=0;
+ const hit=s.hit||0,pw=s.power?(.35+.25*Math.sin(t*8)):0;
+ for(const m of rig.flash){
+  if(!m.userData.base)m.userData.base=m.emissive.clone();
+  m.emissive.copy(m.userData.base);
+  if(pw)m.emissive.lerp(TMP.set(rig.accent),pw*.35);
+  if(hit)m.emissive.lerp(WHITE,hit*.6);
+ }
+}

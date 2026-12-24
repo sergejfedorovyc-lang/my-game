@@ -1,3 +1,4 @@
+import { unmountArena } from '../render3d/scenes.js';
 import { SFX, haptic, sound, musicMenu } from '../audio/audio.js';
 import { hudCache } from './engine.js';
 import { T } from '../core/i18n.js';
@@ -140,7 +141,7 @@ export function countResult(){
  requestAnimationFrame(step);
 }
 export function leaveBattle(){
- setBattle(null);hudCache.clear();closeModal();
+ setBattle(null);hudCache.clear();closeModal();unmountArena();
  musicMenu();
  $('header').style.display='';$('footer').style.display='';
  $('main').style.padding='';

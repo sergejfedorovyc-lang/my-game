@@ -1,5 +1,5 @@
 import { SFX, haptic, musicStart, musicStop, sound, unlockAudio } from './audio/audio.js';
-import { combatAttack, combatBlock, combatJump, combatMutate, combatParry, combatSlots, startFight } from './battle/engine.js';
+import { combatAttack, combatBlock, combatJump, combatMutate, combatParry, combatSlots, combatUltimate, startFight } from './battle/engine.js';
 import { applyDoubleReward, endBattle, leaveBattle } from './battle/result.js';
 import { T } from './core/i18n.js';
 import { icon } from './core/icons.js';
@@ -21,7 +21,7 @@ import { ascendView, commit, exportModal, importModal, render, runesView, skinsV
 
 /* ---------- shared action handler ---------- */
 export let actionBusy=false;
-export const NO_TAP_FEEDBACK=new Set(['attack','parry','mutate','combatSlot','jump','block','autofight']);
+export const NO_TAP_FEEDBACK=new Set(['attack','parry','mutate','combatSlot','jump','block','autofight','ultimate']);
 export const FROZEN_ALLOWED=new Set(['double','finish','close','toggle']);
 export async function handleAction(action,v){
  const n=Number(v);
@@ -361,6 +361,7 @@ export async function handleAction(action,v){
    break;
   }
   case 'mutate':combatMutate();break;
+  case 'ultimate':combatUltimate();break;
 
   case 'combatSlot':
    if(battle&&hasSlot(n)){battle.slot=n;combatSlots()}
@@ -435,6 +436,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'){e.preventDefault();combatAttack()}
  if(e.code==='KeyQ')combatParry();
  if(e.code==='KeyE')combatMutate();
+ if(e.code==='KeyR')combatUltimate();
  if(e.code==='KeyW'){e.preventDefault();combatJump()}
  if(e.code==='KeyR')combatBlock();
  if(e.code==='KeyA')handleAction('autofight','');

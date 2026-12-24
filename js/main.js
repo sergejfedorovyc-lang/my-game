@@ -1,4 +1,6 @@
-import { capsule, drawPortraits, stageCtx } from './art/capsule.js';
+import { capsule, drawPortraits, stage3D, stageCtx } from './art/capsule.js';
+import { drawArena, drawCapsule } from './render3d/scenes.js';
+import { skinOf } from './game/rules.js';
 import { acResume, audioSuspend, audioUnlocked } from './audio/audio.js';
 import { arenaDraw } from './battle/arena.js';
 import { battleHUD, updateBattle } from './battle/engine.js';
@@ -38,6 +40,7 @@ function frame(now){
     if(battle?.af&&!battle.ended)updateBattle(dt);   /* auto-battle ×2 */
    }
    if(battle?.ctx){
+    if(battle.gl)drawArena(battle,t,S.skin);
     arenaDraw(battle.ctx,t);
     if(!paused&&now-hudTime>110){
      battleHUD();hudTime=now;
@@ -46,7 +49,8 @@ function frame(now){
   }else{
    if(stageCtx&&page===0&&!overlayOpen){
     const i=S.selected;
-    capsule(stageCtx,i,t,S.graft[i]?.donor??-1);
+    if(stage3D)drawCapsule(i,t,S.graft[i]?.donor??-1,skinOf(i));
+    else capsule(stageCtx,i,t,S.graft[i]?.donor??-1);
    }
    if(now-portraitTime>120){
     drawPortraits(t);portraitTime=now;

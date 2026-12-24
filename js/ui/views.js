@@ -39,7 +39,7 @@ export function stats(i,preview=false){
  ${fmtV('ATK',h.atk,R,x=>fmt(x.atk-h.atk))}
  ${fmtV('ARM',h.arm.toFixed(1)+'%',C,x=>(x.arm-h.arm).toFixed(1))}
  ${fmtV('SPD',h.spd,Y,x=>(x.spd-h.spd).toFixed(2))}
- ${fmtV('EVA',h.eva+'%','#c29aff',x=>fmt(x.eva-h.eva))}
+ ${fmtV('EVA',h.eva+'%','#ffc95a',x=>fmt(x.eva-h.eva))}
  ${fmtV('CRIT',h.crit+'%','#ff7852',x=>fmt(x.crit-h.crit))}
  </div>`;
 }
@@ -135,7 +135,7 @@ export function evolutionView(){
  <p class="small green mt-3">${T('Родная ветка · Шанс 100%','Рідна гілка · Шанс 100%','Native branch · 100% chance')}</p>
  ${btn(lv>=5?'MAX LEVEL':`${T('Улучшить','Покращити','Upgrade')} ${icon('gold',15)} ${NATIVE_COST[lv]} ${icon('dna',15)} ${DNA_COST[lv]}`,'native','','greenbtn full',lv>=5)}
  </div>
- <div class="card" style="border-color:#00f0ff40">
+ <div class="card" style="border-color:#4fd6ff40">
  <div class="between"><h3 class="cyan text-lg">${icon('dna',21)} ${T('Генный синтез','Генний синтез','Gene synthesis')}</h3>
  <span class="badge cyan">LV.${g.level}/4</span></div>
  <div class="row my-3">${Array.from({length:4},(_,j)=>`<div class="node ${j<g.level?'foreign':''}">${j+1}</div>`).join('')}</div>
@@ -400,14 +400,14 @@ export function profileView(){
   ${btn(T('Экспорт','Експорт','Export'),'export','','cyanbtn')}
  </div>
  </div>
- <div class="card" style="border-color:#ffd70055">
+ <div class="card" style="border-color:#ffcb4755">
  <div class="between"><h3 class="gold text-lg">GENESIS PREMIUM</h3>${icon('gem',22,Y)}</div>
  <p class="small muted my-3">${T('Без рекламы · второй слот мутации · демо-режим',
  'Без реклами · другий слот мутації · деморежим','No ads · Second mutation slot · Demo mode')}</p>
  ${btn(S.premium?T('Отключить Premium','Вимкнути Premium','Disable Premium'):
  T('Активировать демо-Premium','Активувати демо-Premium','Activate demo Premium'),'premium','','full '+(S.premium?'ghost':'greenbtn'))}
  </div>
- <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v3.2 · LOCAL DEMO</div>`;
+ <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v4.0 · LOCAL DEMO</div>`;
 }
 export function activeInputId(){
  const el=document.activeElement;

@@ -5,7 +5,7 @@ import { T } from './core/i18n.js';
 import { icon } from './core/icons.js';
 import { S, parseSave, save, setS } from './core/save.js';
 import { TG, tgAtLeast, uid, username } from './core/telegram.js';
-import { $, clamp, dayKey, fmt, unique } from './core/utils.js';
+import { $, clamp, dayKey, fmt, unique, DEBUG } from './core/utils.js';
 import { C, G, Y } from './data/colors.js';
 import { HEROES } from './data/heroes.js';
 import { ASCEND_COST, ASCEND_DNA, MAX_CHARGES, MAX_LIST_FACTOR, MIN_LIST_FACTOR, PART_LVL_COST, PART_MAX_LEVEL } from './data/parts.js';
@@ -272,7 +272,8 @@ export async function handleAction(action,v){
   case 'buyout':bidLot(v,true);break;
 
   case 'rankTab':setRankTab(n);updateView();break;
-  case 'testMmr':{                     /* test button: +150 MMR to check leagues and unlocks */
+  case 'testMmr':{                     /* developer-only (?debug=1): +150 MMR to check leagues and unlocks */
+   if(!DEBUG)return;
    S.mmr[0]+=150;
    for(let i=0;i<HEROES.length;i++){
     if(HEROES[i].league<=maxLeague()&&!S.unlocked.includes(i))S.unlocked.push(i);

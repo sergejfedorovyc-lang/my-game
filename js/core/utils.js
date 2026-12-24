@@ -11,3 +11,6 @@ export const dayKey = (ms=Date.now()) => {
 };
 export const unique = () => Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 export const fmt = n => Number(n).toLocaleString('ru-RU');
+/* Developer mode: open the game with ?debug=1 (or #debug) to see test tools.
+   Players never see them. */
+export const DEBUG = /[?&]debug=1\b/.test(location.search) || location.hash==='#debug';

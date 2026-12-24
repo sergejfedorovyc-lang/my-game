@@ -4,7 +4,7 @@ import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S, save } from '../core/save.js';
 import { uid, user, username } from '../core/telegram.js';
-import { $, esc, fmt } from '../core/utils.js';
+import { $, esc, fmt, DEBUG } from '../core/utils.js';
 import { C, G, R, Y } from '../data/colors.js';
 import { HEROES, LEAGUE_COLORS, nameOf, passive, short } from '../data/heroes.js';
 import { ASCEND_COST, ASCEND_DNA, DNA_COST, NATIVE_COST, PARTS, SYN_CHANCE, SYN_COST } from '../data/parts.js';
@@ -237,7 +237,7 @@ export function ratingsView(){
  league(S.mmr[0])===3?100:
  (S.mmr[0]-[0,300,600][league(S.mmr[0])])/
  [300,300,400][league(S.mmr[0])]*100)}</div>
- ${btn('TEST · +150 MMR','testMmr','','cyanbtn full')}
+ ${DEBUG?btn('TEST · +150 MMR','testMmr','','cyanbtn full'):''}
  </div>
  <div class="card">
  <table><thead><tr><th>#</th><th>${T('Игрок','Гравець','Player')}</th><th>${T('Лига','Ліга','League')}</th><th>MMR</th></tr></thead>

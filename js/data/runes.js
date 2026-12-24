@@ -1,0 +1,46 @@
+/* ---------- passive rune families (2 pieces of one donor = synergy) ---------- */
+export const RUNES=[
+ {id:'blood',donor:0,color:'#ff5b5b',price:600,
+  n:['Кровавый контур','Кривавий контур','Blood Circuit'],
+  d:['+6% урона и −10% лечения врага','+6% шкоди та −10% лікування ворога','+6% damage, −10% enemy healing']},
+ {id:'ice',donor:1,color:'#7fe9ff',price:650,
+  n:['Ледяная кромка','Крижана крайка','Frozen Edge'],
+  d:['−6% получаемого урона и −8% к урону врага','−6% отриманої шкоди та −8% до шкоди ворога','−6% damage taken, −8% enemy damage']},
+ {id:'wind',donor:2,color:'#9fd0ff',price:700,
+  n:['Ветер крыльев','Вітер крил','Wind of Wings'],
+  d:['+8% уворота и +6% скорости перезарядки','+8% ухилення та +6% швидкості перезарядки','+8% evasion and +6% cooldown speed']},
+ {id:'iron',donor:3,color:'#b8c7d6',price:800,
+  n:['Железный узел','Залізний вузол','Iron Knot'],
+  d:['+16% к силе кровотечений','+16% до сили кровотеч','+16% bleed power']},
+ {id:'luck',donor:4,color:'#ffd76a',price:900,
+  n:['Купюра вора','Купюра злодія','Thief Note'],
+  d:['+20% золота за бой','+20% золота за бій','+20% battle gold']},
+ {id:'rage',donor:5,color:'#ff7a45',price:1000,
+  n:['Сердце берсерка','Серце берсерка','Berserker Heart'],
+  d:['+45% урона при HP ниже 30%','+45% шкоди при HP нижче 30%','+45% damage below 30% HP']},
+ {id:'plague',donor:6,color:'#a3ff44',price:1100,
+  n:['Чумная нить','Чумна нить','Plague Thread'],
+  d:['Яд врага усиливается на 18%','Отрута ворога посилюється на 18%','Enemy poison +18%']},
+ {id:'core',donor:7,color:'#ffe066',price:1300,
+  n:['Ядрышко','Ядерце','Tiny Core'],
+  d:['Каждые 5 сек. добивание: +25% к следующему удару','Кожні 5 сек. добивання: +25% до наступного удару','Every 5s wind-up: +25% next strike']}
+];
+export const RUNE_BY_ID=Object.fromEntries(RUNES.map(r=>[r.id,r]));
+export const SYNERGIES=[
+ {donor:0,need:2,bonus:'blood',n:['Кровопускание','Кровопускання','Bloodletting'],d:['Кровотечение −25% лечения врага','Кровотеча −25% лікування ворога','Bleed cuts enemy healing by 25%']},
+ {donor:1,need:2,bonus:'ice',n:['Панцирь','Панцир','Carapace'],d:['20% урона отражается в атакующего','20% шкоди відбивається в нападника','20% damage reflected']},
+ {donor:2,need:2,bonus:'wind',n:['Скольжение','Ковзання','Glide'],d:['Первый удар боя всегда критический','Перший удар бою завжди критичний','First strike always crits']},
+ {donor:3,need:2,bonus:'iron',n:['Регенерация','Регенерація','Regeneration'],d:['+1.2% HP в секунду','+1.2% HP за секунду','+1.2% HP per second']},
+ {donor:4,need:2,bonus:'luck',n:['Двойная добыча','Подвійний видобуток','Double Loot'],d:['+10% шанс трофея','+10% шанс трофею','+10% trophy chance']},
+ {donor:5,need:2,bonus:'rage',n:['Ярость','Лють','Fury'],d:['+12% урона в овертайме','+12% шкоди в овертаймі','+12% overtime damage']},
+ {donor:6,need:2,bonus:'plague',n:['Чума','Чума','Plague'],d:['Яд не лечится и длится +2 сек.','Отрута не лікується і триває +2 сек.','Poison ignores healing, +2s']},
+ {donor:7,need:2,bonus:'core',n:['Цепная реакция','Ланцюгова реакція','Chain Reaction'],d:['Каждый 3-й удар бьёт дважды','Кожен 3-й удар бʼє двічі','Every 3rd hit strikes twice']}
+];
+/* ---------- visual variants (skins) — pure recolours, no new art ---------- */
+export const SKIN_NAMES=[['Лаборатория','Лабораторія','Laboratory'],['Дикий','Дикий','Feral'],['Токсичный','Токсичний','Toxic']];
+export const SKIN_SHIFT=[
+ ()=>null,
+ (c,n)=>n(c,335,-14,0),
+ (c,n)=>n(c,96,8,0)
+];
+export const SKIN_PRICE=12;

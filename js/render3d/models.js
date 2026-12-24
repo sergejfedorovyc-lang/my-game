@@ -240,7 +240,7 @@ function buildGooseGLB(rig){
  });
  for(const [n,at] of [['helmet',.55],['plate',.75],['wingtip_R',.4],['wingtip_L',.3],['tail_feathers',.2]]){const o=by(n);if(o)part(rig,o,at)}
  skeleton(rig,rig.body,.62,.42);
- rig.wounds.push({obj:wound(rig.body,[.3,.12,.46],[0,.5,0],.17),at:.5});
+ rig.wounds.push({obj:wound(rig.body,[.43,.02,.33],[0,.9,0],.15),at:.5});
  rig.mixer=new THREE.AnimationMixer(scene);rig.actions={};
  for(const clip of g.animations){
   const a=rig.mixer.clipAction(clip);rig.actions[clip.name]=a;

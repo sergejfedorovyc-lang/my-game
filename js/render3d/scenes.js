@@ -386,7 +386,8 @@ export function portrait(id,skin,donor,lvl=0,star=0,w=160,h=150){
    if(HERO3D[id].kind==='goose'){pr.cam.position.set(2.1,1.35,6.6);pr.cam.lookAt(.25,1.02,0)}
    else if(tall){pr.cam.position.set(1.9,1.15,5.8);pr.cam.lookAt(.15,.88,0)}
    else{pr.cam.position.set(1.9,1.05,5.6);pr.cam.lookAt(.1,.62,0)}
-  }else{pr.cam.position.set(1.6,tall?1.25:.95,4.1);pr.cam.lookAt(.35,tall?1.05:.75,0)}
+  }else if(id===0){pr.cam.position.set(1.7,1.5,4.9);pr.cam.lookAt(.3,1.28,0)}
+  else{pr.cam.position.set(1.6,tall?1.25:.95,4.1);pr.cam.lookAt(.35,tall?1.05:.75,0)}
   hero.rotation.y=-.5;
   animateHero(hero,{t:1.2});hero.rotation.y=-.5;
   pr.s.add(hero);

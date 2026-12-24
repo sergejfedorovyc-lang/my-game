@@ -166,11 +166,12 @@ function signature(rig,d,A,accent,n){
    glow(c,[0,0,.15],accent,.5,.45);
    break;}
   case 4:{ /* сова: ночной визор */
-   const arc=Math.PI*.62;
-   const v=mesh(new THREE.TorusGeometry(.4,.045,10,30,arc),mat('glow',accent,{transparent:true,opacity:.85}),[0,.05,0],[1,.75,1],[Math.PI/2,0,0],head);
+   const arc=Math.PI*.62,vg=group(A.visor?A.visor.pos:[0,0,0],head);
+   if(A.visor)vg.scale.set(...A.visor.s);        /* у готовой модели визор подогнан под её голову */
+   const v=mesh(new THREE.TorusGeometry(.4,.045,10,30,arc),mat('glow',accent,{transparent:true,opacity:.85}),[0,.05,0],[1,.75,1],[Math.PI/2,0,0],vg);
    v.rotation.set(Math.PI/2,0,arc/2);
-   mesh(new THREE.TorusGeometry(.405,.02,8,30,arc+.25),dark,[0,.05,0],[1,.75,1],[Math.PI/2,0,arc/2+.125],head);
-   glow(head,[.42,.05,0],accent,.55,.5);
+   mesh(new THREE.TorusGeometry(.405,.02,8,30,arc+.25),dark,[0,.05,0],[1,.75,1],[Math.PI/2,0,arc/2+.125],vg);
+   glow(vg,[.42,.05,0],accent,.55,.5);
    break;}
   case 5: /* сова: стальные когти */
    for(const leg of rig.legs)for(let k=-1;k<=1;k++)mesh(G.cone,steel,[.11,-.22,k*.055],[.022,.15,.022],[0,0,-1.85],leg);

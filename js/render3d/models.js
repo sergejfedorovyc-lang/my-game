@@ -215,7 +215,7 @@ function skeleton(rig,parent,len,height){
 /* ---------- готовые модели (собраны в Blender из моделей пользователя) ----------
    Гусь — из Meshy, капибара — из TRELLIS.2: облегчены, со скелетом и анимациями.
    Пока файл не загрузился (или с ?goose=code / ?capy=code в адресе), рисуется герой из кода. */
-export const ASSETS={rev:0,goose:null,capy:null,failed:false};
+export const ASSETS={rev:0,goose:null,capy:null,owl:null,failed:false};
 /* как собрать каждого: кости-точки, отлетающие детали, рёбра, материал, точки для снаряжения */
 const GLB={
  goose:{arms:['sock_wing_R','sock_wing_L'],legs:['sock_leg_R','sock_leg_L'],tail:'sock_tail',
@@ -227,12 +227,17 @@ const GLB={
   parts:[['ear_R',.45],['ear_L',.3]],sk:[.9,.5],wound:.17,
   gear:{band:{y:-.12,r:.085},collar:{pos:[.06,.05,0],n:[.7,.7,0],r:.27,neck:true},
    shoulder:{pos:[.4,.3,.27],rot:[-.34,-.06,0],s:.15},back:{pos:[-.1,.46,0],rot:[-Math.PI/2,0,0]},backYs:[.51,.46,.54],
-   headTop:[0,.2,0],aura:1.1,bx:.8,by:.5,capsule:[-.4,.5]}}
+   headTop:[0,.2,0],aura:1.1,bx:.8,by:.5,capsule:[-.4,.5]}},
+ owl:{arms:['sock_wing_R','sock_wing_L'],legs:['sock_leg_R','sock_leg_L'],tail:null,lids:true,face:.55,
+  parts:[['tuft_R',.5],['tuft_L',.35],['tail_feathers',.22]],sk:[.55,.6],wound:.16,
+  gear:{band:{y:-.08,r:.07},collar:{pos:[-.03,-.02,0],n:[.45,.89,0],r:.45,neck:true},visor:{pos:[-.05,.1,0],s:[.65,1,.95]},
+   shoulder:{pos:[.15,.25,.45],rot:[-.26,-.26,0],s:.14},back:{pos:[-.55,0,0],rot:[0,-Math.PI/2,0]},
+   headTop:[0,.36,0],aura:.85}}
 };
-const glbFile={goose:q=>/[?&]goose=blender\b/.test(q)?'models/goose.glb':'models/goose_meshy.glb',capy:()=>'models/capybara.glb'};
+const glbFile={goose:q=>/[?&]goose=blender\b/.test(q)?'models/goose.glb':'models/goose_meshy.glb',capy:()=>'models/capybara.glb',owl:()=>'models/owl.glb'};
 export function loadAssets(){
  const q=location.search,jobs=[];
- for(const k of ['goose','capy']){
+ for(const k of ['goose','capy','owl']){
   if(new RegExp('[?&]'+k+'=code\\b').test(q))continue;
   jobs.push(new Promise(res=>new GLTFLoader().load(glbFile[k](q),g=>{ASSETS[k]=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)})));
  }
@@ -240,12 +245,13 @@ export function loadAssets(){
 }
 function buildGLB(rig,key){
  const g=ASSETS[key],cfg=GLB[key],scene=skeletonClone(g.scene);
- rig.root.add(scene);rig.glb=cfg.gear;
+ rig.root.add(scene);rig.glb=cfg.gear;rig.face=cfg.face||0;
  const by=n=>scene.getObjectByName(n);
  rig.body=by('sock_body');rig.head=by('sock_head');rig.neck=by('sock_neck');rig.tail=cfg.tail?by(cfg.tail):null;
  rig.arms=cfg.arms.map(by).filter(Boolean);           /* первой — сторона, обращённая к камере */
  rig.legs=cfg.legs.map(by).filter(Boolean);
  rig.eyes=[by('eye_L'),by('eye_R')].filter(Boolean);
+ rig.lids=cfg.lids?[by('lid_L'),by('lid_R')].filter(Boolean):[];  /* у совы веки опускаются на мгновение */
  /* у гуся из скрипта — тот же мягкий белый материал с рельефом перьев, что и у героев из кода */
  const swap={goose_body:['feather','#f4f2ec',.28],feather_white:['feather','#f1efe9',.18],feather_grey:['feather','#cfd2d4',.18]};
  scene.traverse(o=>{
@@ -254,6 +260,7 @@ function buildGLB(rig,key){
   const m0=o.material,sw=swap[m0.name];
   if(sw){const m=mat(sw[0],sw[1]).clone();m.normalScale.set(sw[2],sw[2]);m.name=m0.name;o.material=m}
   else if(m0.name==='goose_meshy'){m0.normalScale.set(1,1);m0.roughness=.52;m0.metalness=0;m0.color.setScalar(1.04)} /* гусь из Meshy: как в его исходнике (шероховатость 0.52) */
+  else if(m0.name==='owl_trellis'){m0.metalness=0;m0.envMapIntensity=2.2} /* сова: тёмная спина, подсвечиваем окружением, цвет не трогаем */
   else if(m0.name==='capy_trellis'){m0.normalScale.set(1.2,1.2);m0.metalness=0;m0.envMapIntensity=1.6} /* капибара: шерсть тёмная, подсвечиваем окружением, цвет не трогаем */
  });
  for(const [n,at] of cfg.parts){const o=by(n);if(o)part(rig,o,at)}
@@ -310,6 +317,7 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false}={}){
  CUR=rig;
  if(id===0&&ASSETS.goose&&!code)buildGLB(rig,'goose');
  else if(id===1&&ASSETS.capy&&!code)buildGLB(rig,'capy');
+ else if(id===2&&ASSETS.owl&&!code)buildGLB(rig,'owl');
  else if(d.kind==='goose')buildGoose(rig,d,accent);
  else if(d.kind==='owl')buildOwl(rig,d,accent);
  else buildMammal(rig,d,accent);
@@ -646,7 +654,8 @@ export function animateHero(root,s){
 /* анимация гуся из Blender: клипы скелета + вспышки и моргание */
 function animateGLB(rig,root,s){
  const t=s.t||0,dt=rig.lastT==null?0:Math.min(.1,Math.max(0,t-rig.lastT));rig.lastT=t;
- root.rotation.y=s.flip?Math.PI:0;
+ /* сова в бою разворачивается к зрителю на три четверти, чтобы было видно её лицо, а не только тёмное крыло */
+ root.rotation.y=s.flip?Math.PI+rig.face:-rig.face;
  const A=rig.actions,walk=Math.min(1,Math.abs(s.vel||0)/60);
  A.idle?.setEffectiveWeight(1-walk*.8);A.step?.setEffectiveWeight(walk);
  const act=Math.abs(s.action||0),hit=s.hit||0;
@@ -658,6 +667,7 @@ function animateGLB(rig,root,s){
  if(s.dead)root.rotation.x=Math.min(1.45,(root.rotation.x||0)+.08);else root.rotation.x=0;
  const bl=((t+rig.seed)*.31)%1;
  for(const e of rig.eyes)e.scale.y=bl<.035?.15:1;
+ for(const l of rig.lids||[])l.scale.y=bl<.035?1:.02;
  for(const sp of rig.spin)sp.obj.rotation[sp.axis]=t*sp.speed;
  const pw=s.power?(.35+.25*Math.sin(t*8)):0;
  for(const m of rig.flash){

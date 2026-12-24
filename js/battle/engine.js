@@ -132,6 +132,9 @@ export function beginBattle(paid=false){
   if(!seen.has(chosen)){enemyIds.push(chosen);seen.add(chosen)}
  }
  if(!enemyIds.length)enemyIds.push(pick(enemyPool));
+ /* пробная ссылка: ?vs=N в адресе — соперником всегда выходит герой N (чтобы сразу увидеть новую модель) */
+ const vsRaw=typeof location!=='undefined'?new URLSearchParams(location.search).get('vs'):null,vs=vsRaw==null||vsRaw===''?NaN:Number(vsRaw);
+ if(Number.isInteger(vs)&&vs>=0&&vs<HEROES.length&&!playerIds.includes(vs))enemyIds.splice(0,enemyIds.length,vs);
  const allies=playerIds.map(i=>combatant(i,true,0,S.graft[i]));
  const enemies=enemyIds.map(i=>{
   let graft={donor:-1,level:0};

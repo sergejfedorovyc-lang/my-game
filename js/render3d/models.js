@@ -240,7 +240,7 @@ function buildGooseGLB(rig){
   o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;
   const sw=swap[o.material.name];
   if(sw){const m=mat(sw[0],sw[1]).clone();m.normalScale.set(sw[2],sw[2]);m.name=o.material.name;o.material=m}
-  else if(o.material.name==='goose_meshy'){o.material.normalScale.set(.55,.55);o.material.roughness=.82} /* гусь из Meshy: свои текстуры, рельеф помягче */
+  else if(o.material.name==='goose_meshy'){o.material.normalScale.set(1,1);o.material.roughness=.52;o.material.metalness=0;o.material.color.setScalar(1.04)} /* гусь из Meshy: как в его исходнике (шероховатость 0.52) */
  });
  for(const [n,at] of [['helmet',.55],['plate',.75],['wingtip_R',.4],['wingtip_L',.3],['tail_feathers',.2]]){const o=by(n);if(o)part(rig,o,at)}
  skeleton(rig,rig.body,.62,.42);

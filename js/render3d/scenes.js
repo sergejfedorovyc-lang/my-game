@@ -115,7 +115,7 @@ function buildCapsuleScene(){
  cam.position.set(0,1.25,6.2);cam.lookAt(0,1.0,0);
  s.add(new THREE.HemisphereLight(0x9fc4d6,0x0b0e10,.55));
  const key=new THREE.SpotLight(0xffffff,40,14,.5,.6,1.3);key.position.set(2.2,4.2,4);key.target.position.set(0,.9,0);
- key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;s.add(key,key.target);
+ key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;key.shadow.normalBias=.02;s.add(key,key.target);
  const rim=new THREE.PointLight(0x45e36a,9,6,1.5);rim.position.set(-1.6,2.1,-1.2);s.add(rim);
  const fill=new THREE.PointLight(0x6fe3ff,4,6,1.5);fill.position.set(1.8,.6,1.6);s.add(fill);
  /* стены лаборатории */
@@ -252,7 +252,7 @@ function buildArenaScene(){
  s.add(new THREE.HemisphereLight(0xa9c7d8,0x0a0c0e,.5));
  const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(2,6,5);
  key.castShadow=true;key.shadow.mapSize.set(1024,1024);
- Object.assign(key.shadow.camera,{left:-5,right:5,top:4,bottom:-3,near:.5,far:20});key.shadow.bias=-.0006;
+ Object.assign(key.shadow.camera,{left:-5,right:5,top:4,bottom:-3,near:.5,far:20});key.shadow.bias=-.0006;key.shadow.normalBias=.02;
  key.target.position.set(0,ARENA_GROUND,0);s.add(key,key.target);
  const rimP=new THREE.PointLight(0x45e36a,14,9,1.6);rimP.position.set(-3.4,1.4,-1.5);s.add(rimP);
  const rimE=new THREE.PointLight(0xff4757,14,9,1.6);rimE.position.set(3.4,1.4,-1.5);s.add(rimE);

@@ -254,7 +254,7 @@ function buildGLB(rig,key){
   const m0=o.material,sw=swap[m0.name];
   if(sw){const m=mat(sw[0],sw[1]).clone();m.normalScale.set(sw[2],sw[2]);m.name=m0.name;o.material=m}
   else if(m0.name==='goose_meshy'){m0.normalScale.set(1,1);m0.roughness=.52;m0.metalness=0;m0.color.setScalar(1.04)} /* гусь из Meshy: как в его исходнике (шероховатость 0.52) */
-  else if(m0.name==='capy_trellis'){m0.normalScale.set(.5,.5);m0.metalness=0;m0.envMapIntensity=1.6} /* капибара: шерсть тёмная, подсвечиваем окружением, цвет не трогаем */
+  else if(m0.name==='capy_trellis'){m0.normalScale.set(1.2,1.2);m0.metalness=0;m0.envMapIntensity=1.6} /* капибара: шерсть тёмная, подсвечиваем окружением, цвет не трогаем */
  });
  for(const [n,at] of cfg.parts){const o=by(n);if(o)part(rig,o,at)}
  skeleton(rig,rig.body,cfg.sk[0],cfg.sk[1]);

@@ -12,10 +12,10 @@ export function leagueName(n){
  T('Алмаз','Діамант','Diamond')
  ][n];
 }
-export function league(m=S.mmr[S.mode]){
+export function league(m=S.mmr[0]){
  return m>=1000?3:m>=600?2:m>=300?1:0;
 }
-export function maxLeague(){return league(Math.max(...S.mmr))}
+export function maxLeague(){return league(S.mmr[0])}
 export function available(i){return S.unlocked.includes(i)||HEROES[i].league<=maxLeague()}
 export function hasSlot(i){return i===0||S.second||S.premium}
 export function getItem(id){return S.inventory.find(x=>x.id===id)}

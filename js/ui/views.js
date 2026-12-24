@@ -13,7 +13,7 @@ import { BOT_NAMES } from '../game/progress.js';
 import { available, currentStats, getItem, hasSlot, league, leagueName, partName, partPrice, skinOwned } from '../game/rules.js';
 import { btn, modal, segment, statBar } from './dom.js';
 import { footer, header, updateHeader } from './header.js';
-import { battle, donor, marketTab, metaLeague, page, rankMode, rankTab, setDonor } from './state.js';
+import { battle, donor, marketTab, metaLeague, page, rankTab, setDonor } from './state.js';
 
 export function heroRoster(){
  return `<div class="roster" id="roster">
@@ -61,7 +61,6 @@ export function capsuleView(){
  return `
  <div class="hero-wrap">
  <div class="fx-layer"></div>
- ${segment([T('1 на 1 · Дуэль','1 на 1 · Дуель','1v1 · Duel'),T('3 на 3 · Стая','3 на 3 · Зграя','3v3 · Pack')],S.mode,'mode')}
  <div id="stage">
  <canvas id="capsuleCanvas"></canvas>
  <div class="stage-hud">
@@ -76,11 +75,6 @@ export function capsuleView(){
  ${g.donor>=0?short(g.donor)+' +'+g.level:'BIO-X'}
  </div></div></div>
  ${heroRoster()}
- ${S.mode?`<div class="card mb-3">
- <div class="between"><span class="label">${T('Состав стаи','Склад зграї','Pack lineup')}</span>
- ${btn(T('Изменить','Змінити','Edit'),'team','','ghost')}</div>
- <div class="row mt-2">${S.team.map((id,k)=>`<span class="badge green">${k+1}. ${short(id)}</span>`).join('')}</div>
- </div>`:''}
  <div class="card">
  ${stats(i,true)}
  <div class="small muted mt-3">${passive(i)}</div>
@@ -232,18 +226,17 @@ export function marketView(){
  <div class="mt-3">${marketTab?auctionView():shopView()}</div>`;
 }
 export function ratingsView(){
- const rows=BOT_NAMES.map((n,i)=>({name:n,value:Math.max(12,1460-i*121+rankMode*22)}));
- rows.push({name:username,value:S.mmr[rankMode],me:true});
+ const rows=BOT_NAMES.map((n,i)=>({name:n,value:Math.max(12,1460-i*121)}));
+ rows.push({name:username,value:S.mmr[0],me:true});
  rows.sort((a,b)=>b.value-a.value);
  return `
- ${segment(['1 × 1','3 × 3'],rankMode,'rankMode')}
- <div class="card mt-3">
- <div class="between"><span class="display text-lg">${leagueName(league(S.mmr[rankMode]))}</span>
- <b class="green">${S.mmr[rankMode]} MMR</b></div>
+ <div class="card">
+ <div class="between"><span class="display text-lg">${leagueName(league(S.mmr[0]))}</span>
+ <b class="green">${S.mmr[0]} MMR</b></div>
  <div class="my-3">${statBar(
- league(S.mmr[rankMode])===3?100:
- (S.mmr[rankMode]-[0,300,600][league(S.mmr[rankMode])])/
- [300,300,400][league(S.mmr[rankMode])]*100)}</div>
+ league(S.mmr[0])===3?100:
+ (S.mmr[0]-[0,300,600][league(S.mmr[0])])/
+ [300,300,400][league(S.mmr[0])]*100)}</div>
  ${btn('TEST · +150 MMR','testMmr','','cyanbtn full')}
  </div>
  <div class="card">
@@ -376,7 +369,7 @@ export function profileView(){
  ${/^https:\/\//.test(user.photo_url||'')?`<img src="${esc(user.photo_url)}" alt="">`:icon('user',35)}
  </div>
  <div class="grow"><h2 class="text-xl ellipsis">${esc(username)}</h2>
- <div style="color:${LEAGUE_COLORS[l]}">${leagueName(l)} · ${S.mmr[S.mode]} MMR</div>
+ <div style="color:${LEAGUE_COLORS[l]}">${leagueName(l)} · ${S.mmr[0]} MMR</div>
  <div class="tiny muted mt-1">TELEGRAM ID: ${esc(uid)}</div></div>
  ${btn(icon('copy'),'copy','','ghost')}</div>
  <div class="divider"></div>
@@ -414,7 +407,7 @@ export function profileView(){
  ${btn(S.premium?T('Отключить Premium','Вимкнути Premium','Disable Premium'):
  T('Активировать демо-Premium','Активувати демо-Premium','Activate demo Premium'),'premium','','full '+(S.premium?'ghost':'greenbtn'))}
  </div>
- <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v3.1 · LOCAL DEMO</div>`;
+ <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v3.2 · LOCAL DEMO</div>`;
 }
 export function activeInputId(){
  const el=document.activeElement;

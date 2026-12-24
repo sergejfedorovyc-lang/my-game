@@ -10,7 +10,7 @@ import { adTick } from './game/ads.js';
 import { auctionTick, energyText, recoverEnergy, refreshDay } from './game/progress.js';
 import { overlayOpen } from './ui/dom.js';
 import { updateHeader } from './ui/header.js';
-import { battle, marketTab, page, setRankMode } from './ui/state.js';
+import { battle, marketTab, page } from './ui/state.js';
 import { render, timerText, updateView } from './ui/views.js';
 
 /* ============================================================
@@ -19,7 +19,6 @@ import { render, timerText, updateView } from './ui/views.js';
    ============================================================ */
 initTelegram();
 loadSave();
-setRankMode(S.mode);
 refreshDay();recoverEnergy();auctionTick();save();
 setInterval(adTick,250);
 initEvents();

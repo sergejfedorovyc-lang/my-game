@@ -19,8 +19,8 @@ export function computeAward(win){
  const b=battle,rank=b.rank;
  const delta=win?30:-[0,15,30,38][rank];
  const award={win,gold:0,dna:0,loot:[],delta,doubled:false,
-  goldBase:Math.round((b.mode?210:100)*[1,1.3,1.7,2.5][rank]*b.goldBonus),
-  dnaBase:b.mode?75:35};
+  goldBase:Math.round(100*[1,1.3,1.7,2.5][rank]*b.goldBonus),
+  dnaBase:35};
  if(!win)return award;
  award.gold=award.goldBase;award.dna=award.dnaBase;
  for(const k of b.kills){
@@ -77,7 +77,7 @@ export function showResult(){
  <div class="card text-center">
  ${icon(a.win?'trophy':'shield',50,a.win?Y:R)}
  <h1 class="text-3xl mt-2 ${a.win?'green':'red'}">${a.delta>0?'+':''}${a.delta} MMR</h1>
- <p class="small muted my-2">${leagueName(league())} · ${S.mmr[S.mode]} MMR</p>
+ <p class="small muted my-2">${leagueName(league())} · ${S.mmr[0]} MMR</p>
  ${a.win?`<div class="row justify-center text-xl my-3">
  <b class="gold">${icon('gold',21)} +<span class="counter" id="resGold" data-v="${a.goldBase}">${fmt(a.gold)}</span></b>
  <b class="green">${icon('dna',21)} +<span class="counter" id="resDna" data-v="${a.dnaBase}">${fmt(a.dnaBase)}</span></b></div>`:''}

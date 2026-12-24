@@ -107,7 +107,7 @@ export function effectiveSpeed(f){
 export function beginBattle(paid=false){
  if(!paid&&!spendEnergy())return;
  const rank=league();
- const playerIds=S.mode?[...S.team]:[S.selected];
+ const playerIds=[S.selected];        /* only 1v1 duels for now; 3v3 was removed in v3.2 */
  const enemyIds=[];
  const seen=new Set();
  const enemyPool=HEROES.map((_,i)=>i).filter(i=>HEROES[i].league<=rank+1);
@@ -142,7 +142,7 @@ export function beginBattle(paid=false){
   time:0,ai:1.4,telegraph:0,strong:false,
   parryCD:0,mutCD:0,slot:0,shake:0,flash:0,
   particles:[],texts:[],kills:[],log:'',
-  rank,mode:S.mode,ended:false,transition:0,
+  rank,mode:0,ended:false,transition:0,
   goldBonus:playerIds.includes(4)?1.2:1,
   award:null,af:S.autofight,afT:0
  });
@@ -162,7 +162,7 @@ export function beginBattle(paid=false){
  <div class="between">
  ${btn(icon('back',17),'retreat','','ghost')}
  <div class="text-center">
- <span class="label red">BIO ARENA // ${S.mode?'3V3':'1V1'}</span>
+ <span class="label red">BIO ARENA // 1V1</span>
  <h2 id="battleClock" class="text-xl">00:00</h2>
  </div>
  <span class="badge green">LIVE</span></div>

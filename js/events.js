@@ -10,13 +10,13 @@ import { C, G, Y } from './data/colors.js';
 import { HEROES } from './data/heroes.js';
 import { ASCEND_COST, ASCEND_DNA, MAX_CHARGES, MAX_LIST_FACTOR, MIN_LIST_FACTOR, PART_LVL_COST, PART_MAX_LEVEL } from './data/parts.js';
 import { RUNE_BY_ID, SKIN_NAMES, SKIN_PRICE } from './data/runes.js';
-import { buyConsumable, chestAdd, chestRemove, heroSelect, inventoryModal, synthesis, teamModal, upgrade } from './game/actions.js';
+import { buyConsumable, chestAdd, chestRemove, heroSelect, inventoryModal, synthesis, upgrade } from './game/actions.js';
 import { showAd } from './game/ads.js';
 import { DAILY, addEnergy, bidLot, dailyModal, listModal, removeItem, updateSellHint } from './game/progress.js';
-import { available, getItem, hasSlot, partMaxCharges, partPrice, skinOwned } from './game/rules.js';
+import { available, getItem, hasSlot, maxLeague, partMaxCharges, partPrice, skinOwned } from './game/rules.js';
 import { btn, closeModal, error, modal, overlayOpen, toast } from './ui/dom.js';
 import { floatDelta, snapshotResources, updateHeader } from './ui/header.js';
-import { adRunning, battle, page, setDonor, setMarketTab, setMetaLeague, setPage, setRankMode, setRankTab } from './ui/state.js';
+import { adRunning, battle, page, setDonor, setMarketTab, setMetaLeague, setPage, setRankTab } from './ui/state.js';
 import { ascendView, commit, exportModal, importModal, render, runesView, skinsView, updateView } from './ui/views.js';
 
 /* ---------- shared action handler ---------- */
@@ -37,14 +37,6 @@ export async function handleAction(action,v){
    if(battle)return;
    setPage(clamp(n,0,4));closeModal();render(true);break;
 
-  case 'mode':
-   S.mode=n?1:0;
-   if(S.mode){
-    S.team=[S.selected,...S.team.filter(x=>x!==S.selected)].slice(0,3);
-    while(S.team.length<3)S.team.push(HEROES.findIndex((h,i)=>!S.team.includes(i)));
-   }
-   commit();break;
-
   case 'selectHero':heroSelect(n);break;
 
   case 'unlock':{
@@ -58,19 +50,6 @@ export async function handleAction(action,v){
     save();updateHeader();
    }
    closeModal();heroSelect(n);break;
-  }
-
-  case 'team':teamModal();break;
-
-  case 'teamSave':{
-   const ids=[0,1,2].map(i=>Number($('team'+i)?.value));
-   if(new Set(ids).size!==3||ids.some(i=>!available(i))){
-    return error(T('Выберите трёх разных бойцов','Виберіть трьох різних бійців','Choose three different fighters'));
-   }
-   S.team=ids;S.selected=ids[0];closeModal();
-   haptic('success');
-   toast(T('Состав сохранён','Склад збережено','Lineup saved'));
-   commit();break;
   }
 
   case 'slot':
@@ -293,7 +272,13 @@ export async function handleAction(action,v){
   case 'buyout':bidLot(v,true);break;
 
   case 'rankTab':setRankTab(n);updateView();break;
-  case 'rankMode':setRankMode(n);updateView();break;
+  case 'testMmr':{                     /* test button: +150 MMR to check leagues and unlocks */
+   S.mmr[0]+=150;
+   for(let i=0;i<HEROES.length;i++){
+    if(HEROES[i].league<=maxLeague()&&!S.unlocked.includes(i))S.unlocked.push(i);
+   }
+   toast('+150 MMR');haptic('success');save();render();break;
+  }
 
   case 'bounty':{
    const contract=S.contracts[n];

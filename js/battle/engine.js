@@ -1,0 +1,769 @@
+import { makeCanvas, portraitRO, setPortraitContexts, setStageCtx } from '../art/capsule.js';
+
+import { SFX, haptic, sound, musicBattle } from '../audio/audio.js';
+import { endBattle } from './result.js';
+import { T } from '../core/i18n.js';
+import { icon } from '../core/icons.js';
+import { S, save } from '../core/save.js';
+import { $, clamp, pick, rand } from '../core/utils.js';
+import { C, G, R, Y } from '../data/colors.js';
+import { HEROES, short } from '../data/heroes.js';
+import { DROP, PARTS } from '../data/parts.js';
+import { RUNE_BY_ID, SYNERGIES } from '../data/runes.js';
+import { showAd } from '../game/ads.js';
+import { recoverEnergy, refreshDay, spendEnergy } from '../game/progress.js';
+import { currentStats, getItem, hasSlot, league, partEffectMult, partName } from '../game/rules.js';
+import { btn, modal, toast } from '../ui/dom.js';
+import { updateHeader } from '../ui/header.js';
+import { battle, setBattle } from '../ui/state.js';
+
+export function startFight(){
+ refreshDay();recoverEnergy();updateHeader();
+ if(S.energy<=0){
+  modal(T('Нет энергии','Немає енергії','No energy'),`
+  <p class="small muted mb-3">${T('Восстановление: 1 энергия за 15 минут.','Відновлення: 1 енергія за 15 хвилин.','Recover 1 energy every 15 minutes.')}</p>
+  ${btn(T('Открыть магазин','Відкрити магазин','Open shop'),'gotoShop','','greenbtn full')}`);
+  return;
+ }
+ const cap=league()>=2?2:1;
+ if(!S.premium&&S.ads<cap&&S.energy>1){
+  S.ads++;save();
+  showAd(beginBattle);
+ }else{
+  /* consume energy inside the battle starter so the ad path can reuse it */
+  if(!spendEnergy())return;
+  beginBattle(true);
+ }
+}
+/* ---------- passive runes → combat modifiers ---------- */
+export function neutralMods(){
+ return {dmg:1,taken:1,evade:0,cdr:1,bleed:1,gold:1,rage:0,poison:1,windup:0,
+  regen:0,reflect:0,drop:0,healOnHit:1,firstCrit:false,chain:false,
+  poisonPlus:0,poisonNoHeal:false,overtime:1,syn:{}};
+}
+export function buildMods(runes){
+ const m=neutralMods();
+ const ids=(runes||[]).filter(id=>RUNE_BY_ID[id]);
+ const donors={};
+ for(const id of ids){
+  const r=RUNE_BY_ID[id];
+  donors[r.donor]=(donors[r.donor]||0)+1;
+  switch(id){
+   case 'blood':m.dmg*=1.06;m.enemyHealCut=.9;break;
+   case 'ice':m.taken*=.94;break;
+   case 'wind':m.evade+=8;m.cdr*=1.06;break;
+   case 'iron':m.bleed*=1.16;break;
+   case 'luck':m.gold*=1.2;break;
+   case 'rage':m.rage=.45;break;
+   case 'plague':m.poison*=1.18;break;
+   case 'core':m.windup=.25;break;
+  }
+ }
+ for(const syn of SYNERGIES){
+  if((donors[syn.donor]||0)>=syn.need){
+   m.syn[syn.bonus]=true;
+   if(syn.bonus==='blood')m.healOnHit=.75;
+   if(syn.bonus==='ice')m.reflect=Math.max(m.reflect,.2);
+   if(syn.bonus==='wind')m.firstCrit=true;
+   if(syn.bonus==='iron')m.regen+=.012;
+   if(syn.bonus==='luck')m.drop+=.10;
+   if(syn.bonus==='rage')m.overtime=1.12;
+   if(syn.bonus==='plague'){m.poisonPlus+=2;m.poisonNoHeal=true}
+   if(syn.bonus==='core')m.chain=true;
+  }
+ }
+ return m;
+}
+export function playerMods(){return buildMods(S.runes)}
+export function combatant(id,player,level=0,graft=null){
+ const star=player?(S.ascend[id]||0):0;
+ const raw=player?currentStats(id,undefined,star):{
+  ...HEROES[id],
+  hp:Math.round(HEROES[id].hp*(1+level*.075)),
+  atk:Math.round(HEROES[id].atk*(1+level*.07))
+ };
+ const g=graft||{donor:-1,level:0};
+ const mods=player?playerMods():neutralMods();
+ return {
+  id,player,...raw,max:raw.hp,donor:g.donor,graftLevel:g.level,
+  x:player?77:283,home:player?77:283,vx:0,
+  cd:0,stun:0,inv:0,immortal:0,slow:0,speed:0,skin:0,shield:0,
+  evasion:0,regen:0,bleed:0,poison:0,suppress:0,
+  hit:0,action:0,mutated:0,guard:0,pre:0,
+  once:false,stealCD:0,attacks:0,hits:0,
+  burst:[],bleedPower:0,poisonPower:0,
+  mods,windupT:0,charged:false,firstStrike:true,
+  move:0,power:1,eva:raw.eva+(mods.evade||0)
+ };
+}
+export function affinity(f,id){
+ if(f.id===id)return 1;
+ return f.donor===id?.25+f.graftLevel*.15:0;
+}
+export function effectiveSpeed(f){
+ const cdr=f.mods?.cdr||1;
+ return f.spd*(f.speed>0?1.15:1)*(f.slow>0?.68:1)*cdr;
+}
+export function beginBattle(paid=false){
+ if(!paid&&!spendEnergy())return;
+ const rank=league();
+ const playerIds=S.mode?[...S.team]:[S.selected];
+ const enemyIds=[];
+ const seen=new Set();
+ const enemyPool=HEROES.map((_,i)=>i).filter(i=>HEROES[i].league<=rank+1);
+ let pool=enemyPool.filter(i=>!playerIds.includes(i));
+ if(pool.length<playerIds.length)pool=enemyPool.slice();
+ if(!pool.length)pool=[0,1,2].filter(i=>!playerIds.includes(i));
+ const openBounty=S.contracts.filter(x=>!x.claimed&&x.done<x.need);
+ if(openBounty.length&&Math.random()<.38){
+  const target=pick(openBounty).hero;
+  if(!pool.includes(target)&&!playerIds.includes(target))pool.push(target);
+  if(!playerIds.includes(target)&&!seen.has(target)){enemyIds.push(target);seen.add(target)}
+ }
+ if(!enemyIds.length&&!pool.length)pool=enemyPool.slice();
+ while(enemyIds.length<playerIds.length&&pool.length){
+  const choices=pool.filter(x=>!seen.has(x));
+  if(!choices.length)pool=[...pool];
+  const chosen=pick(choices);
+  if(chosen==null)break;
+  if(!seen.has(chosen)){enemyIds.push(chosen);seen.add(chosen)}
+ }
+ if(!enemyIds.length)enemyIds.push(pick(enemyPool));
+ const allies=playerIds.map(i=>combatant(i,true,0,S.graft[i]));
+ const enemies=enemyIds.map(i=>{
+  let graft={donor:-1,level:0};
+  if(Math.random()<.12+rank*.12){
+   graft={donor:pick(HEROES.map((_,k)=>k).filter(k=>k!==i)),level:1+rank};
+  }
+  return combatant(i,false,Math.min(5,rank+Math.floor(Math.random()*2)),graft);
+ });
+ setBattle({
+  allies,enemies,pi:0,ei:0,p:allies[0],e:enemies[0],
+  time:0,ai:1.4,telegraph:0,strong:false,
+  parryCD:0,mutCD:0,slot:0,shake:0,flash:0,
+  particles:[],texts:[],kills:[],log:'',
+  rank,mode:S.mode,ended:false,transition:0,
+  goldBonus:playerIds.includes(4)?1.2:1,
+  award:null,af:S.autofight,afT:0
+ });
+ if(!getItem(S.slots[0])&&hasSlot(1))battle.slot=1;
+ battle.showHint=!S.tutorialDone;
+ battle.hintTimer=0;
+ musicBattle();
+ save();updateHeader();
+ setStageCtx(null);setPortraitContexts([]);
+ portraitRO?.disconnect();
+ $('header').style.display='none';$('footer').style.display='none';
+ $('main').style.padding='0';
+ $('main').classList.add('battle-mode');
+
+ $('main').innerHTML=`
+ <div class="battle-screen">
+ <div class="between">
+ ${btn(icon('back',17),'retreat','','ghost')}
+ <div class="text-center">
+ <span class="label red">BIO ARENA // ${S.mode?'3V3':'1V1'}</span>
+ <h2 id="battleClock" class="text-xl">00:00</h2>
+ </div>
+ <span class="badge green">LIVE</span></div>
+ <div class="grid grid-cols-2 gap-4 mt-2">
+ <div><b id="pName" class="small"></b>
+ <div class="hp"><i class="ghost" id="pGhost"></i><i id="pHealth"></i></div>
+ <div class="between tiny"><span id="pHP"></span><span id="pCount" class="green"></span></div></div>
+ <div class="text-right"><b id="eName" class="small"></b>
+ <div class="hp enemy"><i class="ghost" id="eGhost"></i><i id="eHealth"></i></div>
+ <div class="between tiny"><span id="eCount" class="red"></span><span id="eHP"></span></div></div>
+ </div>
+ <div class="arena-wrap" id="arenaWrap">
+  <canvas id="arena"></canvas>
+  <div class="buffbars"><div class="buffbar" id="pBuffs"></div><div class="buffbar right" id="eBuffs"></div></div>
+  <div class="buff-banner" id="buffBanner"></div>
+ </div>
+ <div id="battleLog" class="card small logline"></div>
+ <div class="battle-slots row" id="combatSlots"></div>
+ <div class="controls v3">
+ ${combatButton('attack','sword',T('Атака','Атака','Attack'))}
+ ${combatButton('jump','dna',T('Прыжок','Стрибок','Leap'))}
+ ${combatButton('block','shield',T('Блок','Блок','Block'))}
+ ${combatButton('parry','shield',T('Парирование','Парирування','Parry'),'<div class="pring" id="parryRing"></div>')}
+ </div>
+ <div class="controls v3 duo">
+  ${combatButton('mutate','flask',T('Мутация','Мутація','Mutation'))}
+  ${combatButton('autofight',S.autofight?'pause':'sword',T('Авто-бой','Авто-бій','Auto-battle'),'','auto')}
+ </div>
+ </div>`;
+ battle.ctx=makeCanvas($('arena'),360,285);
+ battle.log=T('Арена активирована','Арену активано','Arena online');
+ combatSlots();
+ battleHUD(true);
+ haptic('heavy');sound(120,.25,'triangle');
+}
+export function combatButton(action,ic,label,extra='',cls=''){
+ return `<button data-a="${action}" class="combat-btn ${action} ${cls}">
+ ${icon(ic,27)}<span>${label}</span><div class="cd" id="cd-${action}"></div>${extra}</button>`;
+}
+export function combatSlots(){
+ const b=battle;if(!b||!$('combatSlots'))return;
+ $('combatSlots').innerHTML=[0,1].filter(hasSlot).map(i=>{
+  const p=getItem(S.slots[i]);
+  return btn(p?`${T(...PARTS[p.type].n)} · ${p.q}`:
+  T('Нет мутации','Немає мутації','No mutation'),'combatSlot',i,
+  'grow '+(b.slot===i?'active':''),!p||!p.q);
+ }).join('');
+}
+export const hudCache=new Map();
+export function setText(id,value){
+ if(hudCache.get(id)===value)return;
+ hudCache.set(id,value);
+ const el=$(id);if(el)el.textContent=value;
+}
+export function setWidth(id,percent){
+ const el=$(id);if(!el)return;
+ const key=Math.round(percent*10);
+ if(hudCache.get(id+'_w')===key)return;
+ hudCache.set(id+'_w',key);
+ el.style.width=key/10+'%';
+}
+export const BATTLE_STATUS=[
+ ['bleed','BLEED',R],['poison','TOXIC','#a3ff44'],['stun','STUN',Y],
+ ['regen','REGEN',G],['skin','ARMOR',C],['evasion','EVA+','#c29aff'],
+ ['inv','IMMUNE',C],['speed','SPD+',Y],['slow','SLOW','#9aa8ff'],
+ ['suppress','HEAL−','#ff8f6b'],['guard','GUARD',C],['mutated','MUT',G]
+];
+export function statusChips(f){
+ let out='';
+ for(const [k,label,color] of BATTLE_STATUS){
+  if(f[k]>=.05)out+=`<span class="buff" style="color:${color};border-color:${color}66">${label} ${f[k].toFixed(1)}</span>`;
+ }
+ return out;
+}
+export function battleHUD(force=false){
+ const b=battle;if(!b||!$('pHealth'))return;
+ const p=b.p,e=b.e;
+ setText('pName',short(p.id)+(p.donor>=0?' + '+short(p.donor):''));
+ setText('eName',short(e.id)+(e.donor>=0?' + '+short(e.donor):''));
+ const pPct=clamp(p.hp/p.max*100,0,100);
+ const ePct=clamp(e.hp/e.max*100,0,100);
+ /* ghost bar: lags behind real HP */
+ if(force||b.ghostP===undefined){b.ghostP=pPct;b.ghostE=ePct}
+ if(pPct>b.ghostP)b.ghostP=pPct;
+ if(ePct>b.ghostE)b.ghostE=ePct;
+ b.ghostP=Math.max(pPct,b.ghostP-(b.ghostP-pPct)*.05-0.02);
+ b.ghostE=Math.max(ePct,b.ghostE-(b.ghostE-ePct)*.05-0.02);
+ setWidth('pGhost',b.ghostP);
+ setWidth('eGhost',b.ghostE);
+ setWidth('pHealth',pPct);
+ setWidth('eHealth',ePct);
+ setText('pHP',Math.ceil(Math.max(0,p.hp))+' / '+p.max);
+ setText('eHP',Math.ceil(Math.max(0,e.hp))+' / '+e.max);
+ setText('pCount',Math.min(b.pi+1,b.allies.length)+'/'+b.allies.length);
+ setText('eCount',Math.min(b.ei+1,b.enemies.length)+'/'+b.enemies.length);
+ const seconds=Math.floor(b.time);
+ setText('battleClock',String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));
+ const logEl=$('battleLog');
+ if(logEl){
+  const logText=b.telegraph>0?
+   T('! СИЛЬНЫЙ УДАР — ПАРИРОВАНИЕ','! СИЛЬНИЙ УДАР — ПАРИРУВАННЯ','! HEAVY STRIKE — PARRY'):b.log;
+  if(logEl.textContent!==logText){
+   logEl.textContent=logText;
+   logEl.classList.remove('shake');void logEl.offsetWidth;logEl.classList.add('shake');
+  }
+  logEl.style.color=b.telegraph>0?R:'#cbd5e1';
+ }
+ const cds=[
+  ['attack',clamp(p.cd*effectiveSpeed(p)/.78,0,1)],
+  ['parry',clamp(b.parryCD/1.45,0,1)],
+  ['mutate',clamp(b.mutCD/4.5,0,1)],
+  ['jump',clamp(p.cd*effectiveSpeed(p)/.95,0,1)],
+  ['block',clamp((b.blockCD||0)/BLOCK_CD,0,1)]
+ ];
+ for(const [key,value] of cds){
+  const cd=$('cd-'+key);
+  if(cd)cd.style.height=Math.round(value*100)+'%';
+  const btn=document.querySelector('.combat-btn.'+key);
+  if(!btn)continue;
+  const ready=value<=0;
+  const prev=hudCache.get('ready_'+key);
+  if(ready&&prev===false){btn.classList.remove('ready');void btn.offsetWidth;btn.classList.add('ready')}
+  btn.classList.toggle('dim',!ready);
+  hudCache.set('ready_'+key,ready);
+ }
+ const ring=$('parryRing');
+ if(ring)ring.style.height=(b.telegraph>0?Math.round(clamp(b.telegraph/.82,0,1)*100):0)+'%';
+ const parryBtn=document.querySelector('.combat-btn.parry');
+ if(parryBtn){
+  const hint=!!(b.telegraph>0&&b.showHint);
+  if(parryBtn.classList.contains('hint')!==hint)parryBtn.classList.toggle('hint',hint);
+  const perfect=!!(b.telegraph>0&&b.telegraph<=.16);
+  if(parryBtn.classList.contains('perfect')!==perfect)parryBtn.classList.toggle('perfect',perfect);
+ }
+ const pB=$('pBuffs'),eB=$('eBuffs');
+ if(pB&&eB){
+  const pSig=statusChips(p),eSig=statusChips(e),sig=pSig+'|'+eSig;
+  if(hudCache.get('buffSig')!==sig){
+   hudCache.set('buffSig',sig);
+   pB.innerHTML=pSig;eB.innerHTML=eSig;
+  }
+ }
+}
+export function showBuffBanner(text,color=G){
+ const el=$('buffBanner');if(!el)return;
+ el.textContent=text;el.style.color=color;
+ el.classList.add('show');
+ clearTimeout(showBuffBanner.timer);
+ showBuffBanner.timer=setTimeout(()=>el.classList.remove('show'),780);
+}
+export function floating(f,text,color,size=1){
+ battle.texts.push({x:f.x+rand(-12,12),y:116+rand(-12,9),text,color,life:.9,size});
+}
+export function impact(f,heavy=false){
+ const b=battle;
+ f.hit=.24;f.vx+=(f.player?-1:1)*(heavy?220:120);
+ b.shake=heavy?7:3;b.flash=heavy?.16:.07;
+ b.spikes=b.spikes||[];
+ b.spikes.push({x:f.x,y:rand(120,150),life:.22,max:.22,heavy});
+ for(let i=0;i<(heavy?19:9);i++){
+  b.particles.push({
+   x:f.x,y:rand(127,180),vx:rand(-120,120),vy:rand(-130,20),
+   life:rand(.15,.5),color:pick([R,'#ffb379','#ffe7ce'])
+  });
+ }
+ haptic(heavy?'heavy':'light');
+}
+export function heal(f,n){
+ if(f.hp<=0)return;
+ let cut=f.suppress>0?.15:1;
+ if(f.mods?.healCut)cut=Math.min(cut,f.mods.healCut);
+ const value=n*cut;
+ f.hp=Math.min(f.max,f.hp+value);
+}
+export function steal(a,d){
+ const active=['speed','skin','evasion','regen','inv'].find(k=>d[k]>0);
+ if(active){a[active]=Math.max(a[active],d[active]);d[active]=0}
+ d.slow=2.5;
+ d.cd+=.65;
+ if(d.player)battle.mutCD+=.6;
+ else battle.ai+=.55;
+ a.speed=Math.max(a.speed,2.5);
+}
+export function resolveFatal(f,other){
+ if(f.hp>0)return false;
+ if(f.immortal>0){f.hp=1;return false}
+ if(f.once)return true;
+ const badger=affinity(f,5),opossum=affinity(f,6);
+ if(badger){
+  f.once=true;f.hp=1;
+  f.immortal=2.5*badger;
+  f.inv=Math.max(f.inv,f.immortal);
+  floating(f,T('ЯРОСТЬ','ЛЮТЬ','RAGE'),Y);
+  return false;
+ }
+ if(opossum){
+  f.once=true;f.hp=f.max*.35*opossum;
+  other.poison=5;other.poisonPower=f.atk*.23;
+  f.inv=.8;
+  floating(f,T('ВОЗРОЖДЕНИЕ','ВОСКРЕСІННЯ','REVIVE'),G);
+  return false;
+ }
+ return true;
+}
+export function strike(a,d,mult=1,opts={}){
+ const b=battle;
+ if(!b||a.hp<=0||d.hp<=0)return;
+ const am=a.mods||neutralMods(), dm=d.mods||neutralMods();
+ if(d.inv>0||d.guard>0||d.shield>0){
+  if(d.shield>0)d.shield=0;
+  floating(d,T('БЛОК','БЛОК','BLOCK'),C);
+  SFX.ui(true);
+  return;
+ }
+ /* mirror gene: absorb and reflect the next strike */
+ if(d.mirror>0&&!opts.noMirror){
+  d.mirror=0;
+  const back=Math.max(1,Math.round(a.atk*mult*.6));
+  a.hp-=back;
+  floating(d,T('ОТРАЖЕНО','ВІДБИТО','REFLECTED'),C,1.3);
+  floating(a,'−'+back,C,1.15);
+  impact(a,true);
+  SFX.parry();haptic('parry');
+  resolveFatal(a,d);
+  return;
+ }
+ const evade=d.eva/100+(d.evasion>0?.25:0)+
+ (a.id===0?affinity(d,2)*.15:0);
+ if(!opts.sure&&Math.random()<evade){
+  d.vx+=(d.player?-1:1)*95;
+  floating(d,T('УВОРОТ','УХИЛ','DODGE'),C);
+  SFX.whoosh(d.player?1:-1);
+  return;
+ }
+ let damage=a.atk*mult*rand(.9,1.11)*am.dmg*dm.taken;
+ /* rune "core": charged wind-up every 5s */
+ if(a.charged){damage*=1+am.windup;a.charged=false;floating(a,T('ЗАРЯД','ЗАРЯД','CHARGED'),Y,1.25)}
+ /* rage rune + berserker passive */
+ let rageBonus=am.rage||0;
+ if(a.hp/a.max<.3)damage*=1+rageBonus;
+ let crit=!opts.noCrit&&Math.random()<a.crit/100;
+ if(am.firstCrit&&a.firstStrike){crit=true;a.firstStrike=false}
+ if(opts.sureCrit)crit=true;
+ if(crit)damage*=1.75+affinity(a,2)*.28;
+ if(a.id===2&&d.id===0&&crit)damage*=1.7;
+ damage*=1+(1-a.hp/a.max)*affinity(a,5)*.88;
+ /* plague synergy: poison ignores healing */
+ if(d.poison>0&&dm.poisonNoHeal)d.suppress=Math.max(d.suppress,.05);
+ const armor=d.arm/100+affinity(d,1)*(d.id===1?0:.13);
+ damage*=1-Math.min(.72,armor);
+ if(d.skin>0)damage*=.7;
+ if(a.id===0&&d.id===1)damage*=1.32;
+ if(a.id===1&&d.id===2)damage*=1.15;
+ damage=Math.max(1,Math.round(damage));
+ d.hp-=damage;
+ a.hits=(a.hits||0)+1;
+ impact(d,crit||mult>1.45);
+ if(crit)SFX.crit();else SFX.hit(mult>1.45);
+ floating(d,(crit?'CRIT ':'')+'−'+damage,crit?Y:'#ff6f7e',crit?1.3:1);
+ if(crit)haptic('crit');
+
+ /* blood rune: every hit cuts the target's healing by 10% for the rest of the fight */
+ if(am.enemyHealCut<1){
+  d.mods=d.mods||neutralMods();
+  d.mods.healCut=Math.min(d.mods.healCut??1,am.enemyHealCut);
+ }
+ if(affinity(a,0)){
+  d.bleed=3.5;d.bleedPower=a.atk*.14*affinity(a,0)*am.bleed;
+  d.suppress=4;
+  d.mods=d.mods||neutralMods();
+  if(am.healOnHit<1)d.mods.healCut=Math.min(d.mods.healCut??1,am.healOnHit);
+  if(d.id===1)d.regen=0;
+ }
+ if(affinity(a,3)){
+  d.bleed=Math.max(d.bleed,3);
+  d.bleedPower=Math.max(d.bleedPower,a.atk*.16*affinity(a,3)*am.bleed);
+ }
+ let reflect=affinity(d,1)*(a.id===2?.38:.12)+(d.skin>0?.15:0)+dm.reflect;
+ if(reflect&&a.inv<=0){
+  const value=Math.round(damage*reflect);
+  a.hp-=value;floating(a,'−'+value,C);
+ }
+ if(affinity(a,4)&&a.stealCD<=0){
+  steal(a,d);a.stealCD=5;
+ }
+ /* core synergy: every 3rd hit echoes */
+ if(am.chain&&(a.hits||0)%3===0&&d.hp>0){
+  const echo=Math.max(1,Math.round(damage*.45));
+  d.hp-=echo;
+  floating(d,'−'+echo,C,.9);
+ }
+ resolveFatal(d,a);resolveFatal(a,d);
+}
+export function queueBurst(a,d,count,mult,stun=0){
+ for(let i=0;i<count;i++){
+  a.burst.push({delay:i*.105,target:d,mult,last:i===count-1,stun});
+ }
+}
+export function dash(a,d){
+ a.x=clamp(d.x+(a.player?-63:63),38,322);
+ a.action=.24;
+ a.vx=(a.player?1:-1)*55;
+}
+export function combatAttack(charge=0){
+ const b=battle;if(!b||b.ended||b.transition)return;
+ const p=b.p,e=b.e;
+ if(p.cd>0||p.stun>0||p.hp<=0)return;
+ const mult=1.12*(1+charge);
+ p.pre=.25;
+ setTimeout(()=>{if(battle&&battle.p===p)p.pre=0},260);
+ p.cd=(.78*(1+charge*.35))/effectiveSpeed(p);
+ p.combo=(p.combo||0)+1;
+ SFX.whoosh(1);
+ dash(p,e);p.attacks++;
+ if(p.combo>=3)floating(p,'×'+p.combo,G,1.3);
+ if(charge>0)floating(p,T('УСИЛЕННЫЙ','ПІДСИЛЕНИЙ','HEAVY'),Y,1.3);
+ if(affinity(p,7)&&p.attacks%3===0){
+  queueBurst(p,e,3+Math.floor(Math.random()*3),.54,.7);
+  b.log=T('Серия ударов!','Серія ударів!','Burst combo!');
+ }else{
+  strike(p,e,mult);
+  b.log=charge>0?T('Тяжёлый удар','Важкий удар','Heavy strike'):T('Рывок и удар','Ривок та удар','Dash strike');
+ }
+ b.hitstop=Math.max(b.hitstop||0,charge>0?.06:.03);
+}
+export function combatJump(){
+ const b=battle;if(!b||b.ended||b.transition)return;
+ const p=b.p,e=b.e;
+ if(p.cd>0||p.stun>0||p.hp<=0)return;
+ p.cd=.95/effectiveSpeed(p);
+ p.guard=.4;
+ p.x=clamp(p.x+46,38,322);
+ SFX.whoosh(1);haptic('light');
+ b.log=T('Прыжок-удар','Стрибок-удар','Leap strike');
+ strike(p,e,1.35,{sure:false});
+ b.hitstop=Math.max(b.hitstop||0,.04);
+}
+export const BLOCK_CD=2.2;
+export function combatBlock(){
+ const b=battle;if(!b||b.ended||b.transition)return;
+ const p=b.p;
+ if(p.stun>0||p.hp<=0||b.blockCD>0)return;
+ b.blockCD=BLOCK_CD;
+ p.guard=Math.max(p.guard,.5);
+ p.shield=1;
+ SFX.ui(false);haptic('light');
+ b.log=T('Блок','Блок','Block');
+}
+export function combatParry(){
+ const b=battle;if(!b||b.ended||b.transition)return;
+ const p=b.p,e=b.e;
+ if(b.parryCD>0||p.stun>0)return;
+ b.parryCD=1.45;
+ if(b.telegraph>0){
+  const perfect=b.telegraph<=.16;
+  b.telegraph=0;b.ai=1.5;
+  p.guard=.55;e.stun=perfect?1.05:.8;dash(p,e);
+  strike(p,e,perfect?3.1:2.15,{sure:true,sureCrit:perfect});
+  b.log=perfect?T('ИДЕАЛЬНОЕ ПАРИРОВАНИЕ!','ІДЕАЛЬНЕ ПАРИРУВАННЯ!','PERFECT PARRY!')
+   :T('Парирование!','Парирування!','Parry!');
+  floating(p,perfect?'PERFECT!':'PARRY!',perfect?Y:C,perfect?2:1.6);
+  if(perfect){
+   b.flash=Math.max(b.flash||0,.22);
+   b.hitstop=.13;b.shake=Math.max(b.shake||0,6);
+   b.perfectFlash=1;
+   SFX.perfect();haptic('parry');
+  }else{
+   b.flash=Math.max(b.flash||0,.16);
+   b.hitstop=.11;b.shake=Math.max(b.shake||0,5);
+   SFX.parry();haptic('parry');
+  }
+  if(p.showHint)p.showHint=false;
+ }else{
+  p.guard=.36;p.x=Math.max(30,p.x-50);p.vx=-95;
+  SFX.whoosh(-1);
+  b.log=T('Отскок','Відскок','Retreat');
+ }
+}
+export function mutationEffect(type,p,e,scale=1){
+ const b=battle;
+ const pm=p.mods||neutralMods();
+ switch(type){
+  case 0:p.speed=9*scale;break;
+  case 1:p.skin=8*scale;break;
+  case 2:p.evasion=8*scale;p.guard=.5;p.x=35;break;
+  case 3:
+   b.telegraph=0;e.stun=2*scale;b.ai=2.35;e.vx=200;
+   floating(e,'FEAR',R);break;
+  case 4:p.regen=5*scale;break;
+  case 5:
+   dash(p,e);queueBurst(p,e,3,1.05*scale);
+   e.bleed=5;e.bleedPower=p.atk*.26*scale*pm.bleed;break;
+  case 6:p.inv=2.5*scale;break;
+  case 7:dash(p,e);queueBurst(p,e,5,.73*scale,1.25);break;
+  case 8:steal(p,e);break;
+  case 9:
+   e.poison=6*scale+pm.poisonPlus;e.poisonPower=p.atk*.32*scale*pm.poison;
+   heal(p,p.max*.1*scale);break;
+  /* --- new mutations --- */
+  case 10: /* living shell: barrier + knockback */
+   p.shield=Math.max(p.shield,1);p.skin=Math.max(p.skin,1.5*scale);
+   e.vx=(e.player?-1:1)*260;e.cd+=.6;
+   floating(p,'BARRIER',C,1.3);break;
+  case 11: /* mirror gene: reflect next strike */
+   p.mirror=3.5*scale;floating(p,'MIRROR',C,1.3);break;
+  case 12: /* discharger: AoE stun */
+   for(const t of [e,...b.enemies.filter(x=>x!==e)]){
+    if(!t||t.hp<=0)continue;
+    t.stun=Math.max(t.stun,.9*scale);
+    if(t!==p&&t!==e){const dmg=Math.max(1,Math.round(p.atk*.4*scale));t.hp-=dmg;floating(t,'−'+dmg,C)}
+   }
+   b.telegraph=0;b.ai=2.1;
+   b.flash=Math.max(b.flash||0,.2);
+   for(let i=0;i<22;i++)b.particles.push({x:e.x,y:rand(110,170),vx:rand(-190,190),vy:rand(-160,40),life:rand(.2,.5),color:pick([C,'#9df6ff','#ffffff'])});
+   break;
+  case 13: /* parasite: drain hp + poison */
+   {const drain=Math.max(1,Math.round(e.max*.08*scale));
+    e.hp-=drain;heal(p,drain);
+    e.poison=Math.max(e.poison,4*scale+pm.poisonPlus);
+    e.poisonPower=Math.max(e.poisonPower,p.atk*.2*scale*pm.poison);
+    floating(e,'−'+drain,'#a3ff44',1.2);floating(p,'+'+drain,G,1.1);}
+   break;
+  case 14: /* frost gland: slow + cd reset */
+   e.slow=Math.max(e.slow,4*scale);
+   e.cd+=.9;b.ai+=.4;
+   e.skin=0;
+   floating(e,'FROST',C,1.2);break;
+  case 15: /* overclock: reset own cooldowns + speed */
+   p.cd=0;b.parryCD=0;b.mutCD=0;
+   p.speed=Math.max(p.speed,5*scale);
+   floating(p,'OVERCLOCK',Y,1.3);break;
+ }
+}
+export function combatMutate(){
+ const b=battle;if(!b||b.ended||b.transition||b.mutCD>0||b.p.stun>0)return;
+ const p=getItem(S.slots[b.slot]);
+ if(!p||p.q<=0||!hasSlot(b.slot)){
+  return toast(T('Мутация не заряжена — нужен ремнабор','Мутація не заряджена — потрібен ремкомплект','Mutation not charged — use a repair kit'));
+ }
+ const before=p.q;
+ p.q--;
+ const scale=partEffectMult(p)*(p.hybrid>=0?1.25:1);
+ mutationEffect(p.type,b.p,b.e,scale);
+ if(p.hybrid>=0){
+  mutationEffect(DROP[p.hybrid][0],b.p,b.e,partEffectMult(p));
+ }
+ b.p.mutated=2.6;
+ b.mutCD=4.5;
+ b.log=partName(p);
+ showBuffBanner(T(...PARTS[p.type].n)+(p.lvl?` +${p.lvl}`:''),p.hybrid>=0?C:G);
+ floating(b.p,'MUTATION',G,1.35);
+ b.hitstop=.06;
+ SFX.mutation();haptic('mutate');
+ save();combatSlots();
+}
+export function updateFighter(f,other,dt){
+ const timers=['cd','stun','inv','immortal','slow','speed','skin','shield','evasion','mirror',
+ 'regen','bleed','poison','suppress','hit','action','mutated','guard','stealCD'];
+ for(const k of timers)f[k]=Math.max(0,f[k]-dt);
+ /* rune: charged wind-up every 5s */
+ if(f.player&&f.mods?.windup>0){
+  f.windupT=(f.windupT||0)+dt;
+  if(f.windupT>=5){f.windupT=0;f.charged=true;floating(f,'CHARGED',Y,1.05)}
+ }
+ if(f.inv<=0){
+  if(f.bleed>0)f.hp-=f.bleedPower*dt;
+  if(f.poison>0)f.hp-=f.poisonPower*dt;
+ }
+ if(f.regen>0)heal(f,f.max*.04*dt);
+ if(f.mods?.regen)heal(f,f.max*f.mods.regen*dt);
+ if(affinity(f,3))heal(f,(f.max-f.hp)*.065*affinity(f,3)*dt);
+ if(affinity(f,1))heal(f,f.max*.009*affinity(f,1)*dt);
+ if(f.action<=0)f.x+=(f.home-f.x)*Math.min(1,dt*3.1);
+ f.x=clamp(f.x+f.vx*dt,28,332);
+ f.vx*=Math.exp(-dt*9);
+ for(const hit of [...f.burst]){
+  hit.delay-=dt;
+  if(hit.delay<=0){
+   f.burst.splice(f.burst.indexOf(hit),1);
+   if(hit.target===other&&f.hp>0&&other.hp>0){
+    strike(f,other,hit.mult,{noCrit:true});
+    if(hit.last&&hit.stun)other.stun=hit.stun;
+   }
+  }
+ }
+ resolveFatal(f,other);
+}
+export function updateBattle(dt){
+ const b=battle;if(!b||b.ended)return;
+ if(b.hitstop>0){
+  b.hitstop=Math.max(0,b.hitstop-dt);
+  b.shake=Math.max(0,b.shake-dt*38);
+  b.flash=Math.max(0,b.flash-dt);
+  for(const a of b.particles){a.x+=a.vx*dt*.25;a.y+=a.vy*dt*.25;a.vy+=250*dt*.25;a.life-=dt*.25}
+  b.particles=b.particles.filter(a=>a.life>0);
+  return;
+ }
+ b.time+=dt;
+ const p=b.p,e=b.e;
+ /* --- autofight: simple but smart bot (attack / parry / leap / block) --- */
+ if(b.af&&!b.ended&&!b.transition){
+  b.afT-=dt;
+  if(b.afT<=0){
+   b.afT=.12;
+   if(b.telegraph>0&&b.parryCD<=0&&p.stun<=0)combatParry();
+   else if(p.cd<=0&&p.stun<=0){
+    if(b.mutCD<=0&&p.hp/p.max<.45&&S.slots.some((id,i)=>hasSlot(i)&&getItem(id)?.q>0)){b.slot=S.slots.findIndex((id,i)=>hasSlot(i)&&getItem(id)?.q>0);combatMutate()}
+    else if(e.stun>0)combatAttack(.6);
+    else combatAttack(0);
+   }
+  }
+ }
+ b.shake=Math.max(0,b.shake-dt*38);
+ b.flash=Math.max(0,b.flash-dt);
+ b.perfectFlash=Math.max(0,(b.perfectFlash||0)-dt*3.4);
+ b.parryCD=Math.max(0,b.parryCD-dt);
+ b.blockCD=Math.max(0,(b.blockCD||0)-dt);
+ b.mutCD=Math.max(0,b.mutCD-dt);
+ for(const a of b.particles){
+  a.x+=a.vx*dt;a.y+=a.vy*dt;a.vy+=250*dt;a.life-=dt;
+ }
+ b.particles=b.particles.filter(a=>a.life>0);
+ for(const a of b.texts){a.y-=42*dt;a.life-=dt}
+ b.texts=b.texts.filter(a=>a.life>0);
+ if(b.spikes){
+  for(const sp of b.spikes)sp.life-=dt;
+  b.spikes=b.spikes.filter(sp=>sp.life>0);
+ }
+ if(b.transition>0){
+  b.transition=Math.max(0,b.transition-dt);
+  return;
+ }
+ updateFighter(p,e,dt);updateFighter(e,p,dt);
+
+ if(p.hp<=0||e.hp<=0){
+  if(e.hp<=0){
+   b.kills.push({id:e.id,donor:e.donor});
+   b.ei++;
+  }
+  if(p.hp<=0)b.pi++;
+  if(b.pi>=b.allies.length||b.ei>=b.enemies.length){
+   endBattle(b.ei>=b.enemies.length&&b.pi<b.allies.length);
+   return;
+  }
+  b.p=b.allies[b.pi];b.e=b.enemies[b.ei];
+  b.p.burst=[];b.e.burst=[];
+  b.p.x=77;b.e.x=283;
+  b.ghostP=b.ghostE=100;b.ghostP=100;b.ghostE=100;
+  hudCache.clear();
+  b.ai=1.3;b.telegraph=0;b.transition=.75;
+  b.log=T('Следующий боец','Наступний боєць','Next fighter');
+  return;
+ }
+
+ if(e.stun<=0){
+  if(b.telegraph>0){
+   b.telegraph-=dt;
+   e.pre=clamp(b.telegraph/.82,0,1);
+   if(b.telegraph<=0){
+    e.pre=0;
+    dash(e,p);strike(e,p,2.05);
+    b.ai=1.5/effectiveSpeed(e);
+    b.log=T('Сильная атака врага','Сильна атака ворога','Heavy enemy attack');
+   }
+  }else{
+   b.ai-=dt;
+   if(b.ai<=0){
+    e.attacks++;
+    if(e.attacks%3===0||Math.random()<.23){
+     b.telegraph=.82;
+     SFX.telegraph();
+     haptic('warning');
+    }else{
+     SFX.whoosh(-1);
+     dash(e,p);
+     if(affinity(e,7)&&e.attacks%2===0){
+      queueBurst(e,p,3+Math.floor(Math.random()*3),.49,.48);
+     }else strike(e,p,1.02);
+     b.ai=1.13/effectiveSpeed(e);
+     b.log=T('Враг атакует','Ворог атакує','Enemy attacks');
+    }
+   }
+  }
+ }
+ const limit=b.overtime?150:120;
+ if(b.time>=limit){
+  if(!b.overtime){
+   b.overtime=true;
+   b.ai=Math.max(b.ai,.4);
+   for(const f of [...b.allies,...b.enemies]){
+    const ot=f.mods?.overtime||1;
+    f.atk=Math.round(f.atk*1.25*ot);
+    f.spd=+(f.spd*1.15).toFixed(2);
+   }
+   b.log=T('ОВЕРТАЙМ: урон усилен','ОВЕРТАЙМ: шкоду посилено','OVERTIME: damage boosted');
+   showBuffBanner('OVERTIME',R);
+   SFX.overtime();haptic('warning');
+   return;
+  }
+  const allies=b.allies.reduce((a,f)=>a+Math.max(0,f.hp)/f.max,0);
+  const enemies=b.enemies.reduce((a,f)=>a+Math.max(0,f.hp)/f.max,0);
+  endBattle(allies>enemies);
+ }
+}

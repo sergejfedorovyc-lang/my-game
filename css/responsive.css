@@ -1,0 +1,21 @@
+/* Адаптив: широкие экраны, альбомная ориентация, маленькие телефоны */
+@media(min-width:540px){
+ #stage canvas{max-height:365px;object-fit:contain}
+ #arena{max-height:440px;object-fit:contain}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .banner{display:none}
+ .nav button{height:52px}
+ #arena{max-height:calc(var(--tg-vvh,100dvh) - 250px)}
+}
+@media(prefers-reduced-motion:reduce){
+ *{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+}
+@media(max-width:355px){
+ .nav button{font-size:11px}
+ .resource{font-size:12px;padding:5px 2px}
+ .btn{font-size:13px;padding:9px}
+ .hero-name{font-size:20px}
+ .slot{font-size:12px}
+}
+

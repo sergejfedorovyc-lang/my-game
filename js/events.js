@@ -1,0 +1,471 @@
+import { SFX, haptic, musicStart, musicStop, sound, unlockAudio } from './audio/audio.js';
+import { combatAttack, combatBlock, combatJump, combatMutate, combatParry, combatSlots, startFight } from './battle/engine.js';
+import { applyDoubleReward, endBattle, leaveBattle } from './battle/result.js';
+import { T } from './core/i18n.js';
+import { icon } from './core/icons.js';
+import { S, parseSave, save, setS } from './core/save.js';
+import { TG, tgAtLeast, uid, username } from './core/telegram.js';
+import { $, clamp, dayKey, fmt, unique } from './core/utils.js';
+import { C, G, Y } from './data/colors.js';
+import { HEROES } from './data/heroes.js';
+import { ASCEND_COST, ASCEND_DNA, MAX_CHARGES, MAX_LIST_FACTOR, MIN_LIST_FACTOR, PART_LVL_COST, PART_MAX_LEVEL } from './data/parts.js';
+import { RUNE_BY_ID, SKIN_NAMES, SKIN_PRICE } from './data/runes.js';
+import { buyConsumable, chestAdd, chestRemove, heroSelect, inventoryModal, synthesis, teamModal, upgrade } from './game/actions.js';
+import { showAd } from './game/ads.js';
+import { DAILY, addEnergy, bidLot, dailyModal, listModal, removeItem, updateSellHint } from './game/progress.js';
+import { available, getItem, hasSlot, partMaxCharges, partPrice, skinOwned } from './game/rules.js';
+import { btn, closeModal, error, modal, overlayOpen, toast } from './ui/dom.js';
+import { floatDelta, snapshotResources, updateHeader } from './ui/header.js';
+import { adRunning, battle, page, setDonor, setMarketTab, setMetaLeague, setPage, setRankMode, setRankTab } from './ui/state.js';
+import { ascendView, commit, exportModal, importModal, render, runesView, skinsView, updateView } from './ui/views.js';
+
+/* ---------- shared action handler ---------- */
+export let actionBusy=false;
+export const NO_TAP_FEEDBACK=new Set(['attack','parry','mutate','combatSlot','jump','block','autofight']);
+export const FROZEN_ALLOWED=new Set(['double','finish','close','toggle']);
+export async function handleAction(action,v){
+ const n=Number(v);
+ if(!NO_TAP_FEEDBACK.has(action)){
+  haptic('light');sound(430,.035);
+ }
+ if(battle?.ended&&!FROZEN_ALLOWED.has(action))return;
+
+ switch(action){
+  case 'close':closeModal();break;
+
+  case 'page':
+   if(battle)return;
+   setPage(clamp(n,0,4));closeModal();render(true);break;
+
+  case 'mode':
+   S.mode=n?1:0;
+   if(S.mode){
+    S.team=[S.selected,...S.team.filter(x=>x!==S.selected)].slice(0,3);
+    while(S.team.length<3)S.team.push(HEROES.findIndex((h,i)=>!S.team.includes(i)));
+   }
+   commit();break;
+
+  case 'selectHero':heroSelect(n);break;
+
+  case 'unlock':{
+   if(!available(n)){
+    if(S.gold<HEROES[n].cost){
+     const need=fmt(HEROES[n].cost-S.gold);
+     return error(T(`Не хватает ${need} золота`,`Не вистачає ${need} золота`,`Missing ${need} gold`));
+    }
+    S.gold-=HEROES[n].cost;
+    if(!S.unlocked.includes(n))S.unlocked.push(n);
+    save();updateHeader();
+   }
+   closeModal();heroSelect(n);break;
+  }
+
+  case 'team':teamModal();break;
+
+  case 'teamSave':{
+   const ids=[0,1,2].map(i=>Number($('team'+i)?.value));
+   if(new Set(ids).size!==3||ids.some(i=>!available(i))){
+    return error(T('Выберите трёх разных бойцов','Виберіть трьох різних бійців','Choose three different fighters'));
+   }
+   S.team=ids;S.selected=ids[0];closeModal();
+   haptic('success');
+   toast(T('Состав сохранён','Склад збережено','Lineup saved'));
+   commit();break;
+  }
+
+  case 'slot':
+   if(!hasSlot(n)){
+    modal(T('Второй слот','Другий слот','Second slot'),`
+    <p class="small muted mb-4">${T('Постоянное открытие за 20 алмазов или доступ с Premium.',
+    'Постійне відкриття за 20 діамантів або доступ із Premium.',
+    'Unlock permanently for 20 diamonds or use Premium.')}</p>
+    ${btn(`${icon('gem',16)} 20`,'unlockSlot','','cyanbtn full')}
+    <div class="mt-2">${btn('DEMO PREMIUM','premium','','greenbtn full')}</div>`);
+   }else inventoryModal(n);
+   break;
+
+  case 'unlockSlot':{
+   if(S.second)return closeModal();
+   if(S.gems<20){
+    const need=fmt(20-S.gems);
+    return error(T(`Не хватает ${need} алмазов`,`Не вистачає ${need} діамантів`,`Missing ${need} gems`));
+   }
+   S.gems-=20;S.second=true;closeModal();updateHeader();commit();break;
+  }
+
+  case 'inventory':inventoryModal();break;
+  case 'chest':inventoryModal();break;
+
+  case 'chestIn':{
+   const p=getItem(v);if(!p)return;
+   if(S.chest.queue.length>=S.chest.cap)return error(T('Сундук переполнен','Скриня переповнена','Chest is full'));
+   chestAdd(p.id);haptic('light');SFX.ui(false);save();updateView();updateHeader();
+   inventoryModal();break;
+  }
+  case 'chestOut':{
+   chestRemove(v);haptic('light');SFX.ui(false);save();updateView();updateHeader();
+   inventoryModal();break;
+  }
+  case 'partUp':{
+   const p=getItem(v);if(!p)return;
+   if((p.lvl||0)>=PART_MAX_LEVEL)return error(T('Максимальный уровень','Максимальний рівень','Max level'));
+   const cost=PART_LVL_COST[p.lvl||0];
+   if(S.gold<cost){
+    const need=fmt(cost-S.gold);
+    return error(T(`Не хватает ${need} золота`,`Не вистачає ${need} золота`,`Missing ${need} gold`));
+   }
+   const before=snapshotResources();
+   S.gold-=cost;
+   p.lvl=(p.lvl||0)+1;
+   p.q=Math.min(MAX_CHARGES,p.q+Math.round(partMaxCharges(p)*.35));
+   SFX.levelUp();haptic('success');
+   save();inventoryModal();updateHeader();floatDelta(before,'#ffb379');
+   break;
+  }
+
+  case 'unequip':
+   S.slots[clamp(n,0,1)]=null;closeModal();save();updateView();updateHeader();break;
+
+  case 'equip':{
+   const [slot,id]=String(v).split(':');
+   const p=getItem(id);
+   if(!p)return error(T('Трофей не найден','Трофей не знайдено','Trophy not found'));
+   if(p.q<=0)return error(T('У трофея нет зарядов — купите ремнабор','У трофея немає зарядів — купіть ремкомплект','No charges left — buy a repair kit'));
+   if(!hasSlot(+slot))return error(T('Слот закрыт','Слот закрито','Slot locked'));
+   S.slots=S.slots.map(x=>x===id?null:x);
+   S.slots[+slot]=id;chestRemove(id);closeModal();haptic('success');SFX.success();
+   save();updateView();updateHeader();break;
+  }
+
+  case 'native':upgrade();break;
+  case 'synth':synthesis();break;
+
+  case 'ascend':{
+   const i=+v||0;S.selected=clamp(i,0,HEROES.length-1);
+   modal(T('Звёзды генома','Зірки геному','Genome stars'),ascendView(S.selected));
+   break;
+  }
+  case 'ascendDo':{
+   const i=+v||S.selected,star=S.ascend[i]||0;
+   if(star>=3)return error(T('Максимум звёзд','Максимум зірок','Max stars'));
+   const [cost,dna]=[ASCEND_COST[star],ASCEND_DNA[star]];
+   if(S.gold<cost||S.dna<dna){
+    const need=[];
+    if(S.gold<cost)need.push(fmt(cost-S.gold)+' '+T('золота','золота','gold'));
+    if(S.dna<dna)need.push(fmt(dna-S.dna)+' '+T('ДНК','ДНК','DNA'));
+    return error(T('Не хватает: ','Не вистачає: ','Missing: ')+need.join(', '));
+   }
+   const before=snapshotResources();
+   S.gold-=cost;S.dna-=dna;S.ascend[i]=star+1;
+   SFX.ascend();haptic('success');
+   toast(T('Открыта звезда!','Відкрито зірку!','Star unlocked!'));
+   save();updateView();updateHeader();floatDelta(before,'#ffd76a');
+   modal(T('Звёзды генома','Зірки геному','Genome stars'),ascendView(i));
+   break;
+  }
+  case 'skins':{
+   const i=+v||0;S.selected=clamp(i,0,HEROES.length-1);
+   modal(T('Скины','Скіни','Skins'),skinsView(S.selected));
+   break;
+  }
+  case 'skinSet':{
+   const [i,k]=String(v).split(':').map(Number);
+   if(k>0&&!skinOwned(i,k))return;
+   S.skin[i]=k;SFX.ui(false);save();updateView();
+   modal(T('Скины','Скіни','Skins'),skinsView(i));break;
+  }
+  case 'skinBuy':{
+   const [i,k]=String(v).split(':').map(Number);
+   if(!(k>0&&k<SKIN_NAMES.length)||skinOwned(i,k))return;
+   if(S.gems<SKIN_PRICE){
+    return error(T(`Не хватает ${SKIN_PRICE-S.gems} алмазов`,`Не вистачає ${SKIN_PRICE-S.gems} алмазів`,`Missing ${SKIN_PRICE-S.gems} gems`));
+   }
+   const before=snapshotResources();
+   S.gems-=SKIN_PRICE;S.skinOwned[i]|=1<<k;S.skin[i]=k;
+   SFX.success();haptic('success');
+   toast(T('Скин открыт','Скін відкрито','Skin unlocked'));
+   save();updateView();updateHeader();floatDelta(before);
+   modal(T('Скины','Скіни','Skins'),skinsView(i));
+   break;
+  }
+  case 'runes':{
+   modal(T('Руны','Руни','Runes'),runesView());
+   break;
+  }
+  case 'runeBuy':{
+   const r=RUNE_BY_ID[v];if(!r||S.runeOwned.includes(r.id))return;
+   if(S.gold<r.price){
+    return error(T(`Не хватает ${fmt(r.price-S.gold)} золота`,`Не вистачає ${fmt(r.price-S.gold)} золота`,`Missing ${fmt(r.price-S.gold)} gold`));
+   }
+   const before=snapshotResources();
+   S.gold-=r.price;
+   S.runeOwned.push(r.id);            /* bought runes stay yours even when taken off */
+   const free=S.runes.indexOf(null);
+   if(free>=0)S.runes[free]=r.id;
+   SFX.success();haptic('success');
+   save();updateView();updateHeader();floatDelta(before);
+   modal(T('Руны','Руни','Runes'),runesView());
+   break;
+  }
+  case 'runeToggle':{
+   if(!v||!RUNE_BY_ID[v]||!S.runeOwned.includes(v))return;
+   if(S.runes.includes(v))S.runes=S.runes.map(x=>x===v?null:x);
+   else{
+    const free=S.runes.indexOf(null);
+    if(free<0)return error(T('Нет свободного слота руны','Немає вільного слоту руни','No free rune slot'));
+    S.runes[free]=v;
+   }
+   SFX.ui(false);save();updateView();
+   modal(T('Руны','Руни','Runes'),runesView());
+   break;
+  }
+  case 'runeSlot':{
+   const k=+v;
+   if(S.runes[k]){S.runes[k]=null;save();updateView();modal(T('Руны','Руни','Runes'),runesView())}
+   break;
+  }
+
+  case 'resetGraft':
+   modal(T('Удалить гибрид?','Видалити гібрид?','Remove hybrid?'),`
+   <p class="small muted mb-3">${T('Прогресс чужой ветки будет потерян без возврата ресурсов.',
+   'Прогрес чужої гілки буде втрачено без повернення ресурсів.',
+   'All graft progress will be lost without refunds.')}</p>
+   ${btn(T('Подтвердить','Підтвердити','Confirm'),'resetConfirm','','redbtn full')}`);
+   break;
+
+  case 'resetConfirm':
+   S.graft[S.selected]={donor:-1,level:0,pity:0};
+   closeModal();commit();break;
+
+  case 'daily':dailyModal();break;
+
+  case 'claimDaily':{
+   if(S.lastDaily===dayKey())return;
+   const [key,value]=DAILY[S.daily%7];
+   const before=snapshotResources();
+   if(key==='energy')addEnergy(value);else S[key]+=value;
+   S.lastDaily=dayKey();S.daily=(S.daily+1)%7;
+   haptic('success');save();updateView();updateHeader();
+   floatDelta(before,key==='gems'?C:key==='dna'?G:Y);
+   dailyModal();break;
+  }
+
+  case 'marketTab':setMarketTab(n?1:0);updateView();break;
+  case 'buy':buyConsumable(n);break;
+
+  case 'repair':{
+   const p=getItem(v);
+   if(!p)return error(T('Трофей не найден','Трофей не знайдено','Trophy not found'));
+   if(S.gold<220){
+    const need=fmt(220-S.gold);
+    return error(T(`Не хватает ${need} золота`,`Не вистачає ${need} золота`,`Missing ${need} gold`));
+   }
+   const before=snapshotResources();
+   S.gold-=220;p.q=Math.min(MAX_CHARGES,p.q+2);closeModal();
+   toast('+2 '+T('заряда','заряди','charges'));
+   save();updateView();updateHeader();floatDelta(before,'#ffb379');break;
+  }
+
+  case 'list':listModal();break;
+
+  case 'listConfirm':{
+   const p=getItem($('sellItem')?.value);
+   if(!p)return error(T('Трофей не найден','Трофей не знайдено','Trophy not found'));
+   const currency=$('sellCurrency')?.value==='gems'?'gems':'gold';
+   const start=Number($('sellBid')?.value),buy=Number($('sellBuy')?.value);
+   if(!Number.isSafeInteger(start)||!Number.isSafeInteger(buy)||start<1||buy<=start){
+    return error(T('Некорректная цена','Некоректна ціна','Invalid price'));
+   }
+   const est=currency==='gold'?partPrice(p):Math.max(2,Math.ceil(partPrice(p)/130));
+   const lo=Math.max(1,Math.floor(est*MIN_LIST_FACTOR));
+   const hi=Math.max(lo+1,Math.ceil(est*MAX_LIST_FACTOR));
+   if(buy>hi||start<lo){
+    return error(T(`Цена вне диапазона ${fmt(lo)}–${fmt(hi)}`,`Ціна поза діапазоном ${fmt(lo)}–${fmt(hi)}`,`Price out of range ${fmt(lo)}–${fmt(hi)}`));
+   }
+   removeItem(p.id);
+   S.lots.unshift({id:unique(),item:p,currency,bid:start,buy,
+    own:true,mine:false,hasBid:false,seller:username,
+    end:Date.now()+300000,next:Date.now()+15000});
+   closeModal();haptic('success');save();updateView();updateHeader();break;
+  }
+
+  case 'bid':bidLot(v);break;
+  case 'buyout':bidLot(v,true);break;
+
+  case 'rankTab':setRankTab(n);updateView();break;
+  case 'rankMode':setRankMode(n);updateView();break;
+
+  case 'bounty':{
+   const contract=S.contracts[n];
+   if(!contract||contract.claimed||contract.done<contract.need)return;
+   contract.claimed=true;S.gems+=contract.reward;
+   haptic('success');commit();break;
+  }
+
+  case 'toggle':
+   if(['sound','vibration','music','autofight'].includes(v)){
+    S[v]=!S[v];save();
+    if(v==='music'){S.music?musicStart():musicStop()}
+    if(v==='sound'&&S.sound)SFX.ui(false);
+    updateView();
+   }
+   break;
+
+  case 'copy':
+   await copyText(String(uid));
+   toast(T('ID скопирован','ID скопійовано','ID copied'));
+   break;
+
+  case 'copyExport':{
+   const code=$('exportCode')?.value||'';
+   await copyText(code);
+   toast(T('Код скопирован','Код скопійовано','Code copied'));
+   break;
+  }
+
+  case 'export':exportModal();break;
+  case 'importTab':importModal();break;
+
+  case 'importConfirm':{
+   const parsed=parseSave($('importCode')?.value);
+   if(!parsed)return error(T('Не удалось прочитать код','Не вдалося прочитати код','Could not read the code'));
+   setS(parsed);
+   save();closeModal();render(true);
+   haptic('success');
+   toast(T('Прогресс загружен','Прогрес завантажено','Progress loaded'));
+   break;
+  }
+
+  case 'premiumInfo':
+   modal('GENESIS PREMIUM',`
+   <div class="card text-center">
+   ${icon('gem',48,Y)}
+   <h2 class="text-xl gold my-3">DEMO PREMIUM</h2>
+   <p class="small muted mb-4">${T('Отключает баннеры и рекламные паузы, открывает второй слот мутации.',
+   'Вимикає банери й рекламні паузи, відкриває другий слот мутації.',
+   'Disables banners and interstitials and unlocks a second mutation slot.')}</p>
+   ${btn(T('Активировать бесплатно','Активувати безкоштовно','Activate free'),'premium','','greenbtn full')}
+   </div>`);
+   break;
+
+  case 'premium':
+   S.premium=!S.premium;            /* demo toggle; Premium opens slot 2 while active (see hasSlot) */
+   closeModal();haptic('success');save();render();break;
+
+  case 'gotoShop':
+   closeModal();setMarketTab(0);setPage(2);render(true);break;
+
+  case 'fight':startFight();break;
+
+  case 'attack':combatAttack();break;
+  case 'parry':combatParry();break;
+  case 'jump':combatJump();break;
+  case 'block':combatBlock();break;
+  case 'autofight':{
+   if(!battle)break;
+   battle.af=!battle.af;
+   S.autofight=battle.af;save();
+   toast(battle.af?T('Авто-бой включён','Авто-бій увімкнено','Auto-battle on')
+    :T('Авто-бой выключен','Авто-бій вимкнено','Auto-battle off'));
+   const btnEl=document.querySelector('.combat-btn.auto');
+   if(btnEl){
+    btnEl.classList.toggle('active',battle.af);
+    btnEl.innerHTML=`${icon(battle.af?'pause':'sword',27)}<span>${T('Авто','Авто','Auto')}</span>`;
+   }
+   break;
+  }
+  case 'mutate':combatMutate();break;
+
+  case 'combatSlot':
+   if(battle&&hasSlot(n)){battle.slot=n;combatSlots()}
+   break;
+
+  case 'retreat':
+   if(battle&&!battle.ended){
+    modal(T('Покинуть бой?','Залишити бій?','Leave battle?'),`
+    <p class="small muted mb-3">${T('Будет засчитано поражение.','Буде зараховано поразку.','This counts as a defeat.')}</p>
+    ${btn(T('Сдаться','Здатися','Surrender'),'surrender','','redbtn full')}`);
+   }
+   break;
+
+  case 'surrender':closeModal();endBattle(false);break;
+
+  case 'double':{
+   if(!battle?.award?.win||battle.award.doubled)return;
+   if(S.premium)applyDoubleReward();else showAd(applyDoubleReward,true);
+   break;
+  }
+
+  case 'finish':leaveBattle();break;
+ }
+}
+export async function copyText(text){
+ try{
+  await navigator.clipboard.writeText(text);
+ }catch{
+  const a=document.createElement('textarea');
+  a.value=text;a.setAttribute('readonly','');
+  a.style.position='fixed';a.style.opacity='0';
+  document.body.append(a);a.select();
+  try{document.execCommand('copy')}catch{}
+  a.remove();
+ }
+}
+
+/* Wire global listeners once at boot */
+export function initEvents(){
+document.addEventListener('pointerdown',unlockAudio,{once:true,passive:true});
+document.addEventListener('keydown',unlockAudio,{once:true});
+document.addEventListener('click',async event=>{
+ const el=event.target.closest('[data-a]');
+ if(!el||el.disabled||adRunning||actionBusy)return;
+ actionBusy=true;
+ try{
+  await handleAction(el.dataset.a,el.dataset.v||'');
+ }catch(err){
+  console.error(err);
+  toast(T('Что-то пошло не так','Щось пішло не так','Something went wrong'));
+ }finally{
+  actionBusy=false;
+ }
+});
+document.addEventListener('change',e=>{
+ const el=e.target;
+ switch(el.id){
+  case 'language':
+   S.lang=el.value||'ru';save();render(true);break;
+  case 'donor':
+   setDonor(Number(el.value));updateView();break;
+  case 'metaLeague':
+   setMetaLeague(Number(el.value));updateView();break;
+  case 'sellItem':
+  case 'sellCurrency':
+   updateSellHint();break;
+ }
+});
+document.addEventListener('keydown',e=>{
+ if(!battle||battle.ended||overlayOpen)return;
+ if(e.repeat)return;
+ if(e.code==='Space'){e.preventDefault();combatAttack()}
+ if(e.code==='KeyQ')combatParry();
+ if(e.code==='KeyE')combatMutate();
+ if(e.code==='KeyW'){e.preventDefault();combatJump()}
+ if(e.code==='KeyR')combatBlock();
+ if(e.code==='KeyA')handleAction('autofight','');
+});
+try{
+ if(tgAtLeast('6.1')){
+ TG?.BackButton?.onClick(()=>{
+  if(adRunning)return;
+  if(battle?.ended){leaveBattle();return}
+  if(overlayOpen){closeModal();return}
+  if(battle){
+   const btn=document.querySelector('[data-a="retreat"]');
+   if(btn&&!actionBusy){actionBusy=true;Promise.resolve(handleAction('retreat','')).finally(()=>actionBusy=false)}
+   return;
+  }
+  if(page!==0){setPage(0);render(true)}
+ });
+ }
+}catch{}
+}

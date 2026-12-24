@@ -1,0 +1,120 @@
+/* База: цвета, сброс стилей, каркас экрана (шапка, контент, нижнее меню) */
+
+:root{
+ --bg:#080A0D;
+ --panel:#131720;
+ --line:#28323e;
+ --green:#39ff14;
+ --red:#ff1e42;
+ --gold:#ffd700;
+ --cyan:#00f0ff;
+ --muted:#8592a4;
+ --safe:env(safe-area-inset-bottom,0px);
+ --safeL:env(safe-area-inset-left,0px);
+ --safeR:env(safe-area-inset-right,0px);
+ --tg-vvh:100dvh;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+ margin:0;
+ width:100%;
+ height:100%;
+ overflow:hidden;
+ overscroll-behavior:none;
+ background:var(--bg);
+ color:#e9eff5;
+ font-family:'Roboto Condensed',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+}
+body{
+ background-image:
+ radial-gradient(ellipse at 50% 30%,#10201866,transparent 65%),
+ linear-gradient(#080a0d,#080a0d);
+}
+button,input,select{font:inherit}
+/* Reset browser button look (white/grey system buttons inside Telegram's WebView) */
+button{background:none;border:0;margin:0;padding:0;color:inherit;text-align:center;-webkit-appearance:none;appearance:none}
+button{cursor:pointer;transition:filter .16s,transform .16s}
+button:active:not(:disabled){transform:scale(.965)}
+button:disabled{opacity:.38;cursor:default}
+button:focus-visible{outline:2px solid var(--cyan)}
+button{touch-action:manipulation}
+svg{display:inline-block;vertical-align:middle;flex-shrink:0}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.display{
+ font-family:Oswald,'Roboto Condensed',sans-serif;
+ letter-spacing:.5px;
+}
+#app{
+ height:100%;
+ height:100dvh;
+ height:var(--tg-vvh,100dvh);
+ max-width:640px;
+ margin:auto;
+ display:flex;
+ flex-direction:column;
+ position:relative;
+ background:#080a0dcc;
+ box-shadow:0 0 80px #000;
+}
+header{
+ flex-shrink:0;
+ padding:calc(8px + env(safe-area-inset-top,0px)) calc(11px + var(--safeR)) 9px calc(11px + var(--safeL));
+ background:#0d1118;
+ border-bottom:1px solid #26302d;
+ z-index:5;
+}
+#main{
+ flex:1;
+ overflow:auto;
+ min-height:0;
+ padding:12px calc(12px + var(--safeR)) 20px calc(12px + var(--safeL));
+ scrollbar-width:none;
+ overscroll-behavior:contain;
+}
+#main::-webkit-scrollbar{display:none}
+#main.battle-mode{display:flex;flex-direction:column;overflow:hidden}
+footer{
+ flex-shrink:0;
+ z-index:5;
+ background:#0b0e14;
+ border-top:1px solid #252e37;
+ padding:0 var(--safeR) var(--safe) var(--safeL);
+}
+.nav{display:grid;grid-template-columns:repeat(5,1fr)}
+.nav button{
+ min-width:0;
+ display:flex;
+ align-items:center;
+ flex-direction:column;
+ justify-content:center;
+ gap:4px;
+ height:62px;
+ position:relative;
+ font-size:12px;
+ font-weight:600;
+ color:#788599;
+}
+.nav button.selected{color:var(--green);background:#39ff1409}
+.nav button.selected:before{
+ content:'';
+ position:absolute;
+ top:0;
+ height:2px;
+ width:65%;
+ background:var(--green);
+ box-shadow:0 0 15px var(--green);
+}
+.nav button.selected svg{filter:drop-shadow(0 0 5px #39ff1477)}
+.banner{
+ height:50px;
+ width:min(320px,100%);
+ margin:4px auto;
+ border:1px solid #354640;
+ background:
+ repeating-linear-gradient(120deg,#16241f 0px,#16241f 3px,#101a18 3px,#101a18 9px);
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:0 12px;
+ border-radius:5px;
+}

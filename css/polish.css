@@ -54,3 +54,17 @@ footer{background:linear-gradient(0deg,#0a0d12f5,#0d1117eb);box-shadow:0 -4px 14
  #stage .stage-bottom .label{display:none}
  #stage .hero-name{font-size:19px}
 }
+
+/* лаборатория: превью снаряжения */
+.gear-box{display:grid;grid-template-columns:1.05fr 1fr;gap:10px;align-items:center;margin:4px 0 12px}
+.gear-view{position:relative;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 80%,#1c2a22,#0d1217 70%);box-shadow:var(--e1)}
+.gear-view canvas{display:block;width:100%;aspect-ratio:4/3}
+.gear-cap{position:absolute;left:8px;bottom:6px;font-size:10px;letter-spacing:.6px;color:#cfe8d6;background:#0b1014cc;padding:2px 7px;border-radius:999px}
+.gear-list{display:flex;flex-direction:column;gap:4px}
+.gear-row{display:grid;grid-template-columns:34px 1fr 14px;align-items:center;gap:6px;font-size:11px;color:#7d8996;padding:4px 6px;border-radius:9px;background:#0f141a}
+.gear-row b{font-family:Oswald,sans-serif;font-weight:500;font-size:11px;color:#6b7785}
+.gear-row.on{color:#d7e6dc;background:#122019}
+.gear-row.on b{color:#45e36a}
+.gear-row.next{color:#e9eef2;box-shadow:0 0 0 1px #45e36a55 inset}
+.gear-row.next b{color:#ffcb47}
+@media (max-width:370px){.gear-box{grid-template-columns:1fr}}

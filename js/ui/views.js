@@ -12,6 +12,7 @@ import { RUNES, RUNE_BY_ID, SKIN_NAMES, SKIN_PRICE, SYNERGIES } from '../data/ru
 import { BOT_NAMES } from '../game/progress.js';
 import { available, currentStats, getItem, hasSlot, league, leagueName, partName, partPrice, skinOwned } from '../game/rules.js';
 import { btn, modal, segment, statBar } from './dom.js';
+import { gearList } from '../render3d/gear.js';
 import { footer, header, updateHeader } from './header.js';
 import { battle, donor, marketTab, metaLeague, page, rankTab, setDonor } from './state.js';
 
@@ -131,6 +132,11 @@ export function evolutionView(){
  <div class="between"><h3 class="text-lg">${nameOf(i)}</h3><span class="badge green">LV.${lv}/5</span></div>
  <p class="small muted mt-2">${passive(i)}</p>
  <div class="row my-3">${Array.from({length:5},(_,j)=>`<div class="node ${j<lv?'on':''}">${j+1}</div>`).join('')}</div>
+ <div class="gear-box">
+  <div class="gear-view"><canvas id="gearPreview" data-id="${i}" data-lvl="${Math.min(5,lv+1)}"></canvas>
+   <span class="gear-cap">${lv>=5?T('Полная экипировка','Повне спорядження','Full gear'):T(`Так будет на LV.${lv+1}`,`Так буде на LV.${lv+1}`,`At LV.${lv+1}`)}</span></div>
+  <div class="gear-list">${gearList(i).map(g=>`<div class="gear-row ${g.lvl<=lv?'on':g.lvl===lv+1?'next':''}"><b>LV.${g.lvl}</b><span>${T(...g.name)}</span>${g.lvl<=lv?icon('check',13,G):icon('lock',12,'#6b7785')}</div>`).join('')}</div>
+ </div>
  ${stats(i,true)}
  <p class="small green mt-3">${T('Родная ветка · Шанс 100%','Рідна гілка · Шанс 100%','Native branch · 100% chance')}</p>
  ${btn(lv>=5?'MAX LEVEL':`${T('Улучшить','Покращити','Upgrade')} ${icon('gold',15)} ${NATIVE_COST[lv]} ${icon('dna',15)} ${DNA_COST[lv]}`,'native','','greenbtn full',lv>=5)}

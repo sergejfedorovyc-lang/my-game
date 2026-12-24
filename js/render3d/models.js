@@ -12,6 +12,8 @@
    и результат боя повреждения не влияют.
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
+import { addGear, gearList } from './gear.js';
+export { gearList };
 
 /* ---------- процедурные карты нормалей: мех и перья ---------- */
 let FUR_NORMAL=null,FEATHER_NORMAL=null;
@@ -46,7 +48,7 @@ const featherTex=()=>FEATHER_NORMAL||(FEATHER_NORMAL=noiseNormal('feather'));
 
 /* ---------- материалы ---------- */
 const matCache=new Map();
-function mat(kind,color,extra={}){
+export function mat(kind,color,extra={}){
  const key=kind+color+JSON.stringify(extra);
  if(matCache.has(key))return matCache.get(key);
  let m;
@@ -59,18 +61,19 @@ function mat(kind,color,extra={}){
     normalMap:featherTex(),normalScale:new THREE.Vector2(.5,.5),...extra});break;
   case 'skin':m=new THREE.MeshPhysicalMaterial({color,roughness:.45,clearcoat:.3,clearcoatRoughness:.35,...extra});break;
   case 'metal':m=new THREE.MeshStandardMaterial({color,roughness:.3,metalness:.85,...extra});break;
-  case 'glow':m=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2.4,roughness:.35,...extra});break;
+  case 'glow':m=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.6),emissive:color,emissiveIntensity:1.35,roughness:.35,toneMapped:false,...extra});break;
   case 'eye':m=new THREE.MeshPhysicalMaterial({color,roughness:.05,clearcoat:1,clearcoatRoughness:.02,...extra});break;
   case 'bone':m=new THREE.MeshStandardMaterial({color:'#efe6cf',roughness:.55,...extra});break;
   case 'flesh':m=new THREE.MeshStandardMaterial({color:'#5a1f24',roughness:.7,emissive:'#2a0508',emissiveIntensity:.4,...extra});break;
   default:m=new THREE.MeshStandardMaterial({color,roughness:.6,...extra});
  }
+ m.userData.kind=kind;
  matCache.set(key,m);
  return m;
 }
 
 /* ---------- геометрия и помощники ---------- */
-const G={
+export const G={
  sphere:new THREE.SphereGeometry(1,28,18),
  sphereMd:new THREE.SphereGeometry(1,20,14),
  sphereLo:new THREE.SphereGeometry(1,12,8),
@@ -81,7 +84,7 @@ const G={
  torus:new THREE.TorusGeometry(1,.12,10,40),
  rib:new THREE.TorusGeometry(1,.09,8,24,Math.PI*1.1)
 };
-function mesh(geo,material,pos=[0,0,0],scl=[1,1,1],rot=[0,0,0],parent){
+export function mesh(geo,material,pos=[0,0,0],scl=[1,1,1],rot=[0,0,0],parent){
  if(geo===G.sphere&&Math.max(...scl)<.13)geo=G.sphereMd;      /* мелким деталям хватит простой сферы */
  const m=new THREE.Mesh(geo,material);
  m.position.set(...pos);m.scale.set(...scl);m.rotation.set(...rot);
@@ -89,8 +92,8 @@ function mesh(geo,material,pos=[0,0,0],scl=[1,1,1],rot=[0,0,0],parent){
  if(parent)parent.add(m);
  return m;
 }
-function group(pos=[0,0,0],parent,rot){const g=new THREE.Group();g.position.set(...pos);if(rot)g.rotation.set(...rot);if(parent)parent.add(g);return g}
-function tube(points,radius,material,parent,taper=1,seg=28){
+export function group(pos=[0,0,0],parent,rot){const g=new THREE.Group();g.position.set(...pos);if(rot)g.rotation.set(...rot);if(parent)parent.add(g);return g}
+export function tube(points,radius,material,parent,taper=1,seg=28){
  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
  const geo=new THREE.TubeGeometry(curve,seg,radius,14,false);
  if(taper!==1){
@@ -104,8 +107,9 @@ function tube(points,radius,material,parent,taper=1,seg=28){
  return mesh(geo,material,[0,0,0],[1,1,1],[0,0,0],parent);
 }
 /* глаз: яблоко, радужка, зрачок, блик + бровь */
+let CUR=null;                       /* модель, которая сейчас собирается */
 function eye(parent,pos,r,iris,side,brow){
- const g=group(pos,parent);
+ const g=group(pos,parent);CUR?.eyes.push(g);
  mesh(G.sphere,mat('eye','#f4f1e8'),[0,0,0],[r,r,r*.75],[0,0,0],g);
  mesh(G.sphere,mat('eye',iris,{emissive:iris,emissiveIntensity:.2}),[r*.3,0,side*r*.48],[r*.66,r*.66,r*.3],[0,side*.55,0],g);
  mesh(G.sphere,mat('eye','#030303'),[r*.42,0,side*r*.62],[r*.34,r*.4,r*.16],[0,side*.55,0],g);
@@ -113,8 +117,67 @@ function eye(parent,pos,r,iris,side,brow){
  if(brow)mesh(G.capsule,mat('skin',brow),[r*.15,r*.95,side*r*.2],[r*.22,r*.7,r*.22],[side*.15,0,Math.PI/2-.45],g);
  return g;
 }
+/* мягкое свечение вокруг светящихся деталей (вместо тяжёлого пост-эффекта) */
+let GLOW_TEX=null;
+const glowMats=new Map();
+export function glow(parent,pos,color,size=.3,strength=.9){
+ if(!GLOW_TEX){
+  const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+  const gr=g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr;g.fillRect(0,0,64,64);
+  GLOW_TEX=new THREE.CanvasTexture(c);
+ }
+ const key=color+strength;
+ if(!glowMats.has(key)){const m=new THREE.SpriteMaterial({map:GLOW_TEX,color,transparent:true,opacity:strength,blending:THREE.AdditiveBlending,depthWrite:false});m.userData.shared=true;glowMats.set(key,m)}
+ const sp=new THREE.Sprite(glowMats.get(key));
+ sp.position.set(...pos);sp.scale.set(size,size,1);sp.renderOrder=2;
+ parent.add(sp);
+ return sp;
+}
+
+/* ---------- мех из нескольких слоёв ----------
+   Поверх шерсти и перьев рисуются 3 прозрачных «оболочки» с ворсинками.
+   На слабом телефоне их отключает подстройка качества. */
+export const SHELLS={on:true};
+let STRAND_TEX=null;
+function strandTex(){
+ if(STRAND_TEX)return STRAND_TEX;
+ const s=128,c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d');
+ g.fillStyle='#000';g.fillRect(0,0,s,s);
+ let seed=5;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+ for(let i=0;i<2600;i++){const v=Math.floor(110+rnd()*145);g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(rnd()*s,rnd()*s,1.4,1.4)}
+ STRAND_TEX=new THREE.CanvasTexture(c);STRAND_TEX.wrapS=STRAND_TEX.wrapT=THREE.RepeatWrapping;STRAND_TEX.repeat.set(10,10);
+ STRAND_TEX.colorSpace=THREE.NoColorSpace;
+ return STRAND_TEX;
+}
+function shellMat(color,k){
+ const m=new THREE.MeshStandardMaterial({color:new THREE.Color(color).lerp(new THREE.Color('#ffffff'),.05*k),roughness:.95,alphaMap:strandTex(),alphaTest:.3+k*.17});
+ const off=k*.011;
+ m.onBeforeCompile=sh=>{
+  sh.uniforms.uOff={value:off};
+  sh.vertexShader='uniform float uOff;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed += objectNormal * uOff;');
+ };
+ m.customProgramCacheKey=()=>'furshell';
+ return m;
+}
+function addShells(rig){
+ for(const g of [rig.body,rig.head]){
+  if(!g)continue;
+  for(const m of [...g.children]){
+   if(!m.isMesh||!['fur','feather'].includes(m.material.userData.kind))continue;
+   for(let k=1;k<=3;k++){
+    const sh=new THREE.Mesh(m.geometry,shellMat(m.material.color,k));
+    sh.position.copy(m.position);sh.quaternion.copy(m.quaternion);sh.scale.copy(m.scale);
+    sh.castShadow=false;sh.receiveShadow=true;sh.userData.shell=true;
+    g.add(sh);rig.shells.push(sh);rig.flash.push(sh.material);
+   }
+  }
+ }
+}
+
 /* бронепластина лаборатории со светящейся эмблемой */
-function plate(parent,pos,rot,size,accent){
+export function plate(parent,pos,rot,size,accent){
  const g=group(pos,parent,rot);g.userData.plate=size;
  mesh(G.hex,mat('metal','#8a95a0'),[0,0,0],[size,size*.16,size*1.12],[Math.PI/2,0,0],g);
  mesh(G.hex,mat('metal','#1f252c',{roughness:.5}),[0,0,size*.09],[size*.78,size*.16,size*.88],[Math.PI/2,0,0],g);
@@ -125,6 +188,7 @@ function plate(parent,pos,rot,size,accent){
  const bolt=new THREE.Shape();
  [[0,.36],[-.16,0],[-.02,0],[-.12,-.36],[.16,.06],[.02,.06],[.12,.36]].forEach(([x,y],i)=>i?bolt.lineTo(x,y):bolt.moveTo(x,y));
  mesh(new THREE.ExtrudeGeometry(bolt,{depth:.03,bevelEnabled:false}),mat('glow',accent),[0,0,size*.17],[size*1.1,size*1.1,1],[0,0,0],g);
+ glow(g,[0,0,size*.3],accent,size*2.2,.55);
  return g;
 }
 /* «рана»: тёмная полость с рёбрами, изначально скрыта */
@@ -173,15 +237,19 @@ function skinColor(hex,skin){
 }
 
 /* ---------- сборка ---------- */
-export function buildHero(id,{skin=0,donor=-1}={}){
+export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0}={}){
  const d={...HERO3D[id]};
  for(const k of ['fur','fur2','belly','stripe','face'])if(d[k])d[k]=skinColor(d[k],skin);
  const accent=donor>=0?HERO3D[donor].accent:d.accent;
  const root=new THREE.Group();
- const rig={root,body:null,head:null,tail:null,legs:[],arms:[],accent,flash:[],parts:[],wounds:[],skeleton:null,hp:1};
+ const rig={root,id,body:null,head:null,tail:null,tailPart:null,legs:[],arms:[],accent,flash:[],parts:[],wounds:[],skeleton:null,hp:1,
+  eyes:[],shells:[],spin:[],seed:id*1.37};
+ CUR=rig;
  if(d.kind==='goose')buildGoose(rig,d,accent);
  else if(d.kind==='owl')buildOwl(rig,d,accent);
  else buildMammal(rig,d,accent);
+ CUR=null;
+ addGear(rig,d,accent,lvl,star);
  seat(root);
  /* свои копии материалов у каждой модели: вспышка удара не красит соперника того же вида */
  const copies=new Map();
@@ -190,8 +258,13 @@ export function buildHero(id,{skin=0,donor=-1}={}){
   if(!copies.has(o.material))copies.set(o.material,o.material.clone());
   o.material=copies.get(o.material);
  });
- for(const m of copies.values())if(m.type==='MeshPhysicalMaterial')rig.flash.push(m);
+ for(const m of copies.values()){
+  if(m.type==='MeshPhysicalMaterial')rig.flash.push(m);
+  /* три звезды: металл становится золотым */
+  if(star>=3&&m.metalness>.5)m.color.lerp(new THREE.Color('#d9b45c'),.75);
+ }
  bake(root);
+ addShells(rig);
  root.userData.rig=rig;
  return root;
 }
@@ -392,7 +465,7 @@ function buildMammal(rig,d,accent){
  const pl=plate(body,[bx*.18,by*.22,bz*.93],[0,0,0],Math.min(bx,by)*.3,accent);part(rig,pl,.75);
  rig.wounds.push({obj:wound(body,[-bx*.12,-by*.08,bz*.85],[0,.2,0],Math.min(bx,by)*.36),at:.5});
  const tail=group([-bx*.92,by*.08,0],body);rig.tail=tail;
- const tailPart=group([0,0,0],tail);
+ const tailPart=group([0,0,0],tail);rig.tailPart=tailPart;
  if(d.tail==='bushy')tube([[0,0,0],[-.22,.1,0],[-.42,.24,0],[-.52,.36,0]],.13,fur2,tailPart,.45);
  else if(d.tail==='ringed'){
   const pts=[[0,0,0],[-.22,.14,0],[-.42,.32,0],[-.5,.52,0]];
@@ -417,10 +490,10 @@ function buildMammal(rig,d,accent){
 export function disposeHero(root){
  if(!root)return;
  const mats=new Set();
- root.traverse(o=>{if(o.isMesh){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}});
+ root.traverse(o=>{if(o.isMesh&&!o.userData.shell){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}else if(o.isMesh)mats.add(o.material)});
  const rig=root.userData.rig;
  for(const p of rig?.parts||[])p.obj.traverse(o=>{if(o.isMesh){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}});
- for(const m of mats)m.dispose();
+ for(const m of mats)if(!m.userData.shared)m.dispose();
 }
 
 /* ---------- повреждения ----------
@@ -484,7 +557,16 @@ export function animateHero(root,s){
   rig.head.rotation.y=Math.sin(t*.9)*.12;
  }
  if(rig.tail)rig.tail.rotation.z=Math.sin(t*4.2)*.18+lunge*.3;
- rig.legs.forEach((l,i)=>{l.rotation.z=lunge*(i%2?.45:-.45)+Math.sin(t*3+i)*.02});
+ /* шаг, когда герой движется; клевок у гуся при ударе */
+ const walk=Math.min(1,Math.abs(s.vel||0)/60);
+ rig.legs.forEach((l,i)=>{l.rotation.z=lunge*(i%2?.45:-.45)+Math.sin(t*3+i)*.02+walk*Math.sin(t*15+i*Math.PI)*.45});
+ if(rig.head&&rig.id===0)rig.head.rotation.z-=lunge*.55;
+ /* моргание раз в несколько секунд */
+ const bl=((t+rig.seed)*.31)%1;
+ const lid=bl<.035?.12:1;
+ for(const e of rig.eyes)e.scale.y=lid;
+ for(const sp of rig.spin)sp.obj.rotation[sp.axis]=t*sp.speed;
+ for(const sh of rig.shells)sh.visible=SHELLS.on;
  rig.arms.forEach((a,i)=>{a.rotation.x=(i?-1:1)*(.15+lunge*.55+Math.sin(t*3.4)*.05)});
  if(s.dead)root.rotation.x=Math.min(1.45,(root.rotation.x||0)+.08);else root.rotation.x=0;
  const hit=s.hit||0,pw=s.power?(.35+.25*Math.sin(t*8)):0;

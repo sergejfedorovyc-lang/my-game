@@ -5,7 +5,7 @@
    отвалился, игра сама возвращается к старой 2D-отрисовке.
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
-import { buildHero, animateHero, damageHero, updateDebris, clearDebris, disposeHero, HERO3D } from './models.js';
+import { buildHero, animateHero, damageHero, updateDebris, clearDebris, disposeHero, HERO3D, SHELLS } from './models.js';
 
 /* ---------- поддержка и общий рендерер ---------- */
 let failed=false;
@@ -53,6 +53,7 @@ function adapt(r){
     qLevel++;
     r.setPixelRatio(Math.min(window.devicePixelRatio||1,QUALITY[qLevel]));
     if(qLevel>=2&&r.shadowMap.type!==THREE.BasicShadowMap){r.shadowMap.type=THREE.BasicShadowMap;r.shadowMap.needsUpdate=true}
+    if(qLevel>=2)SHELLS.on=false;      /* слои меха — первое, что убираем после чёткости */
    }
    qFrames=qSlow=0;
   }
@@ -166,16 +167,16 @@ export function mountCapsule(stage){
  r.domElement.style.cssText='';
  return true;
 }
-export function drawCapsule(id,t,donor,skin){
+export function drawCapsule(id,t,donor,skin,lvl=0,star=0){
  const r=getRenderer();if(!r||!cap.scene||!r.domElement.isConnected)return;
  const el=r.domElement,w=el.clientWidth;if(!w)return;
  const h=el.clientHeight||w*290/360;
  sizeTo(el,w,h);
  if(Math.abs(cap.camera.aspect-w/h)>.001){cap.camera.aspect=w/h;cap.camera.updateProjectionMatrix()}
- const key=id+'|'+donor+'|'+skin;
+ const key=id+'|'+donor+'|'+skin+'|'+lvl+'|'+star;
  if(cap.key!==key){
   if(cap.hero){cap.scene.remove(cap.hero);disposeHero(cap.hero)}
-  cap.hero=buildHero(id,{skin,donor});cap.hero.position.set(0,.33,0);
+  cap.hero=buildHero(id,{skin,donor,lvl,star});cap.hero.position.set(0,.33,0);
   cap.hero.scale.setScalar(.8);
   cap.scene.add(cap.hero);cap.key=key;
  }
@@ -201,7 +202,45 @@ export function drawCapsule(id,t,donor,skin){
    Координаты боя (x от 28 до 332 на поле шириной 360) переводятся
    в 3D так, чтобы надписи и искры 2D-слоя совпадали с героями.
    ============================================================ */
-const ar={scene:null,camera:null,models:{},keys:{},shields:{},base:new THREE.Vector3()};
+const ar={scene:null,camera:null,models:{},keys:{},shields:{},base:new THREE.Vector3(),prevHit:{},prevAct:{}};
+/* искры и пыль: один набор из 64 частиц, рисуется за один вызов */
+const SPARKS=64,sparkData=[];
+let sparkMesh=null;
+const _m4=new THREE.Matrix4(),_p=new THREE.Vector3(),_s=new THREE.Vector3(),_qq=new THREE.Quaternion(),_c=new THREE.Color();
+function ensureSparks(){
+ if(sparkMesh)return;
+ sparkMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,6,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),SPARKS);
+ sparkMesh.frustumCulled=false;sparkMesh.renderOrder=3;
+ for(let i=0;i<SPARKS;i++){sparkData.push({life:0});_m4.makeScale(0,0,0);sparkMesh.setMatrixAt(i,_m4);sparkMesh.setColorAt(i,_c.set(0xffffff))}
+ ar.scene.add(sparkMesh);
+}
+let sparkNext=0;
+function burst(x,y,dir,n,color,dust=false){
+ ensureSparks();
+ for(let k=0;k<n;k++){
+  const idx=sparkNext,d=sparkData[idx];sparkNext=(sparkNext+1)%SPARKS;
+  const a=(Math.random()-.5)*(dust?1.2:2.4);
+  d.x=x;d.y=y;d.z=(Math.random()-.5)*.3;
+  const sp=dust?.6+Math.random()*.8:2.2+Math.random()*2.6;
+  d.vx=dir*Math.cos(a)*sp*(dust?-1:1);d.vy=dust?.3+Math.random()*.5:Math.sin(a)*sp+1.2;d.vz=(Math.random()-.5)*1.5;
+  d.life=d.max=dust?.55:.32+Math.random()*.18;d.size=dust?.05+Math.random()*.05:.018+Math.random()*.02;d.dust=dust;
+  sparkMesh.setColorAt(idx,_c.set(color));
+ }
+ sparkMesh.instanceColor.needsUpdate=true;
+}
+function updateSparks(dt){
+ if(!sparkMesh)return;
+ for(let i=0;i<SPARKS;i++){
+  const d=sparkData[i];
+  if(d.life<=0){_m4.makeScale(0,0,0);sparkMesh.setMatrixAt(i,_m4);continue}
+  d.life-=dt;
+  d.vy-=(d.dust?1.2:9)*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;
+  if(d.dust){d.vx*=.94}
+  const k=Math.max(0,d.life/d.max),sz=d.dust?d.size*(1.8-k):d.size*(.4+k);
+  _p.set(d.x,d.y,d.z);_s.setScalar(sz);_m4.compose(_p,_qq,_s);sparkMesh.setMatrixAt(i,_m4);
+ }
+ sparkMesh.instanceMatrix.needsUpdate=true;
+}
 export const ARENA_UNIT=60;               /* пикселей поля на 1 единицу мира */
 export const ARENA_GROUND=-1.29;          /* уровень пола: ноги на y=220 из 285 */
 function buildArenaScene(){
@@ -250,6 +289,8 @@ export function mountArena(wrap,overlay){
  const r=getRenderer();if(!r)return false;
  if(!ar.scene)buildArenaScene();
  clearDebris(ar.scene);
+ for(const d of sparkData)d.life=0;
+ ar.prevHit={};ar.prevAct={};
  for(const k of Object.keys(ar.models)){ar.scene.remove(ar.models[k]);disposeHero(ar.models[k]);delete ar.models[k];delete ar.keys[k]}
  ar.lastT=0;
  const el=r.domElement;
@@ -277,10 +318,10 @@ export function drawArena(b,t,skins){
  const dt=ar.lastT?Math.min(.05,Math.max(0,t-ar.lastT)):0;ar.lastT=t;
  const fighters=[['p',b.p],['e',b.e]];
  for(const [slot,f] of fighters){
-  const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0);
+  const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0);
   if(ar.keys[slot]!==key){
    if(ar.models[slot]){ar.scene.remove(ar.models[slot]);disposeHero(ar.models[slot])}
-   ar.models[slot]=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor});
+   ar.models[slot]=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor,lvl:f.lvl||0,star:f.star||0});
    ar.models[slot].scale.setScalar(.88);
    ar.scene.add(ar.models[slot]);ar.keys[slot]=key;
   }
@@ -289,6 +330,13 @@ export function drawArena(b,t,skins){
   m.position.set((f.x-180)/ARENA_UNIT,ARENA_GROUND+Math.sin(action*Math.PI)*.18,0);
   animateHero(m,{t:t+f.id*.5,flip:!f.player,action,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24,
    dead:f.hp<=0,stun:f.stun,power:f.mutated>0||(f.charged&&f.player),vel:f.vx});
+  /* искры при попадании и пыль при рывке */
+  const hitNow=f.hit||0,prevHit=ar.prevHit[slot]||0;
+  if(hitNow>prevHit+.05)burst(m.position.x+(f.player?.25:-.25),ARENA_GROUND+.85,f.player?-1:1,f.max&&f.hp/f.max<.35?22:14,0xffd27a);
+  ar.prevHit[slot]=hitNow;
+  const act=f.action||0,prevAct=ar.prevAct[slot]||0;
+  if(act>prevAct+.1)burst(m.position.x,ARENA_GROUND+.05,f.player?-1:1,8,0x9aa7b0,true);
+  ar.prevAct[slot]=act;
   /* только внешний вид: на здоровье, мутации и итог боя не влияет */
   damageHero(m,Math.max(0,f.hp)/(f.max||1),ar.scene,f.player?-1:1);
   const sh=shieldFor(slot),on=f.guard>0||f.inv>0||f.shield>0||f.mirror>0;
@@ -307,6 +355,7 @@ export function drawArena(b,t,skins){
  ar.key.intensity=2.4+(b.flash||0)*6;
  ar.dust.rotation.y=t*.02;
  updateDebris(dt,ARENA_GROUND);
+ updateSparks(dt);
  adapt(r);
  r.render(ar.scene,cam);
 }
@@ -316,8 +365,8 @@ export function drawArena(b,t,skins){
    ============================================================ */
 let pr=null;
 const portraitCache=new Map();
-export function portrait(id,skin,donor){
- const key=id+'|'+skin+'|'+donor;
+export function portrait(id,skin,donor,lvl=0,star=0,w=160,h=150){
+ const key=id+'|'+skin+'|'+donor+'|'+lvl+'|'+star+'|'+w+'x'+h;
  if(portraitCache.has(key))return portraitCache.get(key);
  if(!use3D())return null;
  try{
@@ -330,14 +379,19 @@ export function portrait(id,skin,donor){
    const cam=new THREE.PerspectiveCamera(26,160/150,.1,30);
    pr={r,s,cam};
   }
-  const hero=buildHero(id,{skin,donor});
+  pr.r.setSize(w,h,false);pr.cam.aspect=w/h;pr.cam.updateProjectionMatrix();
+  const hero=buildHero(id,{skin,donor,lvl,star});
   const tall=HERO3D[id].kind!=='mammal'||HERO3D[id].name==='hamster';
-  pr.cam.position.set(1.6,tall?1.25:.95,4.1);pr.cam.lookAt(.35,tall?1.05:.75,0);
+  if(w>200){                                  /* превью в лаборатории: герой целиком */
+   if(HERO3D[id].kind==='goose'){pr.cam.position.set(2.1,1.35,6.6);pr.cam.lookAt(.25,1.02,0)}
+   else if(tall){pr.cam.position.set(1.9,1.15,5.8);pr.cam.lookAt(.15,.88,0)}
+   else{pr.cam.position.set(1.9,1.05,5.6);pr.cam.lookAt(.1,.62,0)}
+  }else{pr.cam.position.set(1.6,tall?1.25:.95,4.1);pr.cam.lookAt(.35,tall?1.05:.75,0)}
   hero.rotation.y=-.5;
   animateHero(hero,{t:1.2});hero.rotation.y=-.5;
   pr.s.add(hero);
   pr.r.render(pr.s,pr.cam);
-  const out=document.createElement('canvas');out.width=160;out.height=150;
+  const out=document.createElement('canvas');out.width=w;out.height=h;
   out.getContext('2d').drawImage(pr.r.domElement,0,0);
   pr.s.remove(hero);disposeHero(hero);
   portraitCache.set(key,out);

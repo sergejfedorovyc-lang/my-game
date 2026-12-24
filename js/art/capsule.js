@@ -167,6 +167,14 @@ export function mountArt(){
   els.forEach(el=>portraitRO.observe(el));
  }else portraitContexts.forEach(p=>p.visible=true);
  drawPortraits(performance.now()/1000);
+ /* лаборатория: 3D-превью героя на следующем уровне */
+ const gp=$('gearPreview');
+ if(gp){
+  const id=+gp.dataset.id,lvl=+gp.dataset.lvl;
+  const img=portrait(id,skinOf(id),S.graft[id]?.donor??-1,lvl,S.ascend[id]||0,320,240);
+  if(img){gp.width=320;gp.height=240;gp.getContext('2d').drawImage(img,0,0)}
+  else gp.closest('.gear-view')?.remove();
+ }
 }
 export function drawPortraits(t){
  if(document.hidden||overlayOpen||battle)return;
@@ -174,7 +182,7 @@ export function drawPortraits(t){
   if(visible===false)continue;
   c.clearRect(0,0,80,75);
   glow(c,40,39,45,HEROES[id].color);
-  const img=portrait(id,skinOf(id),S.graft[id]?.donor??-1);   /* 3D snapshot, cached */
+  const img=portrait(id,skinOf(id),S.graft[id]?.donor??-1,S.native[id]||0,S.ascend[id]||0);   /* 3D snapshot, cached */
   if(img)c.drawImage(img,0,0,80,75);
   else fighter(c,id,40,80,.395,t+id*.7,{donor:S.graft[id]?.donor??-1,skin:skinOf(id)});
  }

@@ -87,6 +87,7 @@ export function combatant(id,player,level=0,graft=null){
  const mods=player?playerMods():neutralMods();
  return {
   id,player,...raw,max:raw.hp,donor:g.donor,graftLevel:g.level,
+  lvl:player?(S.native[id]||0):level,star:player?star:0,
   x:player?77:283,home:player?77:283,vx:0,
   cd:0,stun:0,inv:0,immortal:0,slow:0,speed:0,skin:0,shield:0,
   evasion:0,regen:0,bleed:0,poison:0,suppress:0,

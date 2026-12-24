@@ -49,7 +49,7 @@ function frame(now){
   }else{
    if(stageCtx&&page===0&&!overlayOpen){
     const i=S.selected;
-    if(stage3D)drawCapsule(i,t,S.graft[i]?.donor??-1,skinOf(i));
+    if(stage3D)drawCapsule(i,t,S.graft[i]?.donor??-1,skinOf(i),S.native[i]||0,S.ascend[i]||0);
     else capsule(stageCtx,i,t,S.graft[i]?.donor??-1);
    }
    if(now-portraitTime>120){

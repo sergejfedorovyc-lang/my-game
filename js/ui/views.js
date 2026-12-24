@@ -413,8 +413,7 @@ export function profileView(){
  ${btn(S.premium?T('Отключить Premium','Вимкнути Premium','Disable Premium'):
  T('Активировать демо-Premium','Активувати демо-Premium','Activate demo Premium'),'premium','','full '+(S.premium?'ghost':'greenbtn'))}
  </div>
- <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v4.0 · LOCAL DEMO</div>
- <div class="tiny muted text-center mt-2" id="credits">${T('3D-модель гуся создана в Meshy AI, лицензия CC BY 4.0 (creativecommons.org/licenses/by/4.0). Модель изменена для игры: облегчена, добавлены скелет, анимации и повреждения.','3D-модель гусака створена в Meshy AI, ліцензія CC BY 4.0 (creativecommons.org/licenses/by/4.0). Модель змінено для гри: полегшено, додано скелет, анімації та пошкодження.','Goose 3D model made with Meshy AI, licensed under CC BY 4.0 (creativecommons.org/licenses/by/4.0). Changed for the game: optimised, with a rig, animations and damage added.')}</div>`;
+ <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v4.0 · LOCAL DEMO</div>`;
 }
 export function activeInputId(){
  const el=document.activeElement;

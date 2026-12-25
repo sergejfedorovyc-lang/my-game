@@ -6,6 +6,7 @@
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { keepMoves } from './moves.js';
+import { TIERS, measure, ratio, settle, tier } from './quality.js';
 import { buildHero, animateHero, damageHero, updateDebris, clearDebris, disposeHero, HERO3D, SHELLS, ASSETS } from './models.js';
 import { T } from '../core/i18n.js';
 import { clamp } from '../core/utils.js';
@@ -25,10 +26,12 @@ export const HAS_WEBGL=(()=>{
 let renderer=null;
 function makeRenderer(alpha=true){
  const r=new THREE.WebGLRenderer({antialias:true,alpha,powerPreference:'high-performance'});
- r.setPixelRatio(Math.min(window.devicePixelRatio||1,QUALITY[0]));
+ r.setPixelRatio(ratio(0));
  r.outputColorSpace=THREE.SRGBColorSpace;
- r.toneMapping=THREE.ACESFilmicToneMapping;
- r.toneMappingExposure=1.08;
+ /* яркий огонь и мясо не выцветают в розовое: стандартная выцветка пересвета убавлена втрое */
+ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('Desaturation = 0.15','Desaturation = 0.05');
+ r.toneMapping=THREE.NeutralToneMapping;         /* цвета шкуры остаются такими, какие они в модели */
+ r.toneMappingExposure=1.12;
  r.shadowMap.enabled=true;
  r.shadowMap.type=THREE.PCFSoftShadowMap;
  return r;
@@ -42,26 +45,19 @@ export function getRenderer(){
  }catch{failed=true;renderer=null}
  return renderer;
 }
-/* Подстройка под телефон: если кадры идут медленно, сначала уменьшаем
-   чёткость, потом выключаем мягкие тени. Обратно не повышаем, чтобы картинка не прыгала. */
-const QUALITY=[1.75,1.35,1,.85];
-let qLevel=0,qFrames=0,qSlow=0,qLast=0;
-export function adapt(r){
- const now=performance.now();
- if(qLast&&document.visibilityState==='visible'){
-  const dt=now-qLast;
-  if(dt<250){qFrames++;if(dt>26)qSlow++}
-  if(qFrames>=90){
-   if(qSlow>45&&qLevel<QUALITY.length-1){
-    qLevel++;
-    r.setPixelRatio(Math.min(window.devicePixelRatio||1,QUALITY[qLevel]));
-    if(qLevel>=2&&r.shadowMap.type!==THREE.BasicShadowMap){r.shadowMap.type=THREE.BasicShadowMap;r.shadowMap.needsUpdate=true}
-    if(qLevel>=2)SHELLS.on=false;      /* слои меха — первое, что убираем после чёткости */
-   }
-   qFrames=qSlow=0;
-  }
+/* Подстройка под телефон (ступени — в quality.js): sc 0 — капсула, 1 — бой */
+let applied='',last=null;
+export function adapt(r,sc=0,key=null){
+ measure(sc);
+ const t=tier(sc),pr=ratio(sc),id=sc+'|'+t+'|'+pr;
+ if(applied!==id){
+  applied=id;const q=TIERS[t];
+  if(Math.abs(r.getPixelRatio()-pr)>.001)r.setPixelRatio(pr);
+  const type=q.soft?THREE.PCFSoftShadowMap:THREE.BasicShadowMap;
+  if(r.shadowMap.type!==type){r.shadowMap.type=type;r.shadowMap.needsUpdate=true}
+  SHELLS.on=q.fur;
  }
- qLast=now;
+ if(key&&key.shadow.mapSize.x!==TIERS[t].shadow){key.shadow.mapSize.setScalar(TIERS[t].shadow);key.shadow.map?.dispose();key.shadow.map=null}
 }
 export function sizeTo(el,w,h){
  const r=getRenderer();if(!r)return;
@@ -73,20 +69,39 @@ export function sizeTo(el,w,h){
 /* ---------- отражения: маленькая «студия» со светящимися панелями ----------
    Металл и глянец без отражений выглядят чёрными; эта карта даёт им блики. */
 const envCache=new WeakMap();
-export function studioEnv(r,tint=0x45e36a){
+export function studioEnv(r){
  if(envCache.has(r))return envCache.get(r);
  const s=new THREE.Scene();
- s.add(new THREE.Mesh(new THREE.BoxGeometry(10,10,10),new THREE.MeshBasicMaterial({color:0x14191e,side:THREE.BackSide})));
- const panel=(c,i,pos,rot,w=3,h=1.2)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:THREE.DoubleSide}));m.position.set(...pos);m.rotation.set(...rot);s.add(m)};
- panel(0xffffff,3.2,[0,4.8,0],[Math.PI/2,0,0],5,3);
- panel(0xffffff,1.6,[4.8,1.5,1],[0,-Math.PI/2,0],3,2);
- panel(tint,2.2,[-4.8,1,-1],[0,Math.PI/2,0],3,1.5);
- panel(0xff4757,1.4,[1,1,-4.8],[0,0,0],2.5,1);
+ /* комната: сверху светлее, снизу тёмный пол, поэтому у зверя есть верх и низ даже в тени */
+ const box=new THREE.BoxGeometry(10,10,10),P=box.attributes.position,cl=new Float32Array(P.count*3);
+ for(let i=0;i<P.count;i++){const up=P.getY(i)>0;cl.set(up?[.34,.38,.41]:[.085,.08,.075],i*3)}
+ box.setAttribute('color',new THREE.BufferAttribute(cl,3));
+ s.add(new THREE.Mesh(box,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+ const panel=(c,i,pos,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:THREE.DoubleSide}));m.position.set(...pos);m.lookAt(0,0,0);s.add(m)};
+ panel(0xfffaf2,5.5,[1.2,4.7,1.5],4.4,3);             /* большой мягкий свет над головой */
+ panel(0xfff3e4,3.4,[4.6,1.6,2.6],1.6,3.4);            /* окно справа спереди: блик в глазах */
+ panel(0xe6f2ff,1.7,[-4.4,1.2,3],1.5,3);
+ panel(0x7dffb0,1.5,[-3.6,1.4,-4.2],2,3);              /* зелёный отсвет лаборатории только сзади */
+ panel(0xbfe6ff,2.4,[3.4,2,-4.4],2,3);
  const pm=new THREE.PMREMGenerator(r);
- const tex=pm.fromScene(s,.04).texture;
+ const tex=pm.fromScene(s,.03).texture;
  pm.dispose();
  envCache.set(r,tex);
  return tex;
+}
+
+/* мягкое тёмное пятно под лапами: зверь стоит на полу, а не висит над ним */
+let BLOB=null;
+export function footShadow(size=1){
+ if(!BLOB){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(.45,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,128,128);BLOB=new THREE.CanvasTexture(c)}
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:BLOB,transparent:true,opacity:.75,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+ m.rotation.x=-Math.PI/2;m.scale.set(size*1.5,size,1);m.renderOrder=0;return m;
+}
+/* стекло видно по краям и бликам, а зверь за ним остаётся в своём цвете */
+function glassMat(color,power,strength,side=THREE.FrontSide){
+ return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side,blending:THREE.AdditiveBlending,uniforms:{c:{value:new THREE.Color(color)},p:{value:power},k:{value:strength}},
+  vertexShader:'varying vec3 vN;varying vec3 vV;varying float vY;void main(){vec4 o=vec4(position,1.);\n#ifdef USE_INSTANCING\no=instanceMatrix*o;\n#endif\nvec4 q=modelViewMatrix*o;vN=normalize(normalMatrix*normal);vV=normalize(-q.xyz);vY=uv.y;gl_Position=projectionMatrix*q;}',
+  fragmentShader:'uniform vec3 c;uniform float p,k;varying vec3 vN;varying vec3 vV;varying float vY;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV)));float e=smoothstep(0.,.12,vY)*smoothstep(1.,.9,vY);float a=pow(f,p)*k*(.55+.45*e);gl_FragColor=vec4(c*a,1.);}'});
 }
 
 /* ---------- общие кусочки окружения ---------- */
@@ -113,52 +128,69 @@ function tank(color,h=3.2,r=.55){
 const cap={lift:0,scene:null,camera:null,hero:null,key:'',bubbles:null,scan:null,scanLight:null};
 function buildCapsuleScene(){
  const s=new THREE.Scene();
- s.fog=new THREE.Fog(0x070b0d,6,14);
  const cam=new THREE.PerspectiveCamera(30,360/290,.1,40);
- cam.position.set(0,1.25,6.2);cam.lookAt(0,1.0,0);
- s.add(new THREE.HemisphereLight(0x9fc4d6,0x0b0e10,.55));
- const key=new THREE.SpotLight(0xffffff,40,14,.5,.6,1.3);key.position.set(2.2,4.2,4);key.target.position.set(0,.9,0);
- key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0005;key.shadow.normalBias=.02;s.add(key,key.target);
- const rim=new THREE.PointLight(0x45e36a,9,6,1.5);rim.position.set(-1.6,2.1,-1.2);s.add(rim);
- const fill=new THREE.PointLight(0x6fe3ff,4,6,1.5);fill.position.set(1.8,.6,1.6);s.add(fill);
- /* стены лаборатории */
- const wall=new THREE.Mesh(new THREE.PlaneGeometry(14,8),new THREE.MeshStandardMaterial({color:0x0c1216,roughness:.9}));
- wall.position.set(0,3,-3.2);s.add(wall);
- for(let i=-3;i<=3;i++){
-  const panel=new THREE.Mesh(new THREE.BoxGeometry(.9,3.4,.12),new THREE.MeshStandardMaterial({color:0x111a20,roughness:.6,metalness:.4}));
-  panel.position.set(i*1.05,1.9,-3.05);s.add(panel);
-  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.6,.03,.02),glowMat(i%2?0x45e36a:0xff4757,1.4));
-  stripe.position.set(i*1.05,3.2,-2.98);s.add(stripe);
- }
- const floor=new THREE.Mesh(new THREE.CircleGeometry(8,48),new THREE.MeshStandardMaterial({color:0x10161b,roughness:.4,metalness:.55}));
+ cam.position.set(0,1.25,5);cam.lookAt(0,1.0,0);
+ s.add(new THREE.HemisphereLight(0xe4eef4,0x2a2724,.55));
+ const key=cap.key_=new THREE.SpotLight(0xfff6ea,58,14,.5,.7,1.3);key.position.set(2.3,4.4,3.8);key.target.position.set(0,.8,0);
+ key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0004;key.shadow.normalBias=.018;key.shadow.radius=3;s.add(key,key.target);
+ /* цветной свет только сзади: он обводит шерсть по краю и не красит всего зверя */
+ const rim=new THREE.SpotLight(0x5dffa0,20,9,.7,.9,1.4);rim.position.set(-2.4,2.4,-2.3);rim.target.position.set(0,.9,0);s.add(rim,rim.target);
+ const cool=new THREE.SpotLight(0xcfe9ff,34,9,.7,.9,1.4);cool.position.set(2.6,2.7,-2.2);cool.target.position.set(0,.9,0);s.add(cool,cool.target);
+ /* лаборатория за капсулой: размытая картинка, чтобы взгляд оставался на звере */
+ const wall=new THREE.Mesh(new THREE.PlaneGeometry(13,6.5),new THREE.MeshBasicMaterial({map:labTexture()}));
+ wall.position.set(0,2.2,-3.4);s.add(wall);
+ const floor=new THREE.Mesh(new THREE.CircleGeometry(8,48),new THREE.MeshStandardMaterial({color:0x0c1115,roughness:.34,metalness:.55,envMapIntensity:.5}));
  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;s.add(floor);
  /* сама капсула */
- const R=1.05,H=2.5;
- const base=new THREE.Mesh(new THREE.CylinderGeometry(R*1.25,R*1.35,.32,48),metalMat('#262d35'));base.position.y=.16;base.receiveShadow=true;base.castShadow=true;s.add(base);
- const top=new THREE.Mesh(new THREE.CylinderGeometry(R*1.2,R*1.12,.3,48),metalMat('#262d35'));top.position.y=H+.32;s.add(top);
- for(const y of [.33,H+.18]){const ring=new THREE.Mesh(new THREE.TorusGeometry(R*1.08,.035,10,64),glowMat(0x45e36a,2.4));ring.rotation.x=Math.PI/2;ring.position.y=y;s.add(ring)}
+ const R=1.12,H=2.6;
+ const base=new THREE.Mesh(new THREE.LatheGeometry([[0,.32],[R*1.02,.32],[R*1.06,.3],[R*1.2,.3],[R*1.24,.27],[R*1.24,.2],[R*1.3,.17],[R*1.36,.06],[R*1.36,0]].map(p=>new THREE.Vector2(...p)),72),metalMat('#39434d',.36));base.receiveShadow=true;base.castShadow=true;base.material.side=THREE.DoubleSide;s.add(base);
+ const deck=new THREE.Mesh(new THREE.CircleGeometry(R*1.0,64),new THREE.MeshStandardMaterial({map:deckTexture(),roughness:.5,metalness:.35}));deck.rotation.x=-Math.PI/2;deck.position.y=.326;deck.receiveShadow=true;s.add(deck);
+ cap.blob=footShadow(1.2);cap.blob.position.y=.332;s.add(cap.blob);
+ const top=new THREE.Mesh(new THREE.CylinderGeometry(R*1.2,R*1.12,.3,48),metalMat('#39434d'));top.position.y=H+.42;s.add(top);
+ for(const y of [.325,H+.26]){const ring=new THREE.Mesh(new THREE.TorusGeometry(R*1.07,.02,10,80),glowMat(0x45e36a,1.5));ring.rotation.x=Math.PI/2;ring.position.y=y;s.add(ring)}
  const struts=cap.struts=new THREE.Group();s.add(struts);
- for(const a of [0,Math.PI*.5,Math.PI,Math.PI*1.5]){
-  const strut=new THREE.Mesh(new THREE.BoxGeometry(.09,H,.09),metalMat('#39424c',.4));
-  strut.position.set(Math.cos(a+.78)*R*1.12,H/2+.32,Math.sin(a+.78)*R*1.12);strut.castShadow=true;struts.add(strut);
+ for(const a of [-2.35,-.79]){                                   /* стойки только сзади: передние закрывали морду */
+  const strut=new THREE.Mesh(new THREE.BoxGeometry(.08,H,.08),metalMat('#4a555f',.35));
+  strut.position.set(Math.cos(a)*R*1.08,H/2+.32,Math.sin(a)*R*1.08);strut.rotation.y=-a;struts.add(strut);
  }
- const shell=cap.shell=new THREE.Group();s.add(shell);         /* стекло, жидкость и стойки: у крупного мутанта капсула раскрыта */
- const glass=new THREE.Mesh(new THREE.CylinderGeometry(R,R,H,48,1,true),
-  new THREE.MeshPhysicalMaterial({color:0x9effd0,transparent:true,opacity:.12,roughness:.04,metalness:0,clearcoat:1,side:THREE.DoubleSide,depthWrite:false}));
- glass.position.y=H/2+.32;shell.add(glass);
- const liquid=new THREE.Mesh(new THREE.CylinderGeometry(R*.97,R*.97,H*.96,40),
-  new THREE.MeshStandardMaterial({color:0x1d8f4a,emissive:0x0d4f28,emissiveIntensity:.5,transparent:true,opacity:.2,depthWrite:false}));
- liquid.position.y=H/2+.3;shell.add(liquid);
+ const shell=cap.shell=new THREE.Group();s.add(shell);         /* стекло и жидкость: у крупного мутанта капсула раскрыта */
+ const cyl=new THREE.CylinderGeometry(R,R,H,64,1,true);
+ const back=new THREE.Mesh(cyl,glassMat(0x2fae68,1.3,.20,THREE.BackSide));back.position.y=H/2+.32;back.renderOrder=-1;shell.add(back);
+ const glass=new THREE.Mesh(cyl,glassMat(0xaef5d2,3.6,.75));glass.position.y=H/2+.32;glass.renderOrder=4;shell.add(glass);
+ for(const [a,w,o] of [[2.32,.05,.17],[2.2,.018,.12],[.62,.026,.1]]){        /* длинные блики на стекле, в стороне от морды */
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,H*.86),new THREE.MeshBasicMaterial({color:0xe6fff2,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending}));
+  m.position.set(Math.cos(a)*R,H/2+.32,Math.sin(a)*R);m.rotation.y=Math.PI/2-a;m.renderOrder=5;shell.add(m);
+ }
  /* пузыри */
- const N=40,bub=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8),
-  new THREE.MeshStandardMaterial({color:0xc8ffe0,emissive:0x5dff9a,emissiveIntensity:.6,transparent:true,opacity:.55,depthWrite:false}),N);
- bub.userData.seed=Array.from({length:N},(_,i)=>({a:i*2.39,r:.25+((i*37)%60)/100,v:.25+((i*13)%20)/40,o:(i*.61)%1,s:.012+((i*7)%10)/600}));
+ const N=22,bub=new THREE.InstancedMesh(new THREE.SphereGeometry(1,14,10),glassMat(0xc8ffe0,1.8,.8),N);
+ bub.userData.seed=Array.from({length:N},(_,i)=>({a:i*2.39,r:.55+((i*37)%50)/100,v:.25+((i*13)%20)/40,o:(i*.61)%1,s:.010+((i*7)%10)/750}));
  s.add(bub);
  /* сканер */
- const scan=new THREE.Mesh(new THREE.TorusGeometry(R*1.02,.018,8,64),glowMat(0x7dff6a,3));scan.rotation.x=Math.PI/2;s.add(scan);
- const scanLight=new THREE.PointLight(0x45e36a,3,2.2,2);s.add(scanLight);
- s.environment=studioEnv(getRenderer());s.environmentIntensity=.55;
- Object.assign(cap,{scene:s,camera:cam,bubbles:bub,scan,scanLight});
+ const scan=new THREE.Mesh(new THREE.TorusGeometry(R*1.01,.008,6,80),glowMat(0x7dff6a,2));scan.rotation.x=Math.PI/2;shell.add(scan);
+ s.environment=studioEnv(getRenderer());s.environmentIntensity=.85;
+ Object.assign(cap,{scene:s,camera:cam,bubbles:bub,scan});
+}
+const paint=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
+/* стена лаборатории не в фокусе: колбы, приборы и огоньки мягкими пятнами */
+function labTexture(){
+ return paint(512,256,(x,w,h)=>{
+  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0a1014');g.addColorStop(.55,'#121b20');g.addColorStop(1,'#080c0f');x.fillStyle=g;x.fillRect(0,0,w,h);
+  const soft=(cx,cy,rx,ry,c,a)=>{x.save();x.translate(cx,cy);x.scale(rx,ry);const q=x.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,c);q.addColorStop(1,'rgba(0,0,0,0)');x.globalAlpha=a;x.fillStyle=q;x.fillRect(-1,-1,2,2);x.restore()};
+  soft(w/2,h*.55,w*.36,h*.6,'#26453d',.6);
+  for(const [cx,c] of [[62,'#2f9d5c'],[142,'#2b7f93'],[372,'#2b7f93'],[452,'#a8742c']]){soft(cx,h*.55,30,84,c,.8);soft(cx,h*.55,14,64,'#d8fff0',.16);soft(cx,h*.24,30,12,'#000',.9);soft(cx,h*.87,34,14,'#000',.9)}
+  for(let i=0;i<9;i++){const cx=24+i*58;soft(cx,h*.12,20,3.4,i%3===1?'#ffb46a':'#7dffb0',.8)}
+  for(let i=0;i<26;i++)soft((i*97)%w,h*.3+(i*53)%110,2.6,2.6,['#7dffb0','#8fe0ff','#ffd08a'][i%3],.75);
+ });
+}
+/* круг под лапами: плиты и тонкие кольца */
+function deckTexture(){
+ return paint(512,512,(x,w)=>{
+  x.fillStyle='#232b32';x.fillRect(0,0,w,w);const r=30,h=r*Math.sqrt(3)/2;
+  for(let j=-1;j*h<w+40;j++)for(let i=-1;i*r*3<w+60;i++){const cx=i*r*3+(j%2?r*1.5:0),cy=j*h;x.beginPath();for(let q=0;q<6;q++){const a=q*Math.PI/3;x.lineTo(cx+Math.cos(a)*r*.93,cy+Math.sin(a)*r*.93)}x.closePath();x.fillStyle=['#2d363e','#323c45','#29323a'][((i*5+j*3)%3+3)%3];x.fill();x.strokeStyle='#3d4852';x.lineWidth=1;x.stroke()}
+  const g=x.createRadialGradient(w/2,w/2,w*.18,w/2,w/2,w*.5);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(4,8,10,.75)');x.fillStyle=g;x.fillRect(0,0,w,w);
+  x.strokeStyle='#59d88a';x.globalAlpha=.5;x.lineWidth=2;for(const q of [.30,.455]){x.beginPath();x.arc(w/2,w/2,w*q,0,7);x.stroke()}
+  x.globalAlpha=.6;for(let i=0;i<48;i++){x.save();x.translate(w/2,w/2);x.rotate(i*Math.PI/24);x.fillStyle='#8fb7a4';x.fillRect(w*.425,-1,i%4?5:11,2);x.restore()}
+ });
 }
 const tmpM=new THREE.Matrix4(),tmpQ=new THREE.Quaternion(),tmpV=new THREE.Vector3(),tmpS=new THREE.Vector3();
 
@@ -222,12 +254,20 @@ function heroReach(hero){
  return Math.max(Math.abs(_box.min.x),Math.abs(_box.max.x),Math.abs(_box.min.z),Math.abs(_box.max.z),(_box.max.y-.33)/2.1);
 }
 const _b2=new THREE.Box3();
-/* мутант не прячется под стеклом: капсула раскрыта, а от крупного отходит камера */
-function fitCapsule(reach){
- const open=reach>0;
- cap.shell.visible=cap.struts.visible=!open;
- cap.camera.position.z=open?Math.min(8.6,6.2+Math.max(0,reach-1)*2.6):6.2;
- cap.camera.position.y=open?1.4:1.25;cap.camera.lookAt(0,open?1.1:1,0);
+/* мутант не прячется под стеклом: капсула раскрыта. Камера держит зверя целиком и крупно: низкому подходит ближе,
+   за вставшим на задние лапы и за раскрытыми крыльями отъезжает */
+const BODY=[[2.02,.95],[1.45,1.0],[1.78,.8],[1.32,1.16],[1.66,1.0],[1.1,1.1],[1.12,1.2],[1.06,.82]];      /* рост и размах от середины у каждого героя (в капсуле, с полом) */
+const view={z:0,y:0};
+function fitCapsule(reach){cap.reach=reach;cap.open=reach>0;cap.shell.visible=cap.struts.visible=!cap.open;view.z=0}
+function aimCapsule(id,dt){
+ const c=cap.camera,rig=cap.hero.userData.rig,[h0,w0]=BODY[id],th=Math.tan(c.fov*Math.PI/360),sp=cap.lift;
+ let top=h0,wide=w0;
+ if(rig.head){rig.head.getWorldPosition(tmpV);top=Math.max(top,tmpV.y+(id===0?.22:.34))}
+ if(cap.open){top=Math.max(top,cap.reach*2.1*.8+.33);wide=Math.max(wide,cap.reach)}
+ wide+=sp*.55;top=Math.max(top,sp?h0+sp*.12:0);
+ const low=.1,mid=(top+low)/2+.02,z=Math.max((top-low)/2/th*1.10+.35,wide/th/c.aspect*1.02+.5,3.5),k=view.z?1-Math.exp(-dt*3):1;
+ view.z+=(z-view.z)*k;view.y+=(mid-view.y)*k;
+ c.position.set(0,view.y+view.z*.075,view.z);c.lookAt(0,view.y-.02,0);
 }
 export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
  const r=getRenderer();if(!r||!cap.scene||!r.domElement.isConnected)return;
@@ -241,8 +281,9 @@ export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
   cap.hero=buildHero(id,{skin,donor,lvl,star,mut,look});keepMoves(was,cap.hero);if(was)disposeHero(was);cap.hero.position.set(0,.33,0);
   cap.hero.scale.setScalar(.8);
   fitCapsule(look?heroReach(cap.hero):0);
-  cap.scene.add(cap.hero);cap.key=key;
+  cap.scene.add(cap.hero);cap.key=key;settle();
  }
+ const dt=Math.min(.05,Math.max(0,t-(cap.t||0)));cap.t=t;
  animateHero(cap.hero,{t});
  {/* гусь и сова раскрывают крылья шире стекла: капсула на это время поднимается */
   const rig=cap.hero.userData.rig,want=rig.open&&rig.mv?.spread>.02?1:0;cap.lift+=((want)-cap.lift)*.16;if(cap.lift<.002)cap.lift=0;
@@ -250,7 +291,8 @@ export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
  }
  cap.hero.rotation.y=spinYaw(id,t);              /* animateHero ставит поворот, возвращаем вращение витрины */
  const y=.45+(Math.sin(t*1.2)*.5+.5)*2.3;
- cap.scan.position.y=y;cap.scanLight.position.set(0,y,.9);
+ cap.scan.position.y=y;cap.blob.scale.set(BODY[id][1]*1.75,BODY[id][1]*1.05,1);cap.blob.rotation.z=cap.hero.rotation.y;
+ aimCapsule(id,dt);
  const d=cap.bubbles.userData.seed;
  for(let i=0;i<d.length;i++){
   const b=d[i],k=(b.o+t*b.v*.18)%1;
@@ -259,8 +301,8 @@ export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
   tmpM.compose(tmpV,tmpQ,tmpS);cap.bubbles.setMatrixAt(i,tmpM);
  }
  cap.bubbles.instanceMatrix.needsUpdate=true;
- adapt(r);
- r.render(cap.scene,cap.camera);
+ adapt(r,0,cap.key_);
+ r.render(cap.scene,cap.camera);last=()=>r.render(cap.scene,cap.camera);
 }
 
 /* ============================================================
@@ -433,8 +475,8 @@ export function drawArena(b,t,skins){
  ar.dust.rotation.y=t*.02;
  updateDebris(dt,ARENA_GROUND);
  updateSparks(dt);
- adapt(r);
- r.render(ar.scene,cam);
+ adapt(r,1,ar.key);
+ r.render(ar.scene,cam);last=null;
 }
 
 /* ============================================================
@@ -447,16 +489,17 @@ export function portrait(id,skin,donor,lvl=0,star=0,w=160,h=150,look=''){
  if(portraitCache.has(key))return portraitCache.get(key);
  if(!use3D())return null;
  try{
+  const r=getRenderer();if(!r)return null;
   if(!pr){
-   const r=makeRenderer(true);r.setPixelRatio(1);r.setSize(160,150,false);r.shadowMap.enabled=false;
-   const s=new THREE.Scene();s.environment=studioEnv(r);s.environmentIntensity=.55;
-   s.add(new THREE.HemisphereLight(0xcfe6ef,0x101418,1.1));
-   const k=new THREE.DirectionalLight(0xffffff,2.2);k.position.set(2,3,4);s.add(k);
-   const rim=new THREE.DirectionalLight(0x45e36a,1.4);rim.position.set(-3,2,-2);s.add(rim);
+   const s=new THREE.Scene();s.environment=studioEnv(r);s.environmentIntensity=.85;
+   s.add(new THREE.HemisphereLight(0xe4eef4,0x2a2724,.6));
+   const k=new THREE.DirectionalLight(0xfff1df,2.3);k.position.set(2,3,4);s.add(k);
+   const rim=new THREE.DirectionalLight(0x5dffa0,1.6);rim.position.set(-3,2,-2.5);s.add(rim);
+   const cool=new THREE.DirectionalLight(0xcfe9ff,1.8);cool.position.set(3,2.4,-2.5);s.add(cool);
    const cam=new THREE.PerspectiveCamera(26,160/150,.1,30);
-   pr={r,s,cam};
+   pr={s,cam};
   }
-  pr.r.setSize(w,h,false);pr.cam.aspect=w/h;pr.cam.updateProjectionMatrix();
+  pr.cam.aspect=w/h;pr.cam.updateProjectionMatrix();
   const hero=buildHero(id,{skin,donor,lvl,star,look});
   const tall=HERO3D[id].kind!=='mammal'||HERO3D[id].name==='hamster';
   if(w>200){                                  /* превью в лаборатории: герой целиком */
@@ -468,9 +511,14 @@ export function portrait(id,skin,donor,lvl=0,star=0,w=160,h=150,look=''){
   hero.rotation.y=-.5;
   animateHero(hero,{t:1.2});hero.rotation.y=-.5;
   pr.s.add(hero);
-  pr.r.render(pr.s,pr.cam);
+  const was=r.getSize(new THREE.Vector2()),pq=r.getPixelRatio(),sh=r.shadowMap.enabled;
+  r.setPixelRatio(1);r.setSize(w,h,false);r.shadowMap.enabled=false;
+  r.render(pr.s,pr.cam);
   const out=document.createElement('canvas');out.width=w;out.height=h;
-  out.getContext('2d').drawImage(pr.r.domElement,0,0);
+  out.getContext('2d').drawImage(r.domElement,0,0);
+  r.shadowMap.enabled=sh;r.setPixelRatio(pq);r.setSize(was.x,was.y,false);
+  if(r.domElement.isConnected)last?.();              /* вернуть на холст то, что на нём было */
+  settle(20);
   pr.s.remove(hero);disposeHero(hero);
   portraitCache.set(key,out);
   return out;
@@ -481,8 +529,8 @@ export function portrait(id,skin,donor,lvl=0,star=0,w=160,h=150,look=''){
 export function gfxInfo(){
  if(!renderer)return null;
  const i=renderer.info;
- return {calls:i.render.calls,triangles:i.render.triangles,geometries:i.memory.geometries,textures:i.memory.textures,pixelRatio:renderer.getPixelRatio(),quality:qLevel};
+ return {calls:i.render.calls,triangles:i.render.triangles,geometries:i.memory.geometries,textures:i.memory.textures,pixelRatio:renderer.getPixelRatio(),quality:[tier(0),tier(1)]};
 }
 /* для проверок: поставить героя в капсуле под нужным углом */
 export function spinTest(yaw){Object.assign(spin,{yaw,vel:0,sway:0,idle:0})}
-export const capHero=()=>cap.hero;      /* тоже для проверок */
+export const capHero=()=>cap.hero,capCam=()=>cap;      /* тоже для проверок */

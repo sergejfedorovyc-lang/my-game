@@ -15,6 +15,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { addGear, gearList } from './gear.js';
 import { cutParts, bareSkin, openWings, tintWings } from './strip.js';
 import { movesFrame, movesPre } from './moves.js';
+import { SMALL_TEX } from './quality.js';
 import { attachEvo, evoAsset, evoDispose, evoFrame, evoPre, evoSkip, evoTint } from './evo3d.js';
 import { attachGenes, geneAsset, geneDispose, geneFrame, geneTint, hasGenes, onlyEvo } from './gene3d.js';
 import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
@@ -259,8 +260,22 @@ export function ensureAsset(k){
  const q=typeof location!=='undefined'?location.search:'';
  if(new RegExp('[?&]'+k+'=code\\b').test(q))return Promise.resolve(false);
  /* по одному файлу за раз, в порядке, в каком герои понадобились */
- PENDING[k]=QUEUE=QUEUE.then(()=>k==='goose'||k==='owl'?wingAsset():0).then(()=>new Promise(res=>new GLTFLoader().load(fileOf(k,q),g=>{ASSETS[k]=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)})));
+ PENDING[k]=QUEUE=QUEUE.then(()=>k==='goose'||k==='owl'?wingAsset():0).then(()=>new Promise(res=>new GLTFLoader().load(fileOf(k,q),g=>{if(SMALL_TEX)shrink(g);ASSETS[k]=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)})));
  return PENDING[k];
+}
+/* картинки шкуры героя занимают около 50 МБ видеопамяти. Держим их только у тех, кто на экране, и у одного запасного:
+   остальные освобождаем, видеокарта возьмёт их снова, когда герой понадобится. */
+const LIVE={},IDLE=[],SKIN=['map','normalMap','roughnessMap','aoMap'];
+const skinOf=g=>{const q=new Set();g?.scene.traverse(o=>{if(o.isMesh&&o.material.userData.hq)for(const k of SKIN)if(o.material[k])q.add(o.material[k])});return q};
+function hold(k){LIVE[k]=(LIVE[k]||0)+1;const i=IDLE.indexOf(k);if(i>=0)IDLE.splice(i,1)}
+function release(k){
+ if(!LIVE[k]||--LIVE[k])return;IDLE.push(k);
+ while(IDLE.length>1)for(const t of skinOf(ASSETS[IDLE.shift()]))t.dispose();
+}
+/* на телефонах с малой памятью картинки шкуры вдвое мельче */
+function shrink(g){
+ for(const t of skinOf(g)){const i=t.image;if(!i||i.width<2048)continue;
+  try{const c=document.createElement('canvas');c.width=i.width/2;c.height=i.height/2;c.getContext('2d').drawImage(i,0,0,c.width,c.height);i.close?.();t.source=new THREE.Source(c);t.needsUpdate=true}catch{}}
 }
 export function loadAssets(ids){
  const keys=ids?ids.map(i=>HERO_GLB[i]):HERO_GLB;
@@ -268,7 +283,7 @@ export function loadAssets(ids){
 }
 function buildGLB(rig,key){
  const g=ASSETS[key],cfg=GLB[key],scene=skeletonClone(g.scene);
- rig.root.add(scene);rig.scene=scene;rig.face=cfg.face||0;
+ rig.root.add(scene);rig.scene=scene;rig.face=cfg.face||0;rig.asset=key;hold(key);
  const sb=scene.getObjectByName('sock_body');
  rig.glb=cfg.auto&&sb?.userData?.gear?JSON.parse(sb.userData.gear):cfg.gear;
  const by=n=>scene.getObjectByName(n);
@@ -285,9 +300,8 @@ function buildGLB(rig,key){
   o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;
   const m0=o.material,sw=swap[m0.name];
   if(sw){const m=mat(sw[0],sw[1]).clone();m.normalScale.set(sw[2],sw[2]);m.name=m0.name;o.material=m}
-  else if(m0.name==='goose_meshy'){m0.normalScale.set(1,1);m0.roughness=.52;m0.metalness=0;m0.color.setScalar(1.04)} /* гусь из Meshy: как в его исходнике (шероховатость 0.52) */
-  else if(m0.name==='owl_trellis'){m0.metalness=0;m0.envMapIntensity=2.2} /* сова: тёмная спина, подсвечиваем окружением, цвет не трогаем */
-  else if(m0.name==='capy_trellis'){m0.normalScale.set(1.2,1.2);m0.metalness=0;m0.envMapIntensity=1.6} /* капибара: шерсть тёмная, подсвечиваем окружением, цвет не трогаем */
+  /* шкура, рельеф, мокрый блеск глаз и мягкие тени в складках лежат в самом файле; тёмным зверям чуть больше отражённого света */
+  else if(m0.userData.hq){m0.metalness=0;m0.envMapIntensity=key==='owl'?1.5:key==='capy'?1.25:1}
  });
  for(const [n,at] of cfg.parts){const o=by(n);if(o)part(rig,o,at)}
  /* второй хвост енота — мутация: виден со второй мутацией (два заполненных слота) */
@@ -624,8 +638,9 @@ function buildMammal(rig,d,accent){
 export function disposeHero(root){
  if(!root)return;
  const mats=new Set();
- root.traverse(o=>{if(o.isMesh&&!o.userData.shell){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}else if(o.isMesh)mats.add(o.material)});
+ root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton?.dispose();if(o.isMesh&&!o.userData.shell){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}else if(o.isMesh)mats.add(o.material)});
  const rig=root.userData.rig;
+ if(rig?.asset){release(rig.asset);rig.asset=null}
  if(rig?.evo)evoDispose(rig);
  if(rig?.gen)geneDispose(rig);
  for(const p of rig?.parts||[])p.obj.traverse(o=>{if(o.isMesh){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}});

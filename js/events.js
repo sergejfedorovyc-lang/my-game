@@ -17,6 +17,7 @@ import { available, getItem, hasSlot, maxLeague, partMaxCharges, partPrice, skin
 import { btn, closeModal, error, modal, overlayOpen, toast } from './ui/dom.js';
 import { floatDelta, snapshotResources, updateHeader } from './ui/header.js';
 import { adRunning, battle, page, setEvoSheet, setEvoTab, setGeneDonor, setMarketTab, setMetaLeague, setPage, setRankTab } from './ui/state.js';
+import { GFX } from './render3d/quality.js';
 import { geneSerum, geneSwap, geneTry, geneUp, geneWear, labGenes, labLoot, openGene, zoneModal } from './ui/genome.js';
 import { evoGrow, evoSwap, labBody, labClear, labForm, labLeague, mountTreeStage, openNode, resetDo, resetModal } from './ui/tree.js';
 import { ascendView, commit, exportModal, importModal, render, runesView, skinsView, updateView } from './ui/views.js';
@@ -366,6 +367,7 @@ export async function handleAction(action,v){
   case 'block':combatBlock();break;
   case 'dodge':combatDodge();break;
   case 'fightView':S.fight3d=!n;save();updateView();break;
+  case 'gfx':S.gfx=GFX[n]||'auto';save();updateView();break;
   case 'autofight':{
    if(!battle)break;
    battle.af=!battle.af;

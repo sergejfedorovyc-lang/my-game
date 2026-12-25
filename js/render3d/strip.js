@@ -9,12 +9,12 @@ import * as THREE from '../vendor/three.module.min.js';
 
 /* цвет и рисунок пера на открывшемся боку, размер пера; ось тела: лежачее (гусь) или стоячее (сова) */
 const FLANK={
- goose:{c:[.86,.86,.84],c2:[.76,.77,.77],n:9,up:false,at:.10,
+ goose:{c:[.765,.755,.715],c2:[.69,.675,.635],r:.52,n:9,up:false,at:.10,
   /* вдоль оси: живот, спина, полуширина */
   body:[[-1,.72,.84,.13],[-.9,.70,.86,.16],[-.75,.62,.90,.215],[-.6,.53,.955,.27],[-.4,.42,1.05,.335],[-.2,.37,1.145,.385],[0,.38,1.225,.41],[.2,.42,1.265,.425],[.4,.48,1.30,.42],[.6,.6,1.3,.38]],
   /* концы сложенных крыльев лежат на спине до самого хвоста */
   tip:(x,y,z)=>x<-.13&&y>.765+Math.max(0,-x-.4)*.10},
- owl:{c:[.150,.125,.098],c2:[.070,.058,.046],n:9,up:true,at:.10,
+ owl:{c:[.135,.118,.092],c2:[.060,.052,.040],r:.88,tex:[.2661,.3027,.0645,.186],n:9,up:true,at:.10,
   body:[[.16,-.40,.0,.10],[.23,-.43,.10,.20],[.4,-.43,.27,.30],[.6,-.45,.42,.365],[.8,-.455,.56,.41],[1,-.43,.66,.44],[1.2,-.34,.74,.455],[1.4,-.10,.76,.44]],
   tip:(x,y,z)=>x<-.12&&y<.85&&Math.abs(z)>(y<.45?.23:.19)&&!(y<.32&&x>-.34)||x>.08&&x<.38&&Math.abs(z)>.30&&y>.42&&y<1.0}
 };
@@ -109,9 +109,12 @@ export function bareSkin(rig){
  vec2 bq=vBare.${F.up?'zy':'yz'}*vec2(${(F.n*(F.up?1:.8)).toFixed(1)},${(F.n*(F.up?.8:1)).toFixed(1)});float bRow=floor(bq.${F.up?'y':'x'});
  vec2 bc=${F.up?'vec2(fract(bq.x+.5*mod(bRow,2.))-.5,fract(bq.y))':'vec2(fract(bq.y+.5*mod(bRow,2.))-.5,fract(bq.x))'};
  float bT=bc.y-2.*bc.x*bc.x;if(bT<0.){float bX=abs(bc.x)-.5;bT=bc.y+1.-2.*bX*bX;}float bH=smoothstep(.0,.34,bT);
- diffuseColor.rgb=mix(diffuseColor.rgb,mix(${v3(F.c2)},${v3(F.c)},.35+.65*bH)*(.98+.02*sin(bc.x*38.))*(1.+${F.up?'.55':'.04'}*sin(vBare.y*17.+3.*sin(vBare.z*13.))*sin(vBare.z*21.+vBare.y*5.)),vBare.x);`)
+ diffuseColor.rgb=mix(diffuseColor.rgb,${F.tex?`texture2D(map,abs(mod(vec2(vBare.z,-vBare.y)*${F.tex[3]}/${F.tex[2]},2.)-1.)*${F.tex[2]}+vec2(${F.tex[0]},${F.tex[1]})).rgb*(.72+.42*bH)`:`mix(${v3(F.c2)},${v3(F.c)},.35+.65*bH)*(.98+.02*sin(bc.x*38.))*(1.+${F.up?'.55':'.04'}*sin(vBare.y*17.+3.*sin(vBare.z*13.))*sin(vBare.z*21.+vBare.y*5.))`},smoothstep(0.,.55,vBare.x));`)
+    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+ roughnessFactor=mix(roughnessFactor,${F.r},smoothstep(0.,.4,vBare.x));`)
+    .replace('#include <aomap_fragment>',THREE.ShaderChunk.aomap_fragment.replace(/float ambientOcclusion = ([^;]+);/,'float ambientOcclusion = mix($1,1.,smoothstep(0.,.25,vBare.x));'))
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n if(vBare.x>.3)normal*=faceDirection;\n#endif\n vec3 bareN=normal;')
-    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(mix(normal,bareN,vBare.x));')};
+    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(mix(normal,bareN,smoothstep(0.,.5,vBare.x)));')};
   m.customProgramCacheKey=()=>pk+'|flank'+key;m.needsUpdate=true;
  });
 }

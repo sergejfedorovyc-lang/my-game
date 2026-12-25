@@ -67,7 +67,7 @@ export const TINT={
   if(L.flesh_I)A.lit(body*sm(y,.72,.9)*sm(n1,.35,.85)*.16);
   if(L.flesh_IIb)A.mul(.7,.6,.55,body*.6);
   if(L.flesh_IIIb)A.lit(body*sm(y,.55,.7)*sm(Math.sin(x*13-y*19)*Math.sin(y*9+x*4+az*4),.70,.92)*.6);
-  if(L.flesh_IVa){const k=sm(.13-x+.05*Math.sin(Math.atan2(z,y-.8)*5),-.02,.04);A.dye(.80,.32,.27,k*.95);A.mul(.80,.62,.6,k*sm(n1,.1,.6)*.6)}
+  if(L.flesh_IVa){const k=sm(.13-x+.05*Math.sin(Math.atan2(z,y-.8)*5),-.02,.04);A.dye(.50,.14,.09,k*.95);A.mul(.80,.62,.55,k*sm(n1,.1,.6)*.6)}
   if(L.flesh_IVb)A.dye(.17,.11,.10,body*.5);
   if(L.b2b)A.mul(1.5,1.1,.8,body*.6);
  },

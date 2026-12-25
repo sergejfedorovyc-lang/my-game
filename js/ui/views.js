@@ -21,6 +21,14 @@ import { genomeTab } from './genome.js';
 import { active, allBits, hybridName, kinship } from '../game/genome.js';
 import { LOOT_CHANCE } from '../data/genes.js';
 import { use3D } from '../render3d/scenes.js';
+import { GFX, gfxNow } from '../render3d/quality.js';
+/* строка под выбором качества: что сейчас на экране */
+function gfxNote(){
+ const q=gfxNow(),n=[T('высокое','висока','high'),T('среднее','середня','medium'),T('экономное','економна','light')];
+ return T('Сейчас: капсула ','Зараз: капсула ','Now: capsule ')+n[q.home]+T(', бой ',', бій ',', fight ')+n[q.fight]+'. '+(GFX.indexOf(S.gfx)<1
+  ?T('Игра сама снижает чёткость, если телефон не успевает, и возвращает её, когда может.','Гра сама знижує чіткість, якщо телефон не встигає, і повертає її, коли може.','The game lowers sharpness when the phone cannot keep up and brings it back when it can.')
+  :T('Уровень закреплён. Если картинка дёргается, выбери «Авто».','Рівень закріплено. Якщо картинка смикається, вибери «Авто».','The level is fixed. If the picture stutters, pick Auto.'));
+}
 
 export function heroRoster(){
  return `<div class="roster" id="roster">
@@ -385,6 +393,8 @@ export function profileView(){
  <button class="toggle ${S[key]?'on':''}" role="switch" aria-checked="${S[key]}"
  data-a="toggle" data-v="${key}"><i></i></button></div>`).join('')}
  ${use3D()||/[?&]fight=/.test(location.search)?`<div class="mt-4"><span>${T('Вид боя','Вид бою','Fight view')}</span><div class="mt-2">${segment([T('Объёмный 3D','Обʼємний 3D','Full 3D'),T('Прежний сбоку','Попередній збоку','Side view')],S.fight3d?0:1,'fightView')}</div></div>`:''}
+ ${use3D()||/[?&]fight=/.test(location.search)?`<div class="mt-4"><span>${T('Качество картинки','Якість картинки','Picture quality')}</span><div class="mt-2">${segment([T('Авто','Авто','Auto'),T('Высокое','Висока','High'),T('Среднее','Середня','Medium'),T('Экономное','Економна','Light')],Math.max(0,GFX.indexOf(S.gfx)),'gfx')}</div>
+ <div class="note mt-2">${gfxNote()}</div></div>`:''}
  <div class="divider"></div>
  <div class="between">
   <div class="grow"><b class="small">${T('Резервная копия','Резервна копія','Backup')}</b>
@@ -399,7 +409,7 @@ export function profileView(){
  ${btn(S.premium?T('Отключить Premium','Вимкнути Premium','Disable Premium'):
  T('Активировать демо-Premium','Активувати демо-Premium','Activate demo Premium'),'premium','','full '+(S.premium?'ghost':'greenbtn'))}
  </div>
- <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v5.3 · LOCAL DEMO</div>`;
+ <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v5.4 · LOCAL DEMO</div>`;
 }
 export function activeInputId(){
  const el=document.activeElement;

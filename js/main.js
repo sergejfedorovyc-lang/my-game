@@ -136,6 +136,6 @@ window.addEventListener('pagehide',()=>{save();audioSuspend()});
 })();
 render(true);
 requestAnimationFrame(frame);
-window.__booted=true;
+window.__booted=true;document.getElementById('bootHint')?.remove();   /* медленный интернет: игра всё же загрузилась, подсказку убираем */
 /* гусь из Blender подгружается в фоне; когда готов — перерисовываем экран */
 if(use3D())loadAssets([S.selected]).then(ok=>{if(ok&&!battle&&!overlayOpen)render(true)});

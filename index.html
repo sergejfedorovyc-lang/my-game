@@ -31,7 +31,7 @@
 <script type="module" src="js/main.js"></script>
 <script>
 /* если после обновления браузер смешал старые и новые файлы и игра не запустилась — подсказать игроку */
-setTimeout(function(){if(window.__booted)return;var d=document.createElement('div');
+setTimeout(function(){if(window.__booted)return;var d=document.createElement('div');d.id='bootHint';
 d.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0e1418;color:#dfe8ee;font:16px/1.5 sans-serif;z-index:999';
 d.textContent='Игра обновилась. Закройте её и откройте снова.';document.body.appendChild(d)},15000);
 </script>

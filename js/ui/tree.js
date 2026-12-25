@@ -182,7 +182,7 @@ export function resetDo(ad){resetEvo(S.selected,ad);SFX.mutation();haptic('succe
 export function labStart(){
  if(!LAB)return;
  S.gold=Math.max(S.gold,900000);S.dna=Math.max(S.dna,90000);S.gems=Math.max(S.gems,900);S.energy=Math.max(S.energy,99);
- S.native=S.native.map(()=>5);S.unlocked=[0,1,2,3,4,5,6,7];S.tutorialDone=true;S.second=true;
+ S.native=S.native.map(()=>5);S.unlocked=[0,1,2,3,4,5,6,7];S.tutorialDone=true;S.second=true;S.premium=true;   /* в песочнице без рекламных пауз */
  while(S.inventory.length<24)S.inventory.push(newPart(S.inventory.length%16));
  save();
 }

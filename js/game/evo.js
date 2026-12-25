@@ -222,3 +222,9 @@ export function evoName(i,e=evoOf(i)){
  const p=e&&pathOf(i,e);if(!p)return null;
  return T(...(pathNodes(i,e)[3]?.n||p.n));
 }
+/* имя бойца по его виду: «Дракогусь», а с финальной мутацией «Гусь-Феникс» */
+export function lookName(i,look){
+ const refs=(look||'').split(',').filter(x=>x.includes('.'));if(!TREES[i]||!refs.length)return null;
+ const [pid,nid]=refs[refs.length-1].split('.'),p=TREES[i].paths.find(x=>x.id===pid),fin=p?.steps[3].find(n=>n.id===nid);
+ return p?T(...(fin?.n||p.n)):null;
+}

@@ -13,7 +13,7 @@ import { DROP, PARTS } from '../data/parts.js';
 import { RUNE_BY_ID, SYNERGIES } from '../data/runes.js';
 import { showAd } from '../game/ads.js';
 import { recoverEnergy, refreshDay, spendEnergy } from '../game/progress.js';
-import { applyEvoStats, evoEffects, evoLook, evoUlt } from '../game/evo.js';
+import { applyEvoStats, evoEffects, evoLook, evoUlt, lookName } from '../game/evo.js';
 import { botEvo } from '../game/bots.js';
 import { currentStats, getItem, hasSlot, league, mutationCount, partEffectMult, partName } from '../game/rules.js';
 import { btn, modal, toast } from '../ui/dom.js';
@@ -316,8 +316,8 @@ export function statusChips(f){
 export function battleHUD(force=false){
  const b=battle;if(!b||!$('pHealth'))return;
  const p=b.p,e=b.e;
- setText('pName',short(p.id)+(p.donor>=0?' + '+short(p.donor):''));
- setText('eName',short(e.id)+(e.donor>=0?' + '+short(e.donor):''));
+ setText('pName',(lookName(p.id,p.look)||short(p.id))+(p.donor>=0?' + '+short(p.donor):''));
+ setText('eName',(lookName(e.id,e.look)||short(e.id))+(e.donor>=0?' + '+short(e.donor):''));
  const pPct=clamp(p.hp/p.max*100,0,100);
  const ePct=clamp(e.hp/e.max*100,0,100);
  /* ghost bar: lags behind real HP */

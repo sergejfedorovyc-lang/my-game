@@ -13,7 +13,8 @@
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { addGear, gearList } from './gear.js';
-import { cutParts, bareSkin } from './strip.js';
+import { cutParts, bareSkin, openWings, tintWings } from './strip.js';
+import { movesFrame, movesPre } from './moves.js';
 import { attachEvo, evoAsset, evoDispose, evoFrame, evoPre, evoSkip, evoTint } from './evo3d.js';
 import { attachGenes, geneAsset, geneDispose, geneFrame, geneTint, hasGenes, onlyEvo } from './gene3d.js';
 import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
@@ -245,6 +246,11 @@ const GLB={
 };
 const glbFile={goose:q=>/[?&]goose=blender\b/.test(q)?'models/goose.glb':'models/goose_meshy.glb',capy:()=>'models/capybara.glb'};
 const fileOf=(k,q)=>glbFile[k]?glbFile[k](q):'models/'+k+'.glb';
+/* раскрытые крылья гуся и совы: маленький файл, приходит вместе с моделью */
+let WINGS=null,WINGW=null;
+const wingAsset=()=>WINGW||(WINGW=new Promise(res=>new GLTFLoader().load('models/wings.glb',g=>{
+ const w={goose:{},owl:{}};g.scene.traverse(o=>{if(o.isMesh){const [id,n]=o.name.split('__');w[id==='a0'?'goose':'owl'][n]=o.geometry}});WINGS=w;res(true);
+},undefined,()=>{WINGW=null;res(false)})));
 /* модели грузятся по одной, когда герой впервые нужен на экране: на слабом телефоне
    не приходится сразу качать все восемь файлов. Пока файл грузится, виден герой из кода. */
 const PENDING={};let QUEUE=Promise.resolve();
@@ -253,7 +259,7 @@ export function ensureAsset(k){
  const q=typeof location!=='undefined'?location.search:'';
  if(new RegExp('[?&]'+k+'=code\\b').test(q))return Promise.resolve(false);
  /* по одному файлу за раз, в порядке, в каком герои понадобились */
- PENDING[k]=QUEUE=QUEUE.then(()=>new Promise(res=>new GLTFLoader().load(fileOf(k,q),g=>{ASSETS[k]=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)})));
+ PENDING[k]=QUEUE=QUEUE.then(()=>k==='goose'||k==='owl'?wingAsset():0).then(()=>new Promise(res=>new GLTFLoader().load(fileOf(k,q),g=>{ASSETS[k]=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)})));
  return PENDING[k];
 }
 export function loadAssets(ids){
@@ -372,6 +378,7 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look
  addGear(rig,d,accent,lvl,star);
  seat(root);
  if(look&&rig.glb)cutParts(rig,gk);                    /* новая часть вырастает вместо своей, а не поверх */
+ if(rig.glb&&WINGS)openWings(rig,gk,WINGS);
  if(own&&rig.glb)attachEvo(rig,gk);
  if(hasGenes(look)&&!code){geneAsset();if(rig.glb)attachGenes(rig)}
  /* свои копии материалов у каждой модели: вспышка удара не красит соперника того же вида */
@@ -388,7 +395,8 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look
  }
  if(rig.evo)evoTint(rig);
  if(rig.gen)geneTint(rig);
- if(rig.cut?.wing)bareSkin(rig);
+ if(rig.cut?.wing||rig.open)bareSkin(rig);
+ if(rig.open)tintWings(rig);
  if(!rig.glb){bake(root);addShells(rig)}
  if(rig.glb&&rig.id===0){rig.flesh=[];root.traverse(o=>{if(o.isMesh&&o.material.name==='flesh'){o.visible=false;rig.flesh.push(o)}})}
  root.userData.rig=rig;
@@ -722,7 +730,9 @@ function animateGLB(rig,root,s){
  if(s.adr!=null&&(rig.prevAdr||0)>=99&&s.adr<5)A.ult?.reset().play();
  rig.prevAct=act;rig.prevHit=hit;rig.prevAdr=s.adr;
  if(rig.evo)evoPre(rig);
+ movesPre(rig);
  rig.mixer.update(dt);
+ movesFrame(rig,t,dt,s);
  if(rig.evo)evoFrame(rig,t,dt,s);
  if(rig.gen)geneFrame(rig,t,dt,s);
  if(s.dead)root.rotation.x=Math.min(1.45,(root.rotation.x||0)+.08);else root.rotation.x=0;

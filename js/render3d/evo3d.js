@@ -229,6 +229,8 @@ export function attachEvo(rig,key){
    const id=e.mut+'|'+e.tag+'|'+e.bone;let T=E.tags[id];
    if(!T){
     const g=new THREE.Group();T=E.tags[id]={g,tag:e.tag,o:pv||{},base:V(pv?.p||[0,0,0])};
+    /* свёрла левой лапы несли точку правой и летали кругом: ось берём у самого сверла */
+    if(pv&&/^sp/.test(e.tag)&&pv.ax?.[0]===1){e.geo.computeBoundingBox();e.geo.boundingBox.getCenter(_v);if(Math.abs(_v.z-T.base.z)>.1){T.base.y=_v.y;T.base.z=_v.z}}
     g.position.copy(T.base);h.add(g);
    }
    if(pv){m.position.copy(T.base).negate()}
@@ -301,6 +303,8 @@ function effectsAll(rig,meta,hold,want,stageOf){
  }
 }
 /* движение частей: s качается, sp крутится, orb летает вокруг, fl мигает разрядом, hb бьётся, wL/wR машет, bz дрожит */
+/* взмах от повадок: у раскрытых крыльев меньше ход вниз, чтобы они не уходили в бок */
+const beatOf=rig=>Math.max(-.35,Math.min(.95,(rig.mv?.flap||0)*.8));
 const AX={x:[1,0,0],y:[0,1,0],z:[0,0,1]};
 function moveTags(rig,E,t,st,act,hit){
  for(const id in E.tags){
@@ -311,7 +315,7 @@ function moveTags(rig,E,t,st,act,hit){
    case 'orb':g.rotation.y=t*sp+ph;g.position.y=T.base.y+Math.sin(t*2.1+ph*3)*.05;break;
    case 'fl':{const k=Math.sin(t*23+ph*7)+Math.sin(t*37+ph*3)*.8;g.visible=k>(st.power?-.9:.15)&&st.a>0;g.scale.set(1,1+.06*Math.sin(t*61+ph),1);break}
    case 'hb':{const b=Math.pow(Math.max(0,Math.sin(t*(4.4+(rig.hp<.35?4:0)))),6);g.scale.setScalar(1+.20*b);if(E.heartGlow)E.heartGlow.material.opacity=(.18+.42*b)*st.a;break}
-   case 'wL':case 'wR':{const k=T.tag[1]==='R'?-1:1,f=Math.sin(t*(o.f||1.9)+ph)*(o.k||.10)+act*.55+E.pow*.4*Math.sin(t*13)-hit*.25;g.rotation.set(k*(-.05-f),k*(.10-act*.35),0);break}
+   case 'wL':case 'wR':{const k=T.tag[1]==='R'?-1:1,f=Math.sin(t*(o.f||1.9)+ph)*(o.k||.10)+E.pow*.4*Math.sin(t*13)-hit*.25+beatOf(rig);g.rotation.set(k*(-.05-f),k*(.10+(rig.mv?.sweep||0)*.6),0);break}
    case 'bz':g.rotation.set(Math.sin(t*61+ph)*(o.k||.35),0,0);break;
    case 'hv':g.position.y=T.base.y+Math.sin(t*1.5+ph)*.04;g.rotation.y=Math.sin(t*.7+ph)*.10;break;
    case 'bb':{                                       /* диск за спиной поворачивается лицом к зрителю */
@@ -485,8 +489,8 @@ export function evoFrame(rig,t,dt,s){
   return;
  }
  E.wings.forEach((w,i)=>{
-  const k=i?-1:1,flap=Math.sin(t*1.9)*.10+act*.55+E.pow*.4*Math.sin(t*13)-hit*.25;
-  w.rotation.set(k*(-.05-flap),k*(.10-act*.35),0);
+  const k=i?-1:1,flap=Math.sin(t*1.9)*.10+E.pow*.4*Math.sin(t*13)-hit*.25+beatOf(rig);
+  w.rotation.set(k*(-.05-flap),k*(.10+(rig.mv?.sweep||0)*.6),0);
  });
  if(E.quills)E.quills.scale.setScalar(1+.13*Math.max(hit,E.pow*.6));
  if(E.heart){const b=Math.pow(Math.max(0,Math.sin(t*(4.4+(rig.hp<.35?4:0)))),6);E.heart.scale.setScalar(1+.20*b);if(E.heartGlow)E.heartGlow.material.opacity=(.18+.42*b)*st.a}

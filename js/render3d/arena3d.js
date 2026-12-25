@@ -268,7 +268,8 @@ export function drawArena3D(b,t,skins){
   const act=(f.action||0)/.24;
   h.position.set(f.px+c*Math.sin(act*Math.PI)*.1,f.py,f.pz+s*Math.sin(act*Math.PI)*.1);
   h.rotation.set(f.hp>0?pv.lx:0,f.yaw,f.hp>0?pv.lz:0);
-  animateHero(m,{t:t+f.id*.5,flip:false,action:act,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24*.36,
+  const heavy=f===b.e&&b.telegraph>0?clamp(1-b.telegraph/(b.space.zone?.total||.82),.05,1):f.rush?.arc?.8:0;
+  animateHero(m,{t:t+f.id*.5,heavy,roll:!!f.roll?.dodge,won:f.hp>0&&o.hp<=0,intro:b.time<1.15&&speed<.3&&act<=0&&!heavy,flip:false,action:act,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24*.36,
    dead:f.hp<=0,stun:f.stun,power:f.mutated>0||(f.charged&&f.player),vel:b.hitstop>0||b.ended?0:Math.min(90,speed*32),adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1});
   m.rotation.y=0;
   /* искры мутаций */

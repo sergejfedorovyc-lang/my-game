@@ -311,11 +311,11 @@ export function geneFrame(rig,t,dt,s){
  E.pow=Math.max(0,(E.pow||0)-dt*.9);if(s.ultFx)E.pow=1;
  for(const m of E.move){
   const k=m.i?-1:1;let x=0,y=0,z=0;
-  if(m.kind==='wing'){const f=Math.sin(t*2.1)*.10+act*.5+E.pow*.4*Math.sin(t*13)-hit*.2;x=-k*(.10+f);y=k*(.12-act*.3)}
+  if(m.kind==='wing'){const f=Math.sin(t*2.1)*.10+E.pow*.4*Math.sin(t*13)-hit*.2+Math.max(-.35,Math.min(1.15,(rig.mv?.flap||0)*.9));x=-k*(.10+f);y=k*(.12+(rig.mv?.sweep||0)*.6)}
   else if(m.kind==='tail'){y=Math.sin(t*2.3)*m.amp;z=Math.sin(t*1.7+1)*m.amp*.5+act*.25}
   else if(m.kind==='ear'){z=-hit*.5+Math.sin(t*1.3+k)*.04;x=Math.pow(Math.max(0,Math.sin(t*.9+k*2)),24)*.25*k}
-  else if(m.kind==='arm'){z=Math.sin(t*2.4+k)*.08+act*(m.i?.7:.45)+Math.pow(Math.max(0,Math.sin(t*1.1+k)),12)*.35}
-  else if(m.kind==='leg'){z=walk*Math.sin(t*15+(m.i?Math.PI:0))*.45+act*.35*(m.i?1:-1)}
+  else if(m.kind==='arm'){z=Math.sin(t*2.4+k)*.08+act*(m.i?.7:.45)+Math.pow(Math.max(0,Math.sin(t*1.1+k)),12)*.35+(rig.mv?.arm?.[m.i]||0)*.5}
+  else if(m.kind==='leg'){z=walk*Math.sin(t*15+(m.i?Math.PI:0))*.45+(rig.mv?.arm?.[m.i]||0)}
   m.g.quaternion.copy(m.q).multiply(_q.setFromEuler(_e.set(x,y,z)));
  }
  const bl=((t+rig.seed)*.31)%1;if(E.eyes)for(const e of E.eyes)e.scale.y=e.scale.x*(bl<.035?.12:1);

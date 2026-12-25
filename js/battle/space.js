@@ -98,7 +98,7 @@ export function dodgeRoll(f,other,sx,sy){
   const k=(f.px*r.x+f.pz*r.z)>0?-1:1;sx=k;sy=-.15;
  }else{sx/=l;sy/=l;if(f.player)[sx,sy]=screenTurn(sx,sy)}
  hop(f,{x:g.x*sy+r.x*sx,z:g.z*sy+r.z*sx},1.9,.24);
- f.dodge=.32;f.rush=null;f.saved=false;
+ f.roll.dodge=true;f.dodge=.32;f.rush=null;f.saved=false;
 }
 
 /* ---------- движение за кадр ---------- */

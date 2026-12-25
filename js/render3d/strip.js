@@ -83,7 +83,13 @@ function noWings(geo,names,key){
  }
  const SI=out.attributes.skinIndex,SW=out.attributes.skinWeight;
  for(let i=0;i<n;i++)for(let q=0;q<4;q++)if(/^wing/.test(names[SI.getComponent(i,q)]))SI.setComponent(i,q,body);
- for(let i=n;i<n+extra;i++){SI.setXYZW(i,body,0,0,0);SW.setXYZW(i,1,0,0,0)}
+ /* заплатка гнётся так же, как кожа рядом с ней: иначе при наклоне шеи она вылезает углами */
+ const near=[];for(let i=0;i<n;i++)if(soft[id[i]]>.05)near.push(i);
+ const used=new Uint8Array(extra);for(const v of idx)if(v>=n)used[v-n]=1;
+ for(let i=0;i<extra;i++){if(!used[i]){SI.setXYZW(n+i,body,0,0,0);SW.setXYZW(n+i,1,0,0,0);continue}
+  let b=near[0],bd=9;const px=add.p[i*3],py=add.p[i*3+1],pz=add.p[i*3+2];
+  for(const v of near){const d=(pos[v*3]-px)**2+(pos[v*3+1]-py)**2+(pos[v*3+2]-pz)**2;if(d<bd){bd=d;b=v}}
+  for(let q=0;q<4;q++){SI.setComponent(n+i,q,SI.getComponent(b,q));SW.setComponent(n+i,q,SW.getComponent(b,q))}}
  const join=(A,B)=>{const o=new Float32Array(A.length+B.length);o.set(A);o.set(B,A.length);return new THREE.BufferAttribute(o,3)};
  out.setAttribute('position',join(pos,add.p));out.setAttribute('normal',join(nor,add.n));out.setAttribute('aBare',join(bare,add.b));
  out.setIndex(new THREE.BufferAttribute(new Uint32Array(idx),1));out.computeBoundingSphere();out.computeBoundingBox();
@@ -91,7 +97,7 @@ function noWings(geo,names,key){
 }
 /* шейдер: на открывшемся боку вместо текстуры крыла мелкое перо */
 export function bareSkin(rig){
- const F=FLANK[rig.cut?.key];if(!F)return;
+ const key=rig.cut?.key||rig.open?.key,F=FLANK[key];if(!F)return;
  const done=new Set();
  rig.scene.traverse(o=>{
   if(!o.isMesh||!o.geometry.attributes.aBare)return;const m=o.material;if(done.has(m))return;done.add(m);
@@ -106,7 +112,7 @@ export function bareSkin(rig){
  diffuseColor.rgb=mix(diffuseColor.rgb,mix(${v3(F.c2)},${v3(F.c)},.35+.65*bH)*(.98+.02*sin(bc.x*38.))*(1.+${F.up?'.55':'.04'}*sin(vBare.y*17.+3.*sin(vBare.z*13.))*sin(vBare.z*21.+vBare.y*5.)),vBare.x);`)
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n if(vBare.x>.3)normal*=faceDirection;\n#endif\n vec3 bareN=normal;')
     .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(mix(normal,bareN,vBare.x));')};
-  m.customProgramCacheKey=()=>pk+'|flank'+rig.cut.key;m.needsUpdate=true;
+  m.customProgramCacheKey=()=>pk+'|flank'+key;m.needsUpdate=true;
  });
 }
 
@@ -162,5 +168,84 @@ export function cutParts(rig,key){
   if(!/_(meshy|trellis|rodin)$/.test(o.material.name)){if(C.wing&&/flesh/.test(o.material.name)||C.tail&&/flesh/.test(o.material.name))o.visible=false;return}
   if(C.wing)o.geometry=noWings(o.geometry,names,key);
   if(C.tail&&STUB[key]&&(key!=='goose'||C.wing))o.geometry=noTail(o.geometry,names,key,new THREE.Vector3().setFromMatrixPosition(o.skeleton.boneInverses[names.indexOf('tail')].clone().invert()))
+ });
+}
+
+/* ---------- раскрытые крылья ----------
+   Свои крылья гуся и совы сложены и слиты с боком. Когда герой машет, тело меняется на то же самое, но с гладким
+   боком, а из плеч раскрываются крылья с перьями (models/wings.glb). Сложил крылья — снова исходная модель. */
+const SHOULDER={goose:[[-.011,1.17,-.25],[-.011,1.17,.25],.92],owl:[[-.10,1.24,-.27],[-.10,1.24,.27],.80]};
+export function openWings(rig,key,kit){
+ const S=SHOULDER[key],fire=key==='goose'&&rig.cut?.wing&&!rig.cut.geneWing&&/dragon\.IVb/.test(rig.look)&&!/dragon\.IIa/.test(rig.look);
+ if(!S||rig.cut?.wing&&!fire||!kit)return;
+ const O=rig.open={key,shut:[],bare:[],tips:[],wings:[],hide:[],on:false},add=[];
+ rig.scene.updateMatrixWorld(true);
+ let skin=null;
+ rig.scene.traverse(o=>{if(o.isBone&&/^wing_[LR]$/.test(o.name))O.hide.push(o)});                       /* на костях сложенных крыльев висят кончики, снаряжение и перья феникса */
+ if(fire)rig.scene.traverse(o=>{if(o.isSkinnedMesh&&!skin)skin=o});       /* у феникса бок уже гладкий: огненные перья сменяются крыльями из огня */
+ else rig.scene.traverse(o=>{
+  if(!o.isMesh)return;
+  if(/^wingtip/.test(o.name))O.tips.push(o);
+  else if(o.name==='tail_feathers'){const m=o.clone();m.geometry=lowTail(o,rig.scene,key);add.push([o,m])}
+  else if(o.isSkinnedMesh&&/_(meshy|trellis|rodin)$/.test(o.material.name)){
+   const m=new THREE.SkinnedMesh(noWings(o.geometry,o.skeleton.bones.map(b=>b.name),key),o.material);
+   m.name=o.name;m.position.copy(o.position);m.quaternion.copy(o.quaternion);m.scale.copy(o.scale);m.bind(o.skeleton,o.bindMatrix);add.push([o,m]);
+  }
+ });
+ for(const [o,m] of add){m.visible=false;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;o.parent.add(m);O.shut.push(o);O.bare.push(m)}
+ skin=skin||O.shut.find(o=>o.isSkinnedMesh);if(!skin){rig.open=null;return}
+ const i=skin.skeleton.bones.findIndex(b=>b.name==='body'),H=new THREE.Group();
+ skin.skeleton.boneInverses[i].decompose(H.position,H.quaternion,H.scale);skin.skeleton.bones[i].add(H);
+ const mat=wingMat(fire?'fire':key);
+ ['L','R'].forEach((n,j)=>{
+  const g=new THREE.Group(),m=new THREE.Mesh(fire?flame(kit[key][n]):kit[key][n],mat);g.position.fromArray(S[j]);g.scale.setScalar(S[2]);g.visible=false;
+  m.castShadow=m.receiveShadow=true;m.frustumCulled=false;g.add(m);H.add(g);O.wings.push({g,s:S[2],tip:'wingtip_'+n});
+ });
+}
+/* огненное крыло: у плеча золото, к концам перьев красный жар */
+const FL=new Map();
+function flame(geo){
+ if(FL.has(geo))return FL.get(geo);const g=copy(geo),P=geo.attributes.position,a=new Float32Array(P.count*3);
+ for(let i=0;i<P.count;i++){const k=sm(Math.hypot(P.getX(i),P.getY(i)),.25,1.25);a[i*3]=1;a[i*3+1]=.62-.50*k;a[i*3+2]=.16-.14*k}
+ g.setAttribute('color',new THREE.BufferAttribute(a,3));FL.set(geo,g);return g;
+}
+const WM={};
+const wingMat=key=>WM[key]||(WM[key]=new THREE.MeshStandardMaterial({name:'wing_'+key,roughness:.62,vertexColors:true,side:THREE.DoubleSide,color:key==='owl'?new THREE.Color(.34,.32,.34):new THREE.Color(1,1,1)}));
+const GREY=new Map();
+function grey(geo){
+ if(GREY.has(geo))return GREY.get(geo);const g=copy(geo),C=geo.attributes.color,a=new Float32Array(C.count*3);let m=0;
+ const l=i=>.3*C.getX(i)+.55*C.getY(i)+.15*C.getZ(i);for(let i=0;i<C.count;i++)m+=l(i);m/=C.count;
+ for(let i=0;i<C.count;i++){const v=.45+.35*l(i)/m;a[i*3]=a[i*3+1]=a[i*3+2]=Math.min(1,v)}
+ g.setAttribute('color',new THREE.BufferAttribute(a,3));GREY.set(geo,g);return g;
+}
+/* крылья того же цвета, что и бок: мутации и чужая шкура красят тело, а перьям достаётся средний цвет бока */
+export function tintWings(rig){
+ const O=rig.open,m=O?.bare.find(o=>o.isSkinnedMesh);
+ if(O?.fire)O.wings[0].g.children[0].material.emissive.set('#5a1c04');
+ if(!m)return;
+ const A=m.geometry.attributes,B=A.aBare,T=A.aTint,D=A.aDye,G=A.aGene,s=[0,0,0,0,0,0,0,0,0,0,0,0];let n=0;
+ if(T||G)for(let i=0;i<B.count;i+=7){if(B.getX(i)<.9)continue;n++;
+  for(let k=0;k<3;k++){s[k]+=T?T.getComponent(i,k)*1.5:1;if(D)s[4+k]+=D.getComponent(i,k)**2;if(G)s[8+k]+=G.getComponent(i,k+1)}
+  if(D)s[7]+=D.getW(i);if(G)s[11]+=G.getX(i)}
+ const w=O.wings[0].g.children[0].material,c=w.color;
+ if(n){for(let k=0;k<12;k++)s[k]/=n;
+  const mix=(a,b,t)=>a+(b-a)*t,dark=O.key==='owl'?.9:.95,ch=k=>{let v=c.getComponent?.(k)??[c.r,c.g,c.b][k];v*=T?s[k]:1;if(D)v=mix(v,s[4+k]*1.6*dark,s[7]);if(G)v=mix(v,s[8+k]*1.5*dark,s[11]);return v};
+  c.setRGB(ch(0),ch(1),ch(2));
+  if(s[7]>.35||s[11]>.35)for(const q of O.wings)q.g.children[0].geometry=grey(q.g.children[0].geometry)}      /* перекрашенному телу — перья без своего узора */
+ const b=m.material;if(b.transparent){w.transparent=true;w.opacity=b.opacity}
+}
+/* f: 0 сложены, 1 раскрыты; a: угол взмаха (+ вниз и в стороны), y: отвод вперёд */
+export function poseWings(rig,f,a,y){
+ const O=rig.open,on=f>.04;
+ if(on!==O.on){
+  O.on=on;O.shut.forEach((o,i)=>{const p=o.isSkinnedMesh||!rig.parts.some(q=>q.obj===o&&q.off);O.bare[i].visible=on&&p;if(p)o.visible=!on});
+  for(const o of O.tips)if(!rig.parts.some(q=>q.obj===o&&q.off))o.visible=!on;
+  for(const w of O.wings)w.g.visible=on;for(const h of O.hide)h.visible=!on;
+ }
+ if(!on)return;
+ O.wings.forEach((w,i)=>{
+  const k=i?-1:1,c=1-f,torn=rig.parts.some(q=>q.off&&q.obj.name===w.tip)?.72:1;        /* оторванный кончик: крыло короче */
+  w.g.rotation.set(-k*(a*f+c*.35),k*(y*f+c*.10),c*1.55,'ZYX');
+  w.g.scale.set(w.s*(1-.25*c),w.s*(1-.45*c)*torn,w.s*(1-.45*c));
  });
 }

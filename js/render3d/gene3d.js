@@ -43,7 +43,7 @@ const matOf=n=>MATS[n]||(MATS[n]=Object.assign(DEF[n](),{name:'gene_'+n}));
 
 /* ---------- размеры ---------- */
 const SIZE=lv=>.74+.065*Math.min(5,lv);                                   /* уровень 5 — почти во всю величину и чуть больше */
-const EAR=[.62,1.05,1.5,1.05,1.1,.95,1.1,1.1];                            /* относительный размер ушей донора */
+const EAR=[.56,.90,1.25,.80,.86,.74,.84,.86];                            /* относительный размер ушей донора */
 const TAIL=[.50,.62,.50,.62,.86,.46,.72,.42],TAILH=[1,.95,.85,.95,.85,.85,.80,.72];
 const FOOT=[1.55,1.3,1.35,1.12,1.4,1.12,1.5,1.45],WING=[.92,.88,.86,.86,.86,.74,.76,.62];
 const BIPED={0:.62,2:.60,4:.58};
@@ -106,13 +106,13 @@ function jaws(put,A,id,d,k,yaw,fwd,right){
  const at=(x,y,z)=>base.clone().addScaledVector(fwd,x).addScaledVector(right,z).add(_a.set(0,y,0));
  const flip=q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI)),b='head';
  const tooth=(x,y,z,s,up,lean=0)=>put('fang',null,b,at(x,y,z),(up?flip:q).clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),(up?1:-1)*lean*Math.sign(z))),s*k);
- if(d===0){const s=Math.max(w*4.3,L*1.25)*(.8+.2*k);put('j0',null,b,at(-.02,id===1?-.25*h:0,0),q,s)}
+ if(d===0){const f=.82+.18*k;if(id===1)put('j0',null,b,at(L*.25,.02,0),q,new THREE.Vector3(.36*f,.46*f,w*4.2*f));else put('j0',null,b,at(.01,0,0),q,new THREE.Vector3(Math.max(L*1.75,.20)*f,Math.min(h*3.3,w*3.6)*f,w*4.4*f))}
  else if(d===1)put('j1',null,b,at(L*(id===0?.82:.90),my,0),q,Math.max(w*.95,.085)*k*1.15);
  else if(d===2)put('j2',null,b,at(L*.45,h*(id===1?.15:.30),0),q,Math.max(w*1.35,.12)*k*1.1);
- else if(d===3){const s=Math.max(h*1.15,.10);for(const e of [1,-1]){tooth(L*.72,my+.10*h,e*w*.62,s*1.15,false,.10);tooth(L*.84,my-.12*h,e*w*.42,s*.75,true,.08);tooth(L*.95,my+.08*h,e*w*.26,s*.42,false)}}
+ else if(d===3){const s=Math.min(.135,Math.max(h*1.15,.10));for(const e of [1,-1]){tooth(L*.72,my+.10*h,e*w*.62,s*1.15,false,.10);tooth(L*.84,my-.12*h,e*w*.42,s*.75,true,.08);tooth(L*.95,my+.08*h,e*w*.26,s*.42,false)}}
  else if(d===4)put('j4',null,b,at(L*.98,h*(id===1?.25:.12),0),q,Math.max(w*.72,.062)*k*1.15);
- else if(d===5){const s=Math.max(h*1.05,.095);for(const e of [1,-1]){tooth(L*.80,my-.22*h,e*w*.60,s*1.2,true,.12);tooth(L*.92,my-.18*h,e*w*.30,s*.62,true);tooth(L*.58,my-.18*h,e*w*.80,s*.62,true,.1)}}
- else if(d===6){const s=Math.max(h*.42,.045);for(const e of [1,-1])for(let i=0;i<5;i++){const t=i/4;tooth(L*(1-.95*t),my+.08*h,e*w*(.18+.78*Math.sqrt(t)),s*(i===1?1.7:1),false,.08);tooth(L*(.95-.90*t),my-.16*h,e*w*(.12+.80*Math.sqrt(t)),s*(i===1?1.3:.85),true,.08)}}
+ else if(d===5){const s=Math.min(.12,Math.max(h*1.05,.095));for(const e of [1,-1]){tooth(L*.80,my-.22*h,e*w*.60,s*1.2,true,.12);tooth(L*.92,my-.18*h,e*w*.30,s*.62,true);tooth(L*.58,my-.18*h,e*w*.80,s*.62,true,.1)}}
+ else if(d===6){const s=Math.min(.06,Math.max(h*.42,.045));for(const e of [1,-1])for(let i=0;i<5;i++){const t=i/4;tooth(L*(1-.95*t),my+.08*h,e*w*(.18+.78*Math.sqrt(t)),s*(i===1?1.7:1),false,.08);tooth(L*(.95-.90*t),my-.16*h,e*w*(.12+.80*Math.sqrt(t)),s*(i===1?1.3:.85),true,.08)}}
  else if(d===7)for(const e of [1,-1]){const s=Math.max(w*1.05,.10)*k*1.05;put('j7',e>0?'R':'L',b,at(L*.05,my*.55,e*(w*.75+s*.32)),q,s)}
 }
 
@@ -221,22 +221,25 @@ function hidden(geo,id,d,lv,skel){
  const g=new THREE.BufferGeometry();for(const [n,a] of Object.entries(geo.attributes))g.setAttribute(n,a);
  g.setIndex(geo.index);g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;
  const P=geo.attributes.position,SI=geo.attributes.skinIndex,SW=geo.attributes.skinWeight,names=skel?skel.bones.map(b=>b.name):null,A=ANCHORS[id],n=P.count,arr=new Uint8Array(n*4),o=[0,0,0,0];
- const wOf=names?names.map(b=>/^(body|tail)/.test(b)?1:/^neck/.test(b)?.75:/^wing/.test(b)?.85:/^(leg|arm)/.test(b)?.35:0):null;
+ const wOf=names?names.map(b=>/^(body|tail)/.test(b)?1:/^neck/.test(b)?(id===2?.25:.75):/^wing/.test(b)?.85:/^(leg|arm)/.test(b)?.35:0):null;
  const hOf=names?names.map(b=>/^(head|neck2)$/.test(b)?1:0):null;
  /* границы туловища по высоте в каждом сечении вдоль тела */
  let x0=9,x1=-9;const B=24,lo=new Float32Array(B).fill(9),hi=new Float32Array(B).fill(-9),W=new Float32Array(n),HW=new Float32Array(n);
  for(let i=0;i<n;i++){let w=0,hw=0;if(names)for(let q=0;q<4;q++){const s=SW.getComponent(i,q);if(s){const b=SI.getComponent(i,q);w+=wOf[b]*s;hw+=hOf[b]*s}}else w=1;W[i]=w;HW[i]=hw;if(w>.7){const x=P.getX(i);x0=Math.min(x0,x);x1=Math.max(x1,x)}}
+ /* сова и енот стоят столбиком: у них «спина» сзади, а не сверху */
+ const up=id===2||id===4,U=up?i=>P.getY(i):i=>P.getX(i),T=up?i=>-P.getX(i):i=>P.getY(i);
+ if(up){x0=9;x1=-9;for(let i=0;i<n;i++)if(W[i]>.7){const y=U(i);x0=Math.min(x0,y);x1=Math.max(x1,y)}}
  const bin=x=>Math.min(B-1,Math.max(0,Math.floor((x-x0)/(x1-x0)*B)));
- for(let i=0;i<n;i++)if(W[i]>.7){const b=bin(P.getX(i)),y=P.getY(i);lo[b]=Math.min(lo[b],y);hi[b]=Math.max(hi[b],y)}
+ for(let i=0;i<n;i++)if(W[i]>.7){const b=bin(U(i)),y=T(i);lo[b]=Math.min(lo[b],y);hi[b]=Math.max(hi[b],y)}
  for(let pass=0;pass<3;pass++)for(let b=1;b<B-1;b++){lo[b]=(lo[b-1]+lo[b]*2+lo[b+1])/4;hi[b]=(hi[b-1]+hi[b]*2+hi[b+1])/4}
  const cov=Math.min(1,(lv-1)/4),c=[.70,.80,.88,.94,1][Math.min(5,lv)-1]||1,ey=A.g,yaw=A.j[1],cy=Math.cos(yaw),sy=Math.sin(yaw);
  for(let i=0;i<n;i++){
-  const x=P.getX(i),y=P.getY(i),z=P.getZ(i),b=bin(x);hideAt(d,cov,(x-x0)/(x1-x0),Math.min(1.1,Math.max(-.1,(y-lo[b])/(hi[b]-lo[b]+.001))),W[i],x,y,z,o);
+  const x=P.getX(i),y=P.getY(i),z=P.getZ(i),a=U(i),b=bin(a);hideAt(d,cov,(a-x0)/(x1-x0),Math.min(1.1,Math.max(-.1,(T(i)-lo[b])/(hi[b]-lo[b]+.001))),W[i],x,y,z,o);
   let m=o[0];
   if(HW[i]>.4){
    if(d===4){let k=0;for(const [p,r] of ey){const dx=x-p[0],dy=(y-p[1])*1.5+.15*Math.abs(z-A.hc[2]),dz=z-p[2];k=Math.max(k,1-sm(Math.hypot(dx*.8,dy,dz)/(r*3.2),.72,1.0))}if(k>.01){m=k*HW[i];o[1]=.008;o[2]=.009;o[3]=.011}}        /* маска енота */
-   if(d===6){const f=(x-A.j[0][0])*cy-(z-A.j[0][2])*sy,k=sm(f,-.16,.02)*HW[i]*.9;if(k>m){m=k;o[1]=.86;o[2]=.82;o[3]=.78}}                  /* белая морда опоссума */
-   if(d===5){const k=sm(y,A.hc[1]+.02,A.hc[1]+.07)*HW[i];if(k>m){m=k;o[1]=.84;o[2]=.82;o[3]=.74}}
+   if(d===6){const f=(x-A.j[0][0])*cy-(z-A.j[0][2])*sy,k=sm(f,-.16,.02)*HW[i]*.9*(id===0?0:1);if(k>m){m=k;o[1]=.86;o[2]=.82;o[3]=.78}}                  /* белая морда опоссума */
+   if(d===5&&id!==0){const k=sm(y,A.hc[1]+.02,A.hc[1]+.07)*HW[i];if(k>m){m=k;o[1]=.84;o[2]=.82;o[3]=.74}}
   }
   arr[i*4]=Math.min(255,Math.max(0,m*c*255));arr[i*4+1]=Math.min(255,o[1]*255);arr[i*4+2]=Math.min(255,o[2]*255);arr[i*4+3]=Math.min(255,o[3]*255);
  }

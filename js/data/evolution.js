@@ -13,7 +13,7 @@ export const TREES=[
   paths:[
    {id:'dragon',color:'#ff8a3c',n:['Дракогусь','Дракогусак','Dragoose'],role:['Огонь и быстрый урон','Вогонь і швидка шкода','Fire and fast damage'],steps:[
     [{id:'I',n:['Огненный зоб','Вогняне воло','Fire Crop'],eff:{burn:{p:.3,t:3}},look:['Горло светится изнутри, клюв темнеет к кончику','Горло світиться зсередини, дзьоб темніє до кінчика','The throat glows from within, the beak darkens to the tip']}],
-    [{id:'IIa',n:['Крылья дракона','Крила дракона','Dragon Wings'],eff:{spd:.135,ult:.39},look:['За своими крыльями вырастает вторая пара, кожистая','За своїми крилами виростає друга пара, шкіряста','A second, leathery pair grows behind the wings']},
+    [{id:'IIa',n:['Крылья дракона','Крила дракона','Dragon Wings'],eff:{spd:.135,ult:.39},look:['Вместо обычных крыльев вырастают огромные кожистые','Замість звичайних крил виростають величезні шкірясті','Huge leathery wings grow in place of the old ones']},
      {id:'IIb',n:['Хвост-факел','Хвіст-смолоскип','Torch Tail'],eff:{burn:{p:.20,t:3},atk:.05},look:['Хвост длиннее, на конце горит пламя','Хвіст довший, на кінці горить полумʼя','A longer tail with a flame at the tip']}],
     [{id:'IIIa',n:['Рога-угли','Роги-жарини','Ember Horns'],eff:{crit:10,critDmg:.23},look:['Два чёрных рога с тлеющими трещинами','Два чорні роги з тліючими тріщинами','Two black horns with smouldering cracks']},
      {id:'IIIb',n:['Раскалённая чешуя','Розпечена луска','Molten Scales'],eff:{reflect:.15,arm:8,hp:.02},look:['Тёмная чешуя, между пластинами жар','Темна луска, між пластинами жар','Dark scales with heat between them']}],
@@ -24,7 +24,7 @@ export const TREES=[
    ]},
    {id:'armor',color:'#c8cfd6',n:['Бронегусь','Бронегусак','Armor Goose'],role:['Броня и удар в ответ','Броня й удар у відповідь','Armor and hitting back'],steps:[
     [{id:'I',n:['Костяные перья','Кістяне пірʼя','Bone Feathers'],eff:{arm:5.5,hp:.055},look:['Перья на груди и плечах становятся костяными пластинами','Пірʼя на грудях і плечах стає кістяними пластинами','Chest and shoulder feathers turn into bone plates']}],
-    [{id:'IIa',n:['Крылья-щиты','Крила-щити','Shield Wings'],eff:{barrier0:.085},look:['Поверх крыльев нарастают два костяных щита','Поверх крил наростають два кістяні щити','Two bone shields grow over the wings']},
+    [{id:'IIa',n:['Крылья-щиты','Крила-щити','Shield Wings'],eff:{barrier0:.085},look:['Вместо крыльев вырастают два костяных щита','Замість крил виростають два кістяні щити','Two bone shields grow in place of the wings']},
      {id:'IIb',n:['Гребень-таран','Гребінь-таран','Ram Crest'],eff:{first:1,atk:.095},look:['Острый костяной клин от клюва до затылка','Гострий кістяний клин від дзьоба до потилиці','A sharp bone wedge from beak to nape']}],
     [{id:'IIIa',n:['Шипы на боках','Шипи на боках','Side Spikes'],eff:{reflect:.16,hp:.09},look:['Два ряда шипов вдоль тела','Два ряди шипів уздовж тіла','Two rows of spikes along the body']},
      {id:'IIIb',n:['Каменные лапы','Камʼяні лапи','Stone Feet'],eff:{taken:.09,ccRes:.6,hp:.04},look:['Лапы толстые и каменные','Лапи товсті й камʼяні','Thick legs of stone']}],

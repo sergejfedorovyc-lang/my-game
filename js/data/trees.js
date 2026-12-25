@@ -54,7 +54,7 @@ export const HERO_TREES=[
    ]},
    {id:'storm',color:'#6fd2ff',n:['Грозовая сова','Грозова сова','Storm Owl'],role:['Молнии и скорость','Блискавки й швидкість','Lightning and speed'],steps:[
     [{id:'I',n:['Заряженные перья','Заряджене пірʼя','Charged Feathers'],eff:{stunHit:{c:.14,t:.8},atk:.08},look:['Между перьями проскакивают голубые искры','Між пірʼям проскакують блакитні іскри','Blue sparks jump between the feathers']}],
-    [{id:'IIa',n:['Вторая пара крыльев','Друга пара крил','Second Pair of Wings'],eff:{spd:.2,atk:.05},look:['Под крыльями вырастает вторая пара','Під крилами виростає друга пара','A second pair grows under the wings']},
+    [{id:'IIa',n:['Грозовые крылья','Грозові крила','Storm Wings'],eff:{spd:.2,atk:.05},look:['Вместо сложенных крыльев вырастают новые, широко раскрытые','Замість складених крил виростають нові, широко розкриті','New wings grow in place of the folded ones, spread wide']},
      {id:'IIb',n:['Громоотводы','Громовідводи','Lightning Rods'],eff:{adr:.73,atk:.085},look:['Кисточки на голове превращаются в медные рога','Китиці на голові стають мідними рогами','The ear tufts become copper horns']}],
     [{id:'IIIa',n:['Цепной разряд','Ланцюговий розряд','Chain Discharge'],eff:{echo:{n:4,m:1.15}},look:['Вдоль крыльев бьёт молния, она повторяет удар','Уздовж крил бʼє блискавка, вона повторює удар','Lightning along the wings repeats the strike']},
      {id:'IIIb',n:['Статический пух','Статичний пух','Static Fluff'],eff:{reflect:.29,slowHit:{c:.35,t:2.5},hp:.085},look:['Перья встали дыбом, сова круглая и искрит','Пірʼя стало дибки, сова кругла й іскрить','Feathers stand on end, the owl is round and sparking']}],

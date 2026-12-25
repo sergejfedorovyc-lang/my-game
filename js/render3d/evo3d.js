@@ -201,6 +201,7 @@ const flameFn=(size,rise,spread=.05)=>(s,k,p,t,st)=>{
 
 /* ---------- посадка деталей ---------- */
 const V=a=>new THREE.Vector3(...a),_v=new THREE.Vector3(),_q=new THREE.Quaternion();
+const OWN_WING=/^(dragon_IIa|armor_IIa|storm_IIa|storm_IVa|hive_IVb)$/,OWN_TAIL=/^(dragon_IIb|hive_IIb|undead_IIa|trick_IIb|plague_IIb|titan_IIb|reactor_IIb|garden_IIb|moon_IIb0?)$/;
 const BACK_ON_SHELL=/^(b2a|b3a|b3b|b4a|b4b)$/;
 export function attachEvo(rig,key){
  const kit=KIT[key];if(!kit)return;
@@ -216,9 +217,10 @@ export function attachEvo(rig,key){
  const hold=n=>{if(holders[n])return holders[n];const g=new THREE.Group();inv[n].decompose(g.position,g.quaternion,g.scale);bone[n].add(g);return holders[n]=g};
  const want=new Set(Object.keys(L).map(id=>L.b1b&&BACK_ON_SHELL.test(id)?id+'_s':id));
  for(const m in REPLACED[key]||{})if(L[m])for(const x of REPLACED[key][m])want.delete(x);
+ if(rig.cut)for(const m of [...want])if(rig.cut.geneWing&&OWN_WING.test(m)||rig.cut.geneTail&&OWN_TAIL.test(m))want.delete(m);   /* пара крыльев и хвост только одни: чужие, если они надеты */
  const stageOf=m=>L[m]||L[m.replace(/_s$/,'')]||4;
  for(const e of kit.meshes){
-  if(!want.has(e.mut))continue;
+  if(!want.has(e.mut)||rig.cut?.geneTail&&e.bone==='tail'||rig.cut?.geneWing&&/^wing/.test(e.bone))continue;
   const m=new THREE.Mesh(stageGeo(e,stageOf(e.mut)),e.mat==='skin'?skin.material:e.mat==='skinghost'?ghostMat(skin.material):evoMat(e.mat));
   m.castShadow=!m.material.transparent&&(m.geometry.index?.count||0)>600;m.receiveShadow=true;m.frustumCulled=false;
   const h=hold(e.bone);
@@ -240,6 +242,7 @@ export function attachEvo(rig,key){
    g.position.copy(e.mat==='quill'?_v.set(-.35,1,0):e.geo.boundingSphere.center);
    m.position.copy(g.position).negate();g.add(m);h.add(g);E[e.mat==='quill'?'quills':'heart']=g;
   }else h.add(m);
+  if(rig.cut?.wing&&e.mut==='dragon_IVa'&&e.bone==='body')m.position.y-=.05;   /* шипы садятся на спину, где крыла уже нет */
   if(e.mat==='lidc'){m.visible=false;(E.lids||(E.lids=[])).push({m,ph:e.tag==='e1'?.4:e.tag==='e0'?.13:.75})}
  }
  /* головы гидры */
@@ -279,7 +282,7 @@ function ghostMat(src){           /* полупрозрачный двойник
 function effectsAll(rig,meta,hold,want,stageOf){
  const E=rig.evo;
  for(const f of meta.fx||[]){
-  if(!want.has(f.m))continue;
+  if(!want.has(f.m)||rig.cut?.geneTail&&f.b==='tail')continue;
   const B=hold(f.b),sz=/^[hb]\d/.test(f.m)?SIZE[stageOf(f.m)]:1,i=f.i||0,P=V(f.p);
   if(f.t==='glow'){const s=sprite(rig,B,'glow',f.c);s.position.copy(P);s.scale.setScalar(f.s*sz);E.fx.push((t,st)=>{s.material.opacity=((f.a||.2)+(f.w||0)*Math.sin(t*(f.f||2)+P.z*5+P.x*3)+(f.pw||.2)*st.power+(f.bar||0)*st.bar+(f.hurt||0)*(1-rig.hp))*st.a})}
   else if(f.t==='heart'){const s=sprite(rig,B,'glow',f.c||'#ff4a35');s.position.copy(P);s.scale.setScalar(f.s);E.heartGlow=s}
@@ -322,7 +325,7 @@ function moveTags(rig,E,t,st,act,hit){
 function effects(rig,meta,hold){
  const E=rig.evo,L=E.L,sh=!!L.b1b;
  const fire='#ff7a22',gold='#ffb53a';
- if(L.dragon_IIb)emitter(rig,hold('tail'),V(meta.flameTail),7,'flame',fire,true,flameFn(.34,.34),1.5);
+ if(L.dragon_IIb&&!rig.cut?.geneTail)emitter(rig,hold('tail'),V(meta.flameTail),7,'flame',fire,true,flameFn(.34,.34),1.5);
  if(L.dragon_I){                                     /* жар в горле и искры из клюва */
   const s=sprite(rig,hold('neck1'),'glow',fire);s.position.set(.70,1.36,0);s.scale.set(.6,.75,1);
   E.fx.push((t,st)=>{s.material.opacity=(.20+.08*Math.sin(t*2.6)+.35*st.power)*st.a});

@@ -13,6 +13,7 @@
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { addGear, gearList } from './gear.js';
+import { cutParts, bareSkin } from './strip.js';
 import { attachEvo, evoAsset, evoDispose, evoFrame, evoPre, evoSkip, evoTint } from './evo3d.js';
 import { attachGenes, geneAsset, geneDispose, geneFrame, geneTint, hasGenes, onlyEvo } from './gene3d.js';
 import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
@@ -370,6 +371,7 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look
  CUR=null;
  addGear(rig,d,accent,lvl,star);
  seat(root);
+ if(look&&rig.glb)cutParts(rig,gk);                    /* новая часть вырастает вместо своей, а не поверх */
  if(own&&rig.glb)attachEvo(rig,gk);
  if(hasGenes(look)&&!code){geneAsset();if(rig.glb)attachGenes(rig)}
  /* свои копии материалов у каждой модели: вспышка удара не красит соперника того же вида */
@@ -386,6 +388,7 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look
  }
  if(rig.evo)evoTint(rig);
  if(rig.gen)geneTint(rig);
+ if(rig.cut?.wing)bareSkin(rig);
  if(!rig.glb){bake(root);addShells(rig)}
  root.userData.rig=rig;
  return root;

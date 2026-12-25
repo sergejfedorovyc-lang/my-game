@@ -1,5 +1,5 @@
 import { SFX, haptic, musicStart, musicStop, sound, unlockAudio } from './audio/audio.js';
-import { combatAttack, combatBlock, combatJump, combatMutate, combatParry, combatSlots, combatUltimate, startFight } from './battle/engine.js';
+import { combatAttack, combatBlock, combatDodge, combatJump, combatMutate, combatParry, combatSlots, combatUltimate, startFight } from './battle/engine.js';
 import { applyDoubleReward, endBattle, leaveBattle } from './battle/result.js';
 import { T } from './core/i18n.js';
 import { icon } from './core/icons.js';
@@ -23,7 +23,7 @@ import { ascendView, commit, exportModal, importModal, render, runesView, skinsV
 
 /* ---------- shared action handler ---------- */
 export let actionBusy=false;
-export const NO_TAP_FEEDBACK=new Set(['attack','parry','mutate','combatSlot','jump','block','autofight','ultimate']);
+export const NO_TAP_FEEDBACK=new Set(['attack','parry','mutate','combatSlot','jump','block','dodge','autofight','ultimate']);
 export const FROZEN_ALLOWED=new Set(['double','finish','close','toggle']);
 export async function handleAction(action,v){
  const n=Number(v);
@@ -365,12 +365,16 @@ export async function handleAction(action,v){
   case 'parry':combatParry();break;
   case 'jump':combatJump();break;
   case 'block':combatBlock();break;
+  case 'dodge':combatDodge();break;
+  case 'fightView':S.fight3d=!n;save();huntModal();break;
   case 'autofight':{
    if(!battle)break;
    battle.af=!battle.af;
    S.autofight=battle.af;save();
    toast(battle.af?T('Авто-бой включён','Авто-бій увімкнено','Auto-battle on')
     :T('Авто-бой выключен','Авто-бій вимкнено','Auto-battle off'));
+   const k3=document.querySelector('.k3.autofight');
+   if(k3){k3.classList.toggle('active',battle.af);k3.querySelector('svg').outerHTML=icon(battle.af?'pause':'sword',18)}
    const btnEl=document.querySelector('.combat-btn.auto');
    if(btnEl){
     btnEl.classList.toggle('active',battle.af);
@@ -439,6 +443,8 @@ document.addEventListener('click',async event=>{
   actionBusy=false;
  }
 });
+/* кнопки объёмного боя срабатывают от касания, даже когда другой палец держит стик */
+document.addEventListener('combat-tap',e=>{if(!adRunning&&!overlayOpen)handleAction(e.detail.a,e.detail.v)});
 document.addEventListener('change',e=>{
  const el=e.target;
  switch(el.id){
@@ -461,7 +467,15 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyW'){e.preventDefault();combatJump()}
  if(e.code==='KeyR')combatBlock();
  if(e.code==='KeyA')handleAction('autofight','');
+ if(e.code==='ShiftLeft')combatDodge();
+ arrow(e.code,1);
 });
+document.addEventListener('keyup',e=>arrow(e.code,0));
+/* на компьютере вместо стика стрелки */
+function arrow(code,v){
+ const s=battle?.space?.stick;if(!s)return;
+ if(code==='ArrowUp')s.y=v;if(code==='ArrowDown')s.y=-v;if(code==='ArrowRight')s.x=v;if(code==='ArrowLeft')s.x=-v;
+}
 try{
  if(tgAtLeast('6.1')){
  TG?.BackButton?.onClick(()=>{

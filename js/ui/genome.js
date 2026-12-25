@@ -3,7 +3,7 @@
    Правила в js/game/genome.js, данные в js/data/genes.js.
    ============================================================ */
 import { SFX, haptic, sound } from '../audio/audio.js';
-import { mountCapsule, portrait } from '../render3d/scenes.js';
+import { mountCapsule, portrait, use3D } from '../render3d/scenes.js';
 import { ensureAsset, HERO_GLB } from '../render3d/models.js';
 import { geneAsset } from '../render3d/gene3d.js';
 import { fighter } from '../art/animals.js';
@@ -51,6 +51,7 @@ export function huntModal(){
  const list=huntList(),rank=league();
  modal(T('Кого бьём?','Кого бʼємо?','Who do we fight?'),`
  <p class="note mb-3">${T(`Из побеждённого может выпасть его часть. Шанс ${pct(LOOT_CHANCE[rank])}, после ${LOOT_PITY} пустых побед выпадет точно.`,`З переможеного може випасти його частина. Шанс ${pct(LOOT_CHANCE[rank])}, після ${LOOT_PITY} порожніх перемог випаде точно.`,`A beaten foe can drop its part. Chance ${pct(LOOT_CHANCE[rank])}, guaranteed after ${LOOT_PITY} dry wins.`)}${S.dry>=LOOT_PITY?` <b class="green">${T('Сейчас выпадет точно.','Зараз випаде точно.','Guaranteed now.')}</b>`:''}</p>
+ ${use3D()||/[?&]fight=/.test(location.search)?`<div class="view3"><span class="label">${T('Вид боя','Вид бою','Fight view')}</span>${segment([T('Объёмный 3D','Обʼємний 3D','Full 3D'),T('Прежний сбоку','Попередній збоку','Side view')],S.fight3d?0:1,'fightView')}</div>`:''}
  <div class="stack">${list.map((h,k)=>{
   const f=foeOf(h),mu=mutationsIn(f.look),mc=mutantChance(mu),con=S.contracts.find(c=>c.hero===h.id&&!c.claimed&&c.done<c.need);
   return `<div class="card hunt" style="margin:0">

@@ -397,7 +397,7 @@ export function profileView(){
  ${btn(S.premium?T('Отключить Premium','Вимкнути Premium','Disable Premium'):
  T('Активировать демо-Premium','Активувати демо-Premium','Activate demo Premium'),'premium','','full '+(S.premium?'ghost':'greenbtn'))}
  </div>
- <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v5.1 · LOCAL DEMO</div>`;
+ <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v5.2 · LOCAL DEMO</div>`;
 }
 export function activeInputId(){
  const el=document.activeElement;

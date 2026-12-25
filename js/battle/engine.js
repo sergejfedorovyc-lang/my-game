@@ -1,4 +1,5 @@
 import { mountArena } from '../render3d/scenes.js';
+import { mountArena3D } from '../render3d/arena3d.js';
 import { makeCanvas, portraitRO, setPortraitContexts, setStageCtx } from '../art/capsule.js';
 
 import { SFX, haptic, sound, musicBattle } from '../audio/audio.js';
@@ -21,6 +22,8 @@ import { currentStats, getItem, hasSlot, league, mutationCount, partEffectMult, 
 import { btn, modal, toast } from '../ui/dom.js';
 import { updateHeader } from '../ui/header.js';
 import { battle, setBattle } from '../ui/state.js';
+import { DODGE_CD, REACH, behind, dodgeRoll, engage, hopBack, inZone, makeSpace, moveFighter, openZone, releaseZone, stepSpace, toward } from './space.js';
+import { fight3D, pad3D, bindPad } from '../ui/pad3d.js';
 
 export function startFight(k=0){
  chosen=k;
@@ -148,7 +151,9 @@ export function beginBattle(paid=false){
  $('main').style.padding='0';
  $('main').classList.add('battle-mode');
 
- $('main').innerHTML=`
+ const v3=fight3D();
+ if(v3)makeSpace(battle);
+ $('main').innerHTML=v3?pad3D():`
  <div class="battle-screen">
  <div class="between">
  ${btn(icon('back',17),'retreat','','ghost')}
@@ -184,8 +189,11 @@ export function beginBattle(paid=false){
   ${combatButton('autofight',S.autofight?'pause':'sword',T('Авто-бой','Авто-бій','Auto-battle'),'','auto')}
  </div>
  </div>`;
- battle.ctx=makeCanvas($('arena'),360,285);
- battle.gl=mountArena($('arenaWrap'),$('arena'));
+ if(v3){battle.gl=mountArena3D($('arenaWrap'),$('arena'));bindPad()}
+ else{
+  battle.ctx=makeCanvas($('arena'),360,285);
+  battle.gl=mountArena($('arenaWrap'),$('arena'));
+ }
  battle.log=T('Арена активирована','Арену активано','Arena online');
  combatSlots();
  battleHUD(true);
@@ -249,7 +257,8 @@ export function combatUltimate(){
  floating(p,ultName(p).toUpperCase(),Y,1.6);
  b.flash=Math.max(b.flash||0,.2);b.shake=Math.max(b.shake||0,6);b.hitstop=Math.max(b.hitstop||0,.1);
  SFX.perfect();haptic('heavy');
- useUltimate(p,e);
+ if(b.space){p.adr=0;b.space.ult=1;engage(p,e,()=>useUltimate(p,e),{speed:13})}
+ else useUltimate(p,e);
 }
 export function combatButton(action,ic,label,extra='',cls=''){
  return `<button data-a="${action}" class="combat-btn ${action} ${cls}">
@@ -331,6 +340,7 @@ export function battleHUD(force=false){
   ['mutate',clamp(b.mutCD/4.5,0,1)],
   ['jump',clamp(p.cd*effectiveSpeed(p)/.95,0,1)],
   ['block',clamp((b.blockCD||0)/BLOCK_CD,0,1)],
+  ['dodge',clamp((b.dodgeCD||0)/DODGE_CD,0,1)],
   ['ultimate',clamp(1-p.adr/100,0,1)]
  ];
  for(const [key,value] of cds){
@@ -370,12 +380,14 @@ export function showBuffBanner(text,color=G){
  showBuffBanner.timer=setTimeout(()=>el.classList.remove('show'),780);
 }
 export function floating(f,text,color,size=1){
- battle.texts.push({x:f.x+rand(-12,12),y:116+rand(-12,9),text,color,life:.9,size});
+ const ox=rand(-12,12);
+ battle.texts.push({f,ox,x:f.x+ox,y:116+rand(-12,9),text,color,life:.9,size});
 }
 export function impact(f,heavy=false){
  const b=battle;
  f.hit=.24;f.vx+=(f.player?-1:1)*(heavy?220:120);
  b.shake=heavy?7:3;b.flash=heavy?.16:.07;
+ if(b.space){b.space.hits.push({f,heavy});haptic(heavy?'heavy':'light');return}   /* искры рисует 3D-сцена */
  b.spikes=b.spikes||[];
  b.spikes.push({x:f.x,y:rand(120,150),life:.22,max:.22,heavy});
  for(let i=0;i<(heavy?19:9);i++){
@@ -434,6 +446,7 @@ export function strike(a,d,mult=1,opts={}){
  const b=battle;
  if(!b||a.hp<=0||d.hp<=0)return;
  const am=a.mods||neutralMods(), dm=d.mods||neutralMods();
+ if(b.space&&d.dodge>0){dodged(d);return}
  if(d.E?.counter&&d.stun<=0&&Math.random()<d.E.counter.c&&a.inv<=0)hurt(a,d.atk*d.E.counter.m*(1-Math.min(.72,a.arm/100)));
  if(d.inv>0||d.guard>0||d.shield>0){
   if(d.shield>0){d.shield=0;if(d.E?.healParry)heal(d,d.max*d.E.healParry)}
@@ -456,7 +469,8 @@ export function strike(a,d,mult=1,opts={}){
  const evade=d.eva/100+(d.evasion>0?.25:0)+
  (a.id===0?affinity(d,2)*.15:0);
  if(!opts.sure&&Math.random()<evade){
-  d.vx+=(d.player?-1:1)*95;
+  if(b.space&&!d.rush){dodgeRoll(d,a,Math.random()<.5?1:-1,-.3);d.dodge=0}
+  else d.vx+=(d.player?-1:1)*95;
   floating(d,T('УВОРОТ','УХИЛ','DODGE'),C);
   SFX.whoosh(d.player?1:-1);
   return;
@@ -485,6 +499,8 @@ export function strike(a,d,mult=1,opts={}){
  if(a.id===0&&d.id===1)damage*=1.32;
  if(a.id===1&&d.id===2)damage*=1.15;
  damage*=1-(DE.taken||0);
+ const back=b.space&&behind(a,d);if(back)damage*=BACKSTAB;
+ if(a.counter>0){a.counter=0;damage*=COUNTER;floating(a,T('КОНТРУДАР','КОНТРУДАР','COUNTER'),Y,1.25);if(!opts.noCrit)b.hitstop=Math.max(b.hitstop||0,.09)}
  damage=Math.max(1,Math.round(damage));
  {const ab=Math.min(d.bar,damage);d.bar-=ab;d.hp-=damage-ab}      /* сначала тратится костяной щит */
  a.hits=(a.hits||0)+1;
@@ -493,6 +509,7 @@ export function strike(a,d,mult=1,opts={}){
  impact(d,crit||mult>1.45);
  if(crit)SFX.crit();else SFX.hit(mult>1.45);
  floating(d,(crit?'CRIT ':'')+'−'+damage,crit?Y:'#ff6f7e',crit?1.3:1);
+ if(back&&!opts.noCrit)floating(a,T('СО СПИНЫ','ЗІ СПИНИ','BACKSTAB'),Y,1.1);
  if(crit)haptic('crit');
 
  /* blood rune: every hit cuts the target's healing by 10% for the rest of the fight */
@@ -570,6 +587,7 @@ export function queueBurst(a,d,count,mult,stun=0){
  }
 }
 export function dash(a,d){
+ if(battle.space){a.action=.24;return}      /* в объёме боец уже добежал сам: см. engage */
  a.x=clamp(d.x+(a.player?-63:63),38,322);
  a.action=.24;
  a.vx=(a.player?1:-1)*55;
@@ -586,6 +604,8 @@ export function combatAttack(charge=0){
  p.combo=p.comboT>0?p.combo+1:1;p.comboT=1.8;
  const comboBonus=1+Math.min(.35+(p.E?.combo||0),(p.combo-1)*.07);
  SFX.whoosh(1);
+ engage(p,e,ok=>{
+ if(!ok){floating(p,T('ДАЛЕКО','ДАЛЕКО','TOO FAR'),C);return}
  dash(p,e);p.attacks++;
  if(p.combo>=3)floating(p,'×'+p.combo+' +'+Math.round((comboBonus-1)*100)+'%',G,1.3);
  /* враг иногда закрывается: чаще против длинной серии и тяжёлого удара */
@@ -601,6 +621,7 @@ export function combatAttack(charge=0){
   b.log=charge>0?T('Тяжёлый удар','Важкий удар','Heavy strike'):T('Рывок и удар','Ривок та удар','Dash strike');
  }
  b.hitstop=Math.max(b.hitstop||0,charge>0?.06:.03);
+ });
 }
 export function combatJump(){
  const b=battle;if(!b||b.ended||b.transition)return;
@@ -608,11 +629,34 @@ export function combatJump(){
  if(p.cd>0||p.stun>0||p.hp<=0)return;
  p.cd=.95/effectiveSpeed(p);
  p.guard=.4;
- p.x=clamp(p.x+46,38,322);
+ if(!b.space)p.x=clamp(p.x+46,38,322);
  SFX.whoosh(1);haptic('light');
  b.log=T('Прыжок-удар','Стрибок-удар','Leap strike');
- strike(p,e,1.35,{sure:false});
- b.hitstop=Math.max(b.hitstop||0,.04);
+ engage(p,e,()=>{
+  if(b.space)p.action=.24;
+  strike(p,e,1.35,{sure:false});
+  b.hitstop=Math.max(b.hitstop||0,.04);
+ },{arc:1.15});
+}
+/* ---------- только в объёмном бою ---------- */
+export const BACKSTAB=1.25;
+/* первый удар после того, как враг промахнулся сильной атакой */
+export const COUNTER=1.7;
+/* удар прошёл мимо в самый момент уклонения: короткое замедление и немного ульты */
+function dodged(d){
+ floating(d,T('УВОРОТ','УХИЛ','DODGE'),C,1.2);
+ SFX.whoosh(d.player?1:-1);
+ if(d.player&&!d.saved){d.saved=true;battle.slow=.4;gainAdr(d,8);haptic('light')}
+}
+export function combatDodge(x,y){
+ const b=battle;if(!b?.space||b.ended||b.transition)return;
+ const p=b.p;
+ if(b.dodgeCD>0||p.stun>0||p.hp<=0)return;
+ b.dodgeCD=DODGE_CD;
+ const s=b.space.stick;
+ dodgeRoll(p,b.e,x??s.x,y??s.y);
+ SFX.whoosh(-1);haptic('light');
+ b.log=T('Уклонение','Ухиляння','Dodge');
 }
 export const BLOCK_CD=2.2;
 export function combatBlock(){
@@ -634,8 +678,11 @@ export function combatParry(){
   const perfect=b.telegraph<=.16*(1+(p.E?.parryWin||0));
   b.telegraph=0;b.ai=1.5;
   const brokeUlt=!!b.ultE;b.ultE=false;
-  p.guard=.55;e.stun=perfect?1.05:.8;dash(p,e);
-  strike(p,e,(perfect?3.1:2.15)*(1+(p.E?.parry||0)),{sure:true,sureCrit:perfect});
+  p.guard=.55;e.stun=perfect?1.05:.8;
+  engage(p,e,()=>{
+   dash(p,e);
+   strike(p,e,(perfect?3.1:2.15)*(1+(p.E?.parry||0)),{sure:true,sureCrit:perfect});
+  },{speed:18});
   if(p.E?.healParry)heal(p,p.max*p.E.healParry);
   if(brokeUlt){e.adr=0;floating(e,T('УЛЬТА СОРВАНА','УЛЬТУ ЗІРВАНО','ULT BROKEN'),C,1.3)}
   b.log=perfect?T('ИДЕАЛЬНОЕ ПАРИРОВАНИЕ!','ІДЕАЛЬНЕ ПАРИРУВАННЯ!','PERFECT PARRY!')
@@ -653,7 +700,8 @@ export function combatParry(){
   }
   if(p.showHint)p.showHint=false;
  }else{
-  p.guard=.36;p.x=Math.max(30,p.x-50);p.vx=-95;
+  p.guard=.36;
+  if(b.space)hopBack(p,e,1.1);else{p.x=Math.max(30,p.x-50);p.vx=-95}
   SFX.whoosh(-1);
   b.log=T('Отскок','Відскок','Retreat');
  }
@@ -664,16 +712,16 @@ export function mutationEffect(type,p,e,scale=1){
  switch(type){
   case 0:p.speed=9*scale;break;
   case 1:p.skin=8*scale;break;
-  case 2:p.evasion=8*scale;p.guard=.5;p.x=35;break;
+  case 2:p.evasion=8*scale;p.guard=.5;if(b.space)hopBack(p,e,1.6);else p.x=35;break;
   case 3:
    b.telegraph=0;e.stun=2*scale;b.ai=2.35;e.vx=200;
    floating(e,'FEAR',R);break;
   case 4:p.regen=5*scale;break;
   case 5:
-   dash(p,e);queueBurst(p,e,3,1.05*scale);
+   engage(p,e,()=>{dash(p,e);queueBurst(p,e,3,1.05*scale)});
    e.bleed=5;e.bleedPower=p.atk*.26*scale*pm.bleed;break;
   case 6:p.inv=2.5*scale;break;
-  case 7:dash(p,e);queueBurst(p,e,5,.73*scale,1.25);break;
+  case 7:engage(p,e,()=>{dash(p,e);queueBurst(p,e,5,.73*scale,1.25)});break;
   case 8:steal(p,e);break;
   case 9:
    e.poison=6*scale+pm.poisonPlus;e.poisonPower=p.atk*.32*scale*pm.poison;
@@ -737,7 +785,7 @@ export function combatMutate(){
 }
 export function updateFighter(f,other,dt){
  const timers=['cd','stun','inv','immortal','slow','speed','skin','shield','evasion','mirror',
- 'regen','bleed','poison','suppress','hit','action','mutated','guard','stealCD','comboT','defCD'];
+ 'regen','bleed','poison','suppress','hit','action','mutated','guard','stealCD','comboT','defCD','counter'];
  for(const k of timers)f[k]=Math.max(0,(f[k]||0)-dt);
  if(f.comboT<=0)f.combo=0;
  /* rune: charged wind-up every 5s */
@@ -764,14 +812,18 @@ export function updateFighter(f,other,dt){
  if(f.mods?.regen)heal(f,f.max*f.mods.regen*dt);
  if(affinity(f,3))heal(f,(f.max-f.hp)*.042*affinity(f,3)*dt);
  if(affinity(f,1))heal(f,f.max*.009*affinity(f,1)*dt);
- if(f.action<=0)f.x+=(f.home-f.x)*Math.min(1,dt*3.1);
- f.x=clamp(f.x+f.vx*dt,28,332);
+ if(battle.space)moveFighter(f,other,dt);
+ else{
+  if(f.action<=0)f.x+=(f.home-f.x)*Math.min(1,dt*3.1);
+  f.x=clamp(f.x+f.vx*dt,28,332);
+ }
  f.vx*=Math.exp(-dt*9);
  for(const hit of [...f.burst]){
   hit.delay-=dt;
   if(hit.delay<=0){
    f.burst.splice(f.burst.indexOf(hit),1);
    if(hit.target===other&&f.hp>0&&other.hp>0){
+    if(battle.space&&toward(f,other).l>REACH+.35)battle.space.shots.push({f,d:other,t:0});
     strike(f,other,hit.mult,{noCrit:true});
     if(hit.last&&hit.stun)other.stun=hit.stun;
    }
@@ -779,8 +831,29 @@ export function updateFighter(f,other,dt){
  }
  resolveFatal(f,other);
 }
+const WIND=.18;
+function foeStrike(e,p){
+ SFX.whoosh(-1);
+ engage(e,p,ok=>{
+  if(!ok)return;
+  dash(e,p);
+  if(e.attacks%2===0&&Math.random()<affinity(e,7)){
+   queueBurst(e,p,3+Math.floor(Math.random()*3),.49,.48);
+  }else strike(e,p,1.02);
+ },{speed:9,max:.5});
+ battle.log=T('Враг атакует','Ворог атакує','Enemy attacks');
+}
+/* игрок вышел из-под сильного удара: враг ненадолго открыт */
+function foeMissed(e,p,t){
+ const b=battle;
+ e.stun=Math.max(e.stun,t);b.ai=Math.max(b.ai,1.2);p.counter=t+.3;
+ floating(e,T('ПРОМАХ!','ПРОМАХ!','MISSED!'),C,1.4);gainAdr(p,8);
+ b.slow=.35;haptic('light');SFX.whoosh(1);
+ b.log=T('Ушёл от удара! Бей, пока враг открыт','Ухилився! Бий, поки ворог відкритий','Dodged! Strike while the foe is open');
+}
 export function updateBattle(dt){
  const b=battle;if(!b||b.ended)return;
+ if(b.slow>0){b.slow-=dt;dt*=.4}           /* замедление после уклонения в последний миг */
  if(b.hitstop>0){
   b.hitstop=Math.max(0,b.hitstop-dt);
   b.shake=Math.max(0,b.shake-dt*38);
@@ -797,6 +870,7 @@ export function updateBattle(dt){
   if(b.afT<=0){
    b.afT=.12;
    if(b.telegraph>0&&b.parryCD<=0&&p.stun<=0)combatParry();
+   else if(b.space?.zone?.locked&&b.dodgeCD<=0&&inZone(b.space.zone,p))combatDodge(0,0);
    else if(p.cd<=0&&p.stun<=0){
     if(b.mutCD<=0&&p.hp/p.max<.45&&S.slots.some((id,i)=>hasSlot(i)&&getItem(id)?.q>0)){b.slot=S.slots.findIndex((id,i)=>hasSlot(i)&&getItem(id)?.q>0);combatMutate()}
     else if(p.adr>=100)combatUltimate();
@@ -826,6 +900,7 @@ export function updateBattle(dt){
   return;
  }
  updateFighter(p,e,dt);updateFighter(e,p,dt);
+ if(b.space)stepSpace(dt);
 
  if(p.hp<=0||e.hp<=0){
   if(e.hp<=0){
@@ -839,7 +914,7 @@ export function updateBattle(dt){
   }
   b.p=b.allies[b.pi];b.e=b.enemies[b.ei];
   b.p.burst=[];b.e.burst=[];
-  b.p.x=77;b.e.x=283;
+  b.p.x=77;b.e.x=283;if(b.space)makeSpace(b);
   b.ghostP=b.ghostE=100;b.ghostP=100;b.ghostE=100;
   hudCache.clear();
   b.ai=1.3;b.telegraph=0;b.transition=.75;
@@ -847,8 +922,11 @@ export function updateBattle(dt){
   return;
  }
 
- if(e.stun<=0){
-  if(b.telegraph>0){
+ if(e.stun<=0&&!e.rush){
+  if(e.windE>0){                               /* короткий замах перед обычным ударом: видно, что враг идёт */
+   e.windE-=dt;b.ai-=dt;e.pre=clamp(e.windE/WIND,0,1);
+   if(e.windE<=0){e.pre=0;foeStrike(e,p)}
+  }else if(b.telegraph>0){
    b.telegraph-=dt;
    e.pre=clamp(b.telegraph/.82,0,1);
    if(b.telegraph<=0){
@@ -857,10 +935,11 @@ export function updateBattle(dt){
      b.ultE=false;
      b.log=T('Ульта врага: ','Ульта ворога: ','Enemy ultimate: ')+ultName(e);
      b.shake=Math.max(b.shake||0,6);
-     useUltimate(e,p);
+     if(b.space)releaseZone(e,p,()=>useUltimate(e,p),()=>{e.adr=0;foeMissed(e,p,1.35)});
+     else useUltimate(e,p);
     }else{
-     dash(e,p);strike(e,p,2.05);
-     b.log=T('Сильная атака врага','Сильна атака ворога','Heavy enemy attack');
+     const land=()=>{dash(e,p);strike(e,p,2.05);b.log=T('Сильная атака врага','Сильна атака ворога','Heavy enemy attack')};
+     if(b.space)releaseZone(e,p,land,()=>foeMissed(e,p,1.1));else land();
     }
     b.ai=1.5/effectiveSpeed(e);
    }
@@ -871,20 +950,17 @@ export function updateBattle(dt){
     if(e.adr>=100){
      /* ульта врага всегда с предупреждением: её можно сорвать парированием */
      b.ultE=true;b.telegraph=1.0*(1+(p.E?.parryWin||0));
+     if(b.space)openZone(e,p,true);
      floating(e,T('УЛЬТА!','УЛЬТА!','ULT!'),R,1.4);
      SFX.telegraph();haptic('warning');
     }else if(e.attacks%3===0||Math.random()<.23){
      b.telegraph=.82*(1+(p.E?.parryWin||0));
+     if(b.space)openZone(e,p,false);
      SFX.telegraph();
      haptic('warning');
     }else{
-     SFX.whoosh(-1);
-     dash(e,p);
-     if(e.attacks%2===0&&Math.random()<affinity(e,7)){
-      queueBurst(e,p,3+Math.floor(Math.random()*3),.49,.48);
-     }else strike(e,p,1.02);
+     if(b.space)e.windE=WIND;else foeStrike(e,p);
      b.ai=1.13/effectiveSpeed(e);
-     b.log=T('Враг атакует','Ворог атакує','Enemy attacks');
     }
    }
   }

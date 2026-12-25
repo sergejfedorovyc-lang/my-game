@@ -22,7 +22,7 @@ export const fresh = () => ({
  inventory:[],
  chest:{queue:[],cap:80},
  slots:[null,null],runes:[null,null,null,null],runeOwned:[],second:false,
- premium:false,sound:true,music:true,vibration:true,lang:'ru',tutorialDone:false,autofight:false,
+ premium:false,sound:true,music:true,vibration:true,lang:'ru',tutorialDone:false,autofight:false,fight3d:true,tips3d:0,
  wins:0,losses:0,boost:0,
  daily:0,lastDaily:'',
  day:dayKey(),ads:0,contracts:[],
@@ -122,7 +122,7 @@ export function normalizeSave(raw){
  const owned=Array.isArray(d.runeOwned)?d.runeOwned.filter(id=>RUNE_BY_ID[id]):[];
  d.runeOwned=[...new Set([...owned,...d.runes.filter(Boolean)])];
  d.skinOwned=arr(d.skinOwned,HEROES.length).map((v,i)=>(Math.round(num(v,0))&7)|1|(1<<d.skin[i]));
- d.music=d.music!==false;d.autofight=!!d.autofight;
+ d.music=d.music!==false;d.autofight=!!d.autofight;d.fight3d=d.fight3d!==false;d.tips3d=Math.min(2,Math.max(0,Math.round(num(d.tips3d,0))));
  d.energyCap=ENERGY_CAP;
  d.messages=Array.isArray(d.messages)?d.messages.slice(-6):[];
  d.contracts=Array.isArray(d.contracts)?d.contracts:[];

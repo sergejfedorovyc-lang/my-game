@@ -390,6 +390,7 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look
  if(rig.gen)geneTint(rig);
  if(rig.cut?.wing)bareSkin(rig);
  if(!rig.glb){bake(root);addShells(rig)}
+ if(rig.glb&&rig.id===0){rig.flesh=[];root.traverse(o=>{if(o.isMesh&&o.material.name==='flesh'){o.visible=false;rig.flesh.push(o)}})}
  root.userData.rig=rig;
  return root;
 }
@@ -632,6 +633,8 @@ export function damageHero(root,hpFrac,scene,push=1){
  const rig=root.userData.rig;if(!rig)return;
  rig.hp=hpFrac;
  for(const w of rig.wounds)w.obj.visible=hpFrac<w.at;
+ /* плоть под перьями хвоста и крыльев видна, только когда они уже оторваны: со спины она торчала и у целого гуся */
+ if(rig.flesh)for(const m of rig.flesh)m.visible=rig.parts.some(p=>p.off);
  if(rig.skeleton)rig.skeleton.visible=hpFrac<.5;
  for(const p of rig.parts){
   if(p.off||hpFrac>=p.at)continue;

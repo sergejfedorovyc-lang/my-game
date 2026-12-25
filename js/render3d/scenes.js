@@ -6,6 +6,8 @@
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { buildHero, animateHero, damageHero, updateDebris, clearDebris, disposeHero, HERO3D, SHELLS, ASSETS } from './models.js';
+import { T } from '../core/i18n.js';
+import { clamp } from '../core/utils.js';
 
 /* ---------- поддержка и общий рендерер ---------- */
 let failed=false;
@@ -30,7 +32,7 @@ function makeRenderer(alpha=true){
  r.shadowMap.type=THREE.PCFSoftShadowMap;
  return r;
 }
-function getRenderer(){
+export function getRenderer(){
  if(renderer)return renderer;
  try{
   renderer=makeRenderer(true);
@@ -43,7 +45,7 @@ function getRenderer(){
    чёткость, потом выключаем мягкие тени. Обратно не повышаем, чтобы картинка не прыгала. */
 const QUALITY=[1.75,1.35,1,.85];
 let qLevel=0,qFrames=0,qSlow=0,qLast=0;
-function adapt(r){
+export function adapt(r){
  const now=performance.now();
  if(qLast&&document.visibilityState==='visible'){
   const dt=now-qLast;
@@ -60,7 +62,7 @@ function adapt(r){
  }
  qLast=now;
 }
-function sizeTo(el,w,h){
+export function sizeTo(el,w,h){
  const r=getRenderer();if(!r)return;
  const cw=Math.max(1,Math.round(w)),ch=Math.max(1,Math.round(h));
  const s=r.getSize(new THREE.Vector2());
@@ -87,8 +89,8 @@ export function studioEnv(r,tint=0x45e36a){
 }
 
 /* ---------- общие кусочки окружения ---------- */
-function glowMat(color,i=2){return new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:i,roughness:.4})}
-function metalMat(color='#2b323a',rough=.32){return new THREE.MeshStandardMaterial({color,metalness:.9,roughness:rough})}
+export function glowMat(color,i=2){return new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:i,roughness:.4})}
+export function metalMat(color='#2b323a',rough=.32){return new THREE.MeshStandardMaterial({color,metalness:.9,roughness:rough})}
 function tank(color,h=3.2,r=.55){
  const g=new THREE.Group();
  const glass=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,32,1,true),
@@ -159,6 +161,47 @@ function buildCapsuleScene(){
 }
 const tmpM=new THREE.Matrix4(),tmpQ=new THREE.Quaternion(),tmpV=new THREE.Vector3(),tmpS=new THREE.Vector3();
 
+/* ---------- герой крутится пальцем ----------
+   Палец вбок поворачивает модель, вверх-вниз по-прежнему листает страницу
+   (touch-action: pan-y в css). Отпустил — модель докручивается и остаётся,
+   как её повернули; через несколько секунд снова слегка покачивается. */
+const spin={yaw:-.25,vel:0,sway:1,idle:9,held:false,id:-1,t:0};
+const SPUN='genesis_spun';
+const spunBefore=()=>{try{return localStorage.getItem(SPUN)==='1'}catch{return true}};
+function bindSpin(stage){
+ if(stage.dataset.spin)return;stage.dataset.spin='1';
+ let id=null,x0=0,y0=0,x=0,tm=0;
+ if(!spunBefore()){
+  const h=document.createElement('div');h.className='spin-hint';
+  h.innerHTML=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c0-2.5 4-4.5 9-4.5s9 2 9 4.5-4 4.5-9 4.5"/><path d="M15 13.5l-3 3 3 3"/></svg>${T('Крути пальцем','Крути пальцем','Drag to turn')}`;
+  stage.appendChild(h);
+ }
+ stage.addEventListener('pointerdown',e=>{if(id!==null||e.target?.closest?.('[data-a]'))return;id=e.pointerId;x0=x=e.clientX;y0=e.clientY;tm=e.timeStamp;spin.vel=0});
+ stage.addEventListener('pointermove',e=>{
+  if(e.pointerId!==id)return;
+  if(!spin.held){
+   if(Math.abs(e.clientX-x0)<5||Math.abs(e.clientX-x0)<Math.abs(e.clientY-y0))return;
+   spin.held=true;x=e.clientX;tm=e.timeStamp;
+   try{stage.setPointerCapture(id)}catch{}
+   if(!spunBefore()){try{localStorage.setItem(SPUN,'1')}catch{}stage.querySelector('.spin-hint')?.remove()}
+   return;
+  }
+  const k=Math.PI*2/Math.max(240,stage.clientWidth*.85),d=(e.clientX-x)*k,dt=Math.max(8,e.timeStamp-tm)/1000;
+  spin.yaw+=d;spin.vel=spin.vel*.5+d/dt*.5;x=e.clientX;tm=e.timeStamp;
+ });
+ const end=e=>{if(e.pointerId!==id)return;id=null;if(spin.held&&e.timeStamp-tm>90)spin.vel=0;if(spin.held)spin.idle=0;spin.held=false};
+ stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
+}
+function spinYaw(id,t){
+ const dt=Math.min(.05,Math.max(0,t-spin.t));spin.t=t;
+ if(spin.id!==id){if(spin.id>=0)spin.yaw=-.25;spin.id=id;spin.vel=0;spin.sway=1;spin.idle=9}
+ if(spin.held){spin.sway=Math.max(0,spin.sway-dt*6)}
+ else{
+  spin.yaw+=clamp(spin.vel,-8,8)*dt;spin.vel=clamp(spin.vel,-8,8)*Math.exp(-dt*4.5);spin.idle+=dt;
+  spin.sway=clamp(spin.sway+(spin.idle>4?dt*.35:-dt*6),0,1);
+ }
+ return spin.yaw+Math.sin(t*.45)*.55*spin.sway;
+}
 export function mountCapsule(stage){
  if(!use3D()||!stage)return false;
  const r=getRenderer();if(!r)return false;
@@ -167,6 +210,7 @@ export function mountCapsule(stage){
  if(old)old.style.display='none';
  if(r.domElement.parentNode!==stage)stage.insertBefore(r.domElement,stage.firstChild);
  r.domElement.style.cssText='';
+ bindSpin(stage);
  return true;
 }
 /* насколько герой с мутациями выступает в стороны и вверх (в единицах капсулы) */
@@ -198,9 +242,8 @@ export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
   fitCapsule(look?heroReach(cap.hero):0);
   cap.scene.add(cap.hero);cap.key=key;
  }
- cap.hero.rotation.y=Math.sin(t*.45)*.55-.25;
  animateHero(cap.hero,{t});
- cap.hero.rotation.y=Math.sin(t*.45)*.55-.25;    /* animateHero ставит поворот, возвращаем вращение витрины */
+ cap.hero.rotation.y=spinYaw(id,t);              /* animateHero ставит поворот, возвращаем вращение витрины */
  const y=.45+(Math.sin(t*1.2)*.5+.5)*2.3;
  cap.scan.position.y=y;cap.scanLight.position.set(0,y,.9);
  const d=cap.bubbles.userData.seed;
@@ -301,6 +344,7 @@ function buildArenaScene(){
  s.environment=studioEnv(getRenderer());s.environmentIntensity=.5;
  Object.assign(ar,{scene:s,camera:cam});
 }
+function freeArena(){for(const k of Object.keys(ar.models)){ar.scene.remove(ar.models[k]);disposeHero(ar.models[k]);delete ar.models[k];delete ar.keys[k]}}
 let arenaRO=null;
 export function mountArena(wrap,overlay){
  if(!use3D()||!wrap||!overlay)return false;
@@ -309,7 +353,7 @@ export function mountArena(wrap,overlay){
  clearDebris(ar.scene);
  for(const d of sparkData)d.life=0;
  ar.prevHit={};ar.prevAct={};
- for(const k of Object.keys(ar.models)){ar.scene.remove(ar.models[k]);disposeHero(ar.models[k]);delete ar.models[k];delete ar.keys[k]}
+ freeArena();
  ar.lastT=0;
  const el=r.domElement;
  wrap.insertBefore(el,overlay);
@@ -332,7 +376,7 @@ function shieldFor(slot){
  ar.scene.add(m);ar.shields[slot]=m;return m;
 }
 /* искры мутаций: огонь, яд и кровь на враге, возрождение, ульты древа */
-const FX_BURST={revive:[40,0xffb53a],ult_burn:[34,0xff7a22],ult_burnheal:[34,0xffb53a],ult_poison:[30,0x7dff3a],ult_barrier:[22,0xf2e2b8],ult_stun:[26,0xf2e2b8],ult_hits:[16,0x9fe08a],barrier:[10,0xf2e2b8],echo:[8,0x9fe08a],sting:[10,0xffd27a]};
+export const FX_BURST={revive:[40,0xffb53a],ult_burn:[34,0xff7a22],ult_burnheal:[34,0xffb53a],ult_poison:[30,0x7dff3a],ult_barrier:[22,0xf2e2b8],ult_stun:[26,0xf2e2b8],ult_hits:[16,0x9fe08a],barrier:[10,0xf2e2b8],echo:[8,0x9fe08a],sting:[10,0xffd27a]};
 function evoSparks(f,m,dt){
  const dir=f.player?1:-1,x=m.position.x;
  for(const [ch,c] of [['burn',0xff7a22],['ePo',0x7dff3a],['eBl',0xff4757]])if(f[ch]>0&&Math.random()<dt*9)burst(x+(Math.random()-.5)*.7,ARENA_GROUND+.5+Math.random()*.8,Math.random()<.5?1:-1,1,c);
@@ -434,3 +478,6 @@ export function gfxInfo(){
  const i=renderer.info;
  return {calls:i.render.calls,triangles:i.render.triangles,geometries:i.memory.geometries,textures:i.memory.textures,pixelRatio:renderer.getPixelRatio(),quality:qLevel};
 }
+/* для проверок: поставить героя в капсуле под нужным углом */
+export function spinTest(yaw){Object.assign(spin,{yaw,vel:0,sway:0,idle:0})}
+export const capHero=()=>cap.hero;      /* тоже для проверок */

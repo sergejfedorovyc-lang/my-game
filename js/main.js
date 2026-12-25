@@ -1,5 +1,6 @@
 import { capsule, drawPortraits, stage3D, stageCtx } from './art/capsule.js';
 import { drawArena, drawCapsule, use3D } from './render3d/scenes.js';
+import { drawArena3D, overlay3D } from './render3d/arena3d.js';
 import { loadAssets } from './render3d/models.js';
 import { skinOf, mutationCount } from './game/rules.js';
 import { acResume, audioSuspend, audioUnlocked } from './audio/audio.js';
@@ -55,8 +56,8 @@ function frame(now){
     if(battle?.af&&!battle.ended)updateBattle(dt);   /* auto-battle ×2 */
    }
    if(battle?.ctx){
-    if(battle.gl)drawArena(battle,t,S.skin);
-    arenaDraw(battle.ctx,t);
+    if(battle.space){drawArena3D(battle,t,S.skin);overlay3D(battle.ctx,t)}
+    else{if(battle.gl)drawArena(battle,t,S.skin);arenaDraw(battle.ctx,t)}
     if(!paused&&now-hudTime>110){
      battleHUD();hudTime=now;
     }

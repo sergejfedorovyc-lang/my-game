@@ -82,7 +82,7 @@ export function capsuleView(){
  ${stats(i,true)}
  <div class="small muted mt-3">${passive(i)}</div>
  ${ult?`<div class="small gold mt-2">${icon('bolt',16)} ${T(...ult.n)}: ${T(...ult.d)}</div>`:''}
- ${hasTree(i)?`<button class="evo-open mt-3" data-a="evoOpen">${icon('dna',18,G)}<span class="grow">${evoCount(i)?T(`Древо эволюции: мутаций ${evoCount(i)}`,`Древо еволюції: мутацій ${evoCount(i)}`,`Evolution tree: ${evoCount(i)} mutations`):T('Выбери, кем станет гусь: три направления','Обери, ким стане гусак: три напрямки','Choose what the goose becomes: three directions')}</span>${icon('arrow',16)}</button>`:''}
+ ${hasTree(i)?`<button class="evo-open mt-3" data-a="evoOpen">${icon('dna',18,G)}<span class="grow">${evoCount(i)?T(`Древо эволюции: мутаций ${evoCount(i)}`,`Древо еволюції: мутацій ${evoCount(i)}`,`Evolution tree: ${evoCount(i)} mutations`):T('Выбери, кем стать: три направления','Обери, ким стати: три напрямки','Choose what to become: three directions')}</span>${icon('arrow',16)}</button>`:''}
  ${g.donor>=0?`<div class="small cyan mt-2">${icon('dna',16)} ${short(g.donor)} · ${passive(g.donor)}</div>`:''}
  </div>
  <div class="section-title mt-4">

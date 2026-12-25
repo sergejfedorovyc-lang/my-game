@@ -1,13 +1,13 @@
 /* ============================================================
    Древо эволюции: какие бывают мутации, что дают и сколько стоят.
-   Полный план для всех восьми героев лежит вне репозитория
-   (my-game/evolution/evolution.json); сюда переносим по героям.
+   Здесь направления гуся, у остальных семи героев они в trees.js.
 
    Направление (TREES): I → II a/b → III a/b → IV a/b, IV меняет ульту.
    Части тела (BODY): общие для всех героев, 4 ступени по 2 варианта, LV.1–10.
    eff — числа для боя (engine.js), у частей тела указаны для LV.10.
    Тексты: [русский, українська, english].
    ============================================================ */
+import { HERO_TREES } from './trees.js';
 export const TREES=[
  { /* 0: гусь */
   paths:[
@@ -45,7 +45,7 @@ export const TREES=[
       ult:{fx:'ult_poison',n:['Болотный туман','Болотяний туман','Swamp Mist'],d:['сильный яд на 6 с','сильна отрута на 6 с','strong venom for 6s']}}]
    ]}
   ]},
- null,null,null,null,null,null,null
+ ...HERO_TREES
 ];
 /* части тела: пока открыты голова и спина; крылья и хвост появятся следующими */
 export const BODY=[
@@ -70,10 +70,11 @@ export const BODY=[
    {id:'b4b',n:['Вулкан на спине','Вулкан на спині','Back Volcano'],eff:{burn:{p:.29,t:3}},look:['Маленький кратер с лавой, дымит и плюётся искрами','Маленький кратер із лавою, димить і плюється іскрами','A small lava crater that smokes and spits sparks']}]
  ]}
 ];
-/* ---------- цены и условия ---------- */
-export const PATH_COST=[{gold:300,dna:60,tr:0},{gold:1500,dna:300,tr:2},{gold:6000,dna:1000,tr:4},{gold:18000,dna:2500,tr:8}];
+/* ---------- цены и условия ----------
+   Обычные мутации берут много золота и чуть-чуть ДНК: ДНК нужна для древа генома. */
+export const PATH_COST=[{gold:400,dna:10,tr:0},{gold:2000,dna:50,tr:2},{gold:8000,dna:200,tr:4},{gold:24000,dna:600,tr:8}];
 export const PATH_GATE=[1,2,4,5];
-export const BODY_OPEN=[{gold:250,dna:60},{gold:700,dna:160},{gold:1600,dna:360},{gold:3500,dna:800}];
+export const BODY_OPEN=[{gold:300,dna:10},{gold:900,dna:25},{gold:2100,dna:60},{gold:4500,dna:130}];
 export const BODY_GATE=[1,2,3,5];
 export const BODY_MAX=10;
 export function bodyCost(tier,lvl){

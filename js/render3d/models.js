@@ -283,7 +283,8 @@ function buildGLB(rig,key){
  });
  for(const [n,at] of cfg.parts){const o=by(n);if(o)part(rig,o,at)}
  /* второй хвост енота — мутация: виден со второй мутацией (два заполненных слота) */
- const t2=by('tail_2');if(t2)t2.visible=(rig.mut||0)>=2;
+ const t2=by('tail_2');if(t2)t2.visible=(rig.mut||0)>=2||/\.II/.test(rig.look||'');
+ if(t2?.visible)bendTail(t2,scene);
  skeleton(rig,rig.body,cfg.sk[0],cfg.sk[1]);
  const ws=by('sock_wound'),wo=by('sock_wound_out');
  if(ws&&wo){                                   /* точка раны снята с поверхности модели в Blender */
@@ -298,6 +299,28 @@ function buildGLB(rig,key){
  }
  rig.actions.idle?.play();
  if(rig.actions.step){rig.actions.step.play();rig.actions.step.setEffectiveWeight(0)}
+}
+
+/* второй хвост отводим назад и вверх: в исходной модели он уходит за тело, и сбоку его не видно */
+let TAIL2=null;
+function bendTail(m,scene){
+ if(!TAIL2){
+  scene.updateMatrixWorld(true);
+  const M=new THREE.Matrix4().copy(scene.matrixWorld).invert().multiply(m.matrixWorld),I=M.clone().invert(),g=m.geometry.clone(),P=g.attributes.position,N=g.attributes.normal;
+  const pos=new Float32Array(P.count*3),nor=new Float32Array(P.count*3),b=new THREE.Vector3(-.22,.88,.08),v=new THREE.Vector3(),n=new THREE.Vector3(),q=new THREE.Quaternion(),q2=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,-1);
+  const keep=new Uint8Array(P.count),ax=new THREE.Vector3(-.70,-.55,-.40).normalize();     /* корень хвоста в исходнике несёт кусок шкуры с бедра: его не рисуем */
+  for(let i=0;i<P.count;i++){
+   v.fromBufferAttribute(P,i).applyMatrix4(M).sub(b);const len=v.length();keep[i]=len>.58||(len>.12&&v.dot(ax)/len>.80)?1:0;n.fromBufferAttribute(N,i).transformDirection(M);
+   const t=Math.min(1,Math.max(0,(v.length()-.14)/.38)),k=t*t*(3-2*t);
+   q.setFromAxisAngle(Y,46*Math.PI/180*k);q2.setFromAxisAngle(Z,-4*Math.PI/180*k).multiply(q);
+   v.applyQuaternion(q2).add(b).applyMatrix4(I);n.applyQuaternion(q2).transformDirection(I);
+   v.toArray(pos,i*3);n.toArray(nor,i*3);
+  }
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+  const I0=g.index,idx=[];for(let i=0;i<I0.count;i+=3){const a=I0.getX(i),c=I0.getX(i+1),d=I0.getX(i+2);if(keep[a]&&keep[c]&&keep[d])idx.push(a,c,d)}g.setIndex(idx);
+  g.computeBoundingSphere();g.computeBoundingBox();TAIL2=g;
+ }
+ m.geometry=TAIL2;
 }
 
 /* ---------- описание героев ---------- */
@@ -333,7 +356,7 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look
  const accent=donor>=0?HERO3D[donor].accent:d.accent;
  const root=new THREE.Group();
  const rig={root,id,body:null,head:null,tail:null,tailPart:null,legs:[],arms:[],accent,flash:[],parts:[],wounds:[],skeleton:null,hp:1,
-  eyes:[],shells:[],spin:[],seed:id*1.37,mut,look,skip:evoSkip(look),evo:null};
+  eyes:[],shells:[],spin:[],seed:id*1.37,mut,look,skip:evoSkip(look,HERO_GLB[id]),evo:null};
  CUR=rig;
  const gk=HERO_GLB[id];
  if(gk&&!code&&!ASSETS[gk])ensureAsset(gk);

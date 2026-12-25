@@ -13,8 +13,8 @@ import { DROP, PARTS } from '../data/parts.js';
 import { RUNE_BY_ID, SYNERGIES } from '../data/runes.js';
 import { showAd } from '../game/ads.js';
 import { recoverEnergy, refreshDay, spendEnergy } from '../game/progress.js';
-import { applyEvoStats, evoEffects, evoLook, evoUlt, hasTree, lookName } from '../game/evo.js';
-import { NO_TREE_CAP, botEvo } from '../game/bots.js';
+import { applyEvoStats, evoEffects, evoLook, evoUlt, lookName } from '../game/evo.js';
+import { botEvo } from '../game/bots.js';
 import { currentStats, getItem, hasSlot, league, mutationCount, partEffectMult, partName } from '../game/rules.js';
 import { btn, modal, toast } from '../ui/dom.js';
 import { updateHeader } from '../ui/header.js';
@@ -147,7 +147,7 @@ export function beginBattle(paid=false){
   if(Math.random()<.12+rank*.12){
    graft={donor:pick(HEROES.map((_,k)=>k).filter(k=>k!==i)),level:1+rank};
   }
-  return combatant(i,false,Math.min(5,rank+Math.floor(Math.random()*2)),graft,botEvo(i,hasTree(S.selected)?S.mmr[0]:Math.min(S.mmr[0],NO_TREE_CAP)));
+  return combatant(i,false,Math.min(5,rank+Math.floor(Math.random()*2)),graft,botEvo(i,S.mmr[0]));
  });
  setBattle({
   allies,enemies,pi:0,ei:0,p:allies[0],e:enemies[0],

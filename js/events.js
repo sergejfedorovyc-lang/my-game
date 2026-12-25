@@ -120,7 +120,6 @@ export async function handleAction(action,v){
   /* ---------- древо эволюции ---------- */
   case 'evoOpen':setEvoTab(0);setPage(1);render(true);break;
   case 'evoTab':closeModal();setEvoTab(n?1:0);if(page!==1)setPage(1);render(true);break;
-  case 'evoGoose':heroSelect(0);break;
   case 'evoNode':openNode(v);break;
   case 'evoGrow':if(evoGrow(v)){save();updateView();updateHeader();openNode(v)}break;
   case 'evoSwap':if(evoSwap(v)){save();updateView();updateHeader();openNode(v)}break;

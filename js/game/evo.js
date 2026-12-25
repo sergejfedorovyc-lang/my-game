@@ -212,6 +212,9 @@ export const EFF_TEXT={
  combo:v=>T(`длинная серия ударов сильнее ещё на ${pc(v,0)}`,`довга серія ударів сильніша ще на ${pc(v,0)}`,`long combos up to ${pc(v,0)} stronger`),
  ccRes:v=>T(`оглушение и замедление короче на ${pc(v,0)}`,`оглушення й сповільнення коротші на ${pc(v,0)}`,`stuns and slows ${pc(v,0)} shorter`),
  dotRes:v=>T(`яд, огонь и кровь слабее на ${pc(v,0)}`,`отрута, вогонь і кров слабші на ${pc(v,0)}`,`venom, fire and bleeding ${pc(v,0)} weaker`),
+ healParry:v=>T(`парирование и блок лечат ${pc(v)} здоровья`,`парирування й блок лікують ${pc(v)} здоровʼя`,`parry and block heal ${pc(v)} health`),
+ adrSteal:v=>T(`каждый удар крадёт ${nf(v)}% ульты`,`кожен удар краде ${nf(v)}% ульти`,`every hit steals ${nf(v)}% of the ultimate`),
+ reviveUp:v=>T(`своё воскрешение возвращает на ${pc(v,0)} больше здоровья`,`власне воскресіння повертає на ${pc(v,0)} більше здоровʼя`,`own revival returns ${pc(v,0)} more health`),
  antiheal:v=>T(`враг лечится на ${pc(v,0)} слабее`,`ворог лікується на ${pc(v,0)} слабше`,`enemy heals ${pc(v,0)} less`)
 };
 export const effLines=eff=>Object.entries(eff).filter(([k])=>EFF_TEXT[k]).flatMap(([k,v])=>[].concat(v).map(x=>EFF_TEXT[k](x)));

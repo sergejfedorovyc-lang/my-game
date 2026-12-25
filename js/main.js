@@ -1,7 +1,7 @@
 import { capsule, drawPortraits, stage3D, stageCtx } from './art/capsule.js';
 import { drawArena, drawCapsule, use3D } from './render3d/scenes.js';
 import { loadAssets } from './render3d/models.js';
-import { skinOf } from './game/rules.js';
+import { skinOf, mutationCount } from './game/rules.js';
 import { acResume, audioSuspend, audioUnlocked } from './audio/audio.js';
 import { arenaDraw } from './battle/arena.js';
 import { battleHUD, updateBattle } from './battle/engine.js';
@@ -22,6 +22,11 @@ import { render, timerText, updateView } from './ui/views.js';
    ============================================================ */
 initTelegram();
 loadSave();
+/* пробная ссылка: ?hero=N выбирает героя N (и открывает его), чтобы попробовать любую новую модель */
+{const hq=new URLSearchParams(location.search).get('hero'),hn=hq==null||hq===''?NaN:Number(hq);
+ if(Number.isInteger(hn)&&hn>=0&&hn<8){S.selected=hn;if(!S.unlocked.includes(hn))S.unlocked.push(hn)}
+ /* ?all=1 — открыть всех восьми героев в пробной версии */
+ if(new URLSearchParams(location.search).get('all')==='1')for(let i=0;i<8;i++)if(!S.unlocked.includes(i))S.unlocked.push(i)}
 refreshDay();recoverEnergy();auctionTick();save();
 setInterval(adTick,250);
 initEvents();
@@ -50,7 +55,7 @@ function frame(now){
   }else{
    if(stageCtx&&page===0&&!overlayOpen){
     const i=S.selected;
-    if(stage3D)drawCapsule(i,t,S.graft[i]?.donor??-1,skinOf(i),S.native[i]||0,S.ascend[i]||0);
+    if(stage3D)drawCapsule(i,t,S.graft[i]?.donor??-1,skinOf(i),S.native[i]||0,S.ascend[i]||0,mutationCount());
     else capsule(stageCtx,i,t,S.graft[i]?.donor??-1);
    }
    if(now-portraitTime>120){
@@ -122,4 +127,4 @@ window.addEventListener('pagehide',()=>{save();audioSuspend()});
 render(true);
 requestAnimationFrame(frame);
 /* гусь из Blender подгружается в фоне; когда готов — перерисовываем экран */
-if(use3D())loadAssets().then(ok=>{if(ok&&!battle&&!overlayOpen)render(true)});
+if(use3D())loadAssets([S.selected]).then(ok=>{if(ok&&!battle&&!overlayOpen)render(true)});

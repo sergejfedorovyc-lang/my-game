@@ -13,7 +13,7 @@ import { DROP, PARTS } from '../data/parts.js';
 import { RUNE_BY_ID, SYNERGIES } from '../data/runes.js';
 import { showAd } from '../game/ads.js';
 import { recoverEnergy, refreshDay, spendEnergy } from '../game/progress.js';
-import { currentStats, getItem, hasSlot, league, partEffectMult, partName } from '../game/rules.js';
+import { currentStats, getItem, hasSlot, league, mutationCount, partEffectMult, partName } from '../game/rules.js';
 import { btn, modal, toast } from '../ui/dom.js';
 import { updateHeader } from '../ui/header.js';
 import { battle, setBattle } from '../ui/state.js';
@@ -88,6 +88,7 @@ export function combatant(id,player,level=0,graft=null){
  return {
   id,player,...raw,max:raw.hp,donor:g.donor,graftLevel:g.level,
   lvl:player?(S.native[id]||0):level,star:player?star:0,
+  mut:player?mutationCount():(g.level>=2?2:0),   /* видимые мутации на модели (второй хвост у енота) */
   x:player?77:283,home:player?77:283,vx:0,
   cd:0,stun:0,inv:0,immortal:0,slow:0,speed:0,skin:0,shield:0,
   evasion:0,regen:0,bleed:0,poison:0,suppress:0,

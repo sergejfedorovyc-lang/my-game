@@ -215,7 +215,12 @@ function skeleton(rig,parent,len,height){
 /* ---------- готовые модели (собраны в Blender из моделей пользователя) ----------
    Гусь — из Meshy, капибара — из TRELLIS.2: облегчены, со скелетом и анимациями.
    Пока файл не загрузился (или с ?goose=code / ?capy=code в адресе), рисуется герой из кода. */
-export const ASSETS={rev:0,goose:null,capy:null,owl:null,failed:false};
+export const ASSETS={rev:0,goose:null,capy:null,owl:null,wolverine:null,raccoon:null,badger:null,opossum:null,hamster:null,failed:false};
+/* какой готовый файл у какого героя (по номеру героя) */
+export const HERO_GLB=['goose','capy','owl','wolverine','raccoon','badger','opossum','hamster'];
+/* модели из Rodin собраны одним скриптом: точки для снаряжения лежат в самом файле (sock_body.gear) */
+const AUTO={arms:[],legs:['sock_leg_FR','sock_leg_FL','sock_leg_BR','sock_leg_BL'],tail:'sock_tail',lids:true,auto:true,
+ parts:[['tail_tip',.3]],sk:[.8,.45],wound:.16};
 /* как собрать каждого: кости-точки, отлетающие детали, рёбра, материал, точки для снаряжения */
 const GLB={
  goose:{arms:['sock_wing_R','sock_wing_L'],legs:['sock_leg_R','sock_leg_L'],tail:'sock_tail',
@@ -228,24 +233,35 @@ const GLB={
   gear:{band:{y:-.12,r:.085},collar:{pos:[.06,.05,0],n:[.7,.7,0],r:.27,neck:true},
    shoulder:{pos:[.4,.3,.27],rot:[-.34,-.06,0],s:.15},back:{pos:[-.1,.46,0],rot:[-Math.PI/2,0,0]},backYs:[.51,.46,.54],
    headTop:[0,.2,0],aura:1.1,bx:.8,by:.5,capsule:[-.4,.5]}},
+ wolverine:{...AUTO},raccoon:{...AUTO,sk:[.5,.7]},badger:{...AUTO},opossum:{...AUTO},hamster:{...AUTO,sk:[.55,.45],wound:.13},
  owl:{arms:['sock_wing_R','sock_wing_L'],legs:['sock_leg_R','sock_leg_L'],tail:null,lids:true,face:.55,
   parts:[['tuft_R',.5],['tuft_L',.35],['tail_feathers',.22]],sk:[.55,.6],wound:.16,
   gear:{band:{y:-.08,r:.07},collar:{pos:[-.03,-.02,0],n:[.45,.89,0],r:.45,neck:true},visor:{pos:[-.05,.1,0],s:[.65,1,.95]},
    shoulder:{pos:[.15,.25,.45],rot:[-.26,-.26,0],s:.14},back:{pos:[-.55,0,0],rot:[0,-Math.PI/2,0]},
    headTop:[0,.36,0],aura:.85}}
 };
-const glbFile={goose:q=>/[?&]goose=blender\b/.test(q)?'models/goose.glb':'models/goose_meshy.glb',capy:()=>'models/capybara.glb',owl:()=>'models/owl.glb'};
-export function loadAssets(){
- const q=location.search,jobs=[];
- for(const k of ['goose','capy','owl']){
-  if(new RegExp('[?&]'+k+'=code\\b').test(q))continue;
-  jobs.push(new Promise(res=>new GLTFLoader().load(glbFile[k](q),g=>{ASSETS[k]=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)})));
- }
- return Promise.all(jobs).then(r=>r.some(Boolean));
+const glbFile={goose:q=>/[?&]goose=blender\b/.test(q)?'models/goose.glb':'models/goose_meshy.glb',capy:()=>'models/capybara.glb'};
+const fileOf=(k,q)=>glbFile[k]?glbFile[k](q):'models/'+k+'.glb';
+/* модели грузятся по одной, когда герой впервые нужен на экране: на слабом телефоне
+   не приходится сразу качать все восемь файлов. Пока файл грузится, виден герой из кода. */
+const PENDING={};let QUEUE=Promise.resolve();
+export function ensureAsset(k){
+ if(!k||ASSETS[k]||PENDING[k])return PENDING[k]||Promise.resolve(!!ASSETS[k]);
+ const q=typeof location!=='undefined'?location.search:'';
+ if(new RegExp('[?&]'+k+'=code\\b').test(q))return Promise.resolve(false);
+ /* по одному файлу за раз, в порядке, в каком герои понадобились */
+ PENDING[k]=QUEUE=QUEUE.then(()=>new Promise(res=>new GLTFLoader().load(fileOf(k,q),g=>{ASSETS[k]=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)})));
+ return PENDING[k];
+}
+export function loadAssets(ids){
+ const keys=ids?ids.map(i=>HERO_GLB[i]):HERO_GLB;
+ return Promise.all(keys.map(ensureAsset)).then(r=>r.some(Boolean));
 }
 function buildGLB(rig,key){
  const g=ASSETS[key],cfg=GLB[key],scene=skeletonClone(g.scene);
- rig.root.add(scene);rig.glb=cfg.gear;rig.face=cfg.face||0;
+ rig.root.add(scene);rig.face=cfg.face||0;
+ const sb=scene.getObjectByName('sock_body');
+ rig.glb=cfg.auto&&sb?.userData?.gear?JSON.parse(sb.userData.gear):cfg.gear;
  const by=n=>scene.getObjectByName(n);
  rig.body=by('sock_body');rig.head=by('sock_head');rig.neck=by('sock_neck');rig.tail=cfg.tail?by(cfg.tail):null;
  rig.arms=cfg.arms.map(by).filter(Boolean);           /* первой — сторона, обращённая к камере */
@@ -265,6 +281,8 @@ function buildGLB(rig,key){
   else if(m0.name==='capy_trellis'){m0.normalScale.set(1.2,1.2);m0.metalness=0;m0.envMapIntensity=1.6} /* капибара: шерсть тёмная, подсвечиваем окружением, цвет не трогаем */
  });
  for(const [n,at] of cfg.parts){const o=by(n);if(o)part(rig,o,at)}
+ /* второй хвост енота — мутация: виден со второй мутацией (два заполненных слота) */
+ const t2=by('tail_2');if(t2)t2.visible=(rig.mut||0)>=2;
  skeleton(rig,rig.body,cfg.sk[0],cfg.sk[1]);
  const ws=by('sock_wound'),wo=by('sock_wound_out');
  if(ws&&wo){                                   /* точка раны снята с поверхности модели в Blender */
@@ -308,17 +326,17 @@ function skinColor(hex,skin){
 }
 
 /* ---------- сборка ---------- */
-export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false}={}){
+export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0}={}){
  const d={...HERO3D[id]};
  for(const k of ['fur','fur2','belly','stripe','face'])if(d[k])d[k]=skinColor(d[k],skin);
  const accent=donor>=0?HERO3D[donor].accent:d.accent;
  const root=new THREE.Group();
  const rig={root,id,body:null,head:null,tail:null,tailPart:null,legs:[],arms:[],accent,flash:[],parts:[],wounds:[],skeleton:null,hp:1,
-  eyes:[],shells:[],spin:[],seed:id*1.37};
+  eyes:[],shells:[],spin:[],seed:id*1.37,mut};
  CUR=rig;
- if(id===0&&ASSETS.goose&&!code)buildGLB(rig,'goose');
- else if(id===1&&ASSETS.capy&&!code)buildGLB(rig,'capy');
- else if(id===2&&ASSETS.owl&&!code)buildGLB(rig,'owl');
+ const gk=HERO_GLB[id];
+ if(gk&&!code&&!ASSETS[gk])ensureAsset(gk);
+ if(gk&&ASSETS[gk]&&!code)buildGLB(rig,gk);
  else if(d.kind==='goose')buildGoose(rig,d,accent);
  else if(d.kind==='owl')buildOwl(rig,d,accent);
  else buildMammal(rig,d,accent);

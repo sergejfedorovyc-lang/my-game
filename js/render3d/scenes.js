@@ -167,16 +167,16 @@ export function mountCapsule(stage){
  r.domElement.style.cssText='';
  return true;
 }
-export function drawCapsule(id,t,donor,skin,lvl=0,star=0){
+export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0){
  const r=getRenderer();if(!r||!cap.scene||!r.domElement.isConnected)return;
  const el=r.domElement,w=el.clientWidth;if(!w)return;
  const h=el.clientHeight||w*290/360;
  sizeTo(el,w,h);
  if(Math.abs(cap.camera.aspect-w/h)>.001){cap.camera.aspect=w/h;cap.camera.updateProjectionMatrix()}
- const key=id+'|'+donor+'|'+skin+'|'+lvl+'|'+star+'|'+ASSETS.rev;
+ const key=id+'|'+donor+'|'+skin+'|'+lvl+'|'+star+'|'+mut+'|'+ASSETS.rev;
  if(cap.key!==key){
   if(cap.hero){cap.scene.remove(cap.hero);disposeHero(cap.hero)}
-  cap.hero=buildHero(id,{skin,donor,lvl,star});cap.hero.position.set(0,.33,0);
+  cap.hero=buildHero(id,{skin,donor,lvl,star,mut});cap.hero.position.set(0,.33,0);
   cap.hero.scale.setScalar(.8);
   cap.scene.add(cap.hero);cap.key=key;
  }
@@ -318,10 +318,10 @@ export function drawArena(b,t,skins){
  const dt=ar.lastT?Math.min(.05,Math.max(0,t-ar.lastT)):0;ar.lastT=t;
  const fighters=[['p',b.p],['e',b.e]];
  for(const [slot,f] of fighters){
-  const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+ASSETS.rev;
+  const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+(f.mut||0)+'|'+ASSETS.rev;
   if(ar.keys[slot]!==key){
    if(ar.models[slot]){ar.scene.remove(ar.models[slot]);disposeHero(ar.models[slot])}
-   ar.models[slot]=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor,lvl:f.lvl||0,star:f.star||0});
+   ar.models[slot]=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor,lvl:f.lvl||0,star:f.star||0,mut:f.mut||0});
    ar.models[slot].scale.setScalar(.88);
    ar.scene.add(ar.models[slot]);ar.keys[slot]=key;
   }

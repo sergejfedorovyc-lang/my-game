@@ -220,7 +220,7 @@ export function attachEvo(rig,key){
  for(const e of kit.meshes){
   if(!want.has(e.mut))continue;
   const m=new THREE.Mesh(stageGeo(e,stageOf(e.mut)),e.mat==='skin'?skin.material:e.mat==='skinghost'?ghostMat(skin.material):evoMat(e.mat));
-  m.castShadow=!m.material.transparent;m.receiveShadow=true;m.frustumCulled=false;
+  m.castShadow=!m.material.transparent&&(m.geometry.index?.count||0)>600;m.receiveShadow=true;m.frustumCulled=false;
   const h=hold(e.bone);
   const pv=kit.meta.piv?.[e.mut+'|'+e.tag];
   if(e.tag&&key!=='goose'){                            /* подвижная часть: своя группа в точке опоры */

@@ -258,7 +258,7 @@ function useUltimate(a,d){
  if(U==='ult_steal'){d.adr*=.5;steal(a,d)}
  a.adr=0;                                   /* удар ульты сам себя не заряжает */
  if(id===0)d.stun=Math.max(d.stun,1.2);
- if(id===3){d.bleed=5;d.bleedPower=Math.max(d.bleedPower,a.atk*.3)}
+ if(id===3){d.bleed=5;d.bleedPower=Math.max(d.bleedPower,a.atk*.2)}
  if(id===4)steal(a,d);
 }
 export function combatUltimate(){
@@ -457,7 +457,7 @@ export function strike(a,d,mult=1,opts={}){
  const am=a.mods||neutralMods(), dm=d.mods||neutralMods();
  if(d.E?.counter&&d.stun<=0&&Math.random()<d.E.counter.c&&a.inv<=0)hurt(a,d.atk*d.E.counter.m*(1-Math.min(.72,a.arm/100)));
  if(d.inv>0||d.guard>0||d.shield>0){
-  if(d.shield>0)d.shield=0;
+  if(d.shield>0){d.shield=0;if(d.E?.healParry)heal(d,d.max*d.E.healParry)}
   floating(d,T('БЛОК','БЛОК','BLOCK'),C);
   SFX.ui(true);
   return;
@@ -497,7 +497,7 @@ export function strike(a,d,mult=1,opts={}){
  if(opts.sureCrit)crit=true;
  if(crit)damage*=1.75+affinity(a,2)*.28+(AE.critDmg||0);
  if(a.id===2&&d.id===0&&crit)damage*=1.7;
- damage*=1+(1-a.hp/a.max)*affinity(a,5)*.88;
+ damage*=1+(1-a.hp/a.max)*affinity(a,5)*.5;
  /* plague synergy: poison ignores healing */
  if(d.poison>0&&dm.poisonNoHeal)d.suppress=Math.max(d.suppress,.05);
  const armor=(d.arm/100+affinity(d,1)*(d.id===1?0:.13))*(1-Math.min(1,(AE.pen||0)+(opts.pierce||0)));

@@ -11,10 +11,11 @@ import { evoEffects, evoLook, evoUlt, writeBody } from './evo.js';
 import { league } from './rules.js';
 
 /* насколько герой как соперник сильнее среднего при одинаковых числах (посчитано боями) */
-export const FOE_HERO=[1.15,1.35,.94,1.28,.79,1.1,.93,.75];
+export const FOE_HERO=[1.12,1.1,1.26,.8,.83,.81,.89,.92];
 /* сколько ступеней направления и частей тела у соперника по лигам */
 const STEPS=[0,0,2,3,4,4,4],TIERS=[0,0,1,2,3,4,4],LVL=[1,1,2,4,6,8,10];
-const PATH_K=[.04,.05,.055,.1],BODY_K=[.02,.024,.028,.034];
+/* во сколько мутации усиливают соперника (логарифм): на столько же убавляем его числа */
+const PATH_K=[.08,.10,.12,.25],BODY_K=[.045,.05,.06,.085];
 export function randomEvo(id,rank,rnd=Math.random){
  const ab=()=>rnd()<.5?'a':'b',tree=TREES[id],e={p:'',s:'',b:[],free:1};
  let power=0;

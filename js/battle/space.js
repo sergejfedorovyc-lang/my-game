@@ -28,7 +28,7 @@ export function makeSpace(b){
  b.space={stick:{x:0,y:0},zone:null,shots:[],hits:[]};
  b.dodgeCD=0;b.slow=0;
 }
-const moveSpeed=f=>(1.7+.75*clamp(f.spd,.6,1.9))*(f.speed>0?1.15:1)*(f.slow>0?.68:1);
+const moveSpeed=f=>((f.player?2.2:1.7)+.75*clamp(f.spd,.6,1.9))*(f.speed>0?1.15:1)*(f.slow>0?.68:1);
 
 /* ---------- подбежать и ударить ----------
    Без объёма удар срабатывает сразу, как раньше. В объёме боец добегает

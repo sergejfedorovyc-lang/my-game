@@ -783,7 +783,7 @@ export function updateFighter(f,other,dt){
  }
  if(f.regen>0)heal(f,f.max*.04*dt);
  if(f.mods?.regen)heal(f,f.max*f.mods.regen*dt);
- if(affinity(f,3))heal(f,(f.max-f.hp)*.065*affinity(f,3)*dt);
+ if(affinity(f,3))heal(f,(f.max-f.hp)*.042*affinity(f,3)*dt);
  if(affinity(f,1))heal(f,f.max*.009*affinity(f,1)*dt);
  if(f.action<=0)f.x+=(f.home-f.x)*Math.min(1,dt*3.1);
  f.x=clamp(f.x+f.vx*dt,28,332);

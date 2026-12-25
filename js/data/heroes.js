@@ -21,10 +21,10 @@ export const HEROES=[
  {hp:950,atk:85,arm:12,spd:1.1,eva:8,crit:15,league:0,cost:0,color:'#92f6d0'},
  {hp:1120,atk:76,arm:28,spd:.75,eva:2,crit:5,league:0,cost:0,color:'#e8b36b'},
  {hp:920,atk:105,arm:8,spd:1.25,eva:22,crit:25,league:0,cost:0,color:'#e0b25a'},
- {hp:910,atk:71,arm:15,spd:1.15,eva:9,crit:18,league:1,cost:1800,color:'#51ff6e'},
+ {hp:850,atk:70,arm:15,spd:1.15,eva:9,crit:18,league:1,cost:1800,color:'#51ff6e'},
  {hp:880,atk:78,arm:14,spd:1.3,eva:18,crit:15,league:1,cost:1600,color:'#69d6ff'},
- {hp:980,atk:75,arm:20,spd:1,eva:7,crit:20,league:2,cost:3200,color:'#ff6b42'},
- {hp:790,atk:79,arm:10,spd:1.15,eva:16,crit:18,league:2,cost:2900,color:'#ff8a6b'},
+ {hp:880,atk:64,arm:20,spd:1,eva:7,crit:20,league:2,cost:3200,color:'#ff6b42'},
+ {hp:740,atk:70,arm:10,spd:1.15,eva:16,crit:18,league:2,cost:2900,color:'#ff8a6b'},
  {hp:930,atk:67,arm:10,spd:1.55,eva:17,crit:13,league:3,cost:5200,color:'#ffd34e'}
 ];
 export const passives=[

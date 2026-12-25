@@ -2,6 +2,7 @@ import { capsule, drawPortraits, stage3D, stageCtx } from './art/capsule.js';
 import { drawArena, drawCapsule, use3D } from './render3d/scenes.js';
 import { drawArena3D, overlay3D } from './render3d/arena3d.js';
 import { loadAssets } from './render3d/models.js';
+import { warmFoe } from './render3d/warm.js';
 import { skinOf, mutationCount } from './game/rules.js';
 import { acResume, audioSuspend, audioUnlocked } from './audio/audio.js';
 import { arenaDraw } from './battle/arena.js';
@@ -140,4 +141,4 @@ render(true);
 requestAnimationFrame(frame);
 window.__booted=true;document.getElementById('bootHint')?.remove();   /* медленный интернет: игра всё же загрузилась, подсказку убираем */
 /* гусь из Blender подгружается в фоне; когда готов — перерисовываем экран */
-if(use3D())loadAssets([S.selected]).then(ok=>{if(ok&&!battle&&!overlayOpen)render(true)});
+if(use3D())loadAssets([S.selected]).then(ok=>{if(ok&&!battle&&!overlayOpen)render(true);if(!battle)warmFoe()});

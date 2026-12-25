@@ -10,6 +10,7 @@ import { R, Y } from '../data/colors.js';
 import { LOOT_PITY } from '../data/genes.js';
 import { HEROES } from '../data/heroes.js';
 import { addBit, rollLoot } from '../game/genome.js';
+import { warmFoe } from '../render3d/warm.js';
 import { LEAGUES, LOSS_DNA, league, leagueName, maxLeague } from '../game/rules.js';
 import { btn, closeModal, modal } from '../ui/dom.js';
 import { snapshotResources, updateHeader } from '../ui/header.js';
@@ -63,6 +64,7 @@ export function endBattle(win){
  b.awardPulse=win?1:0;
  b.awardBefore=before;
  save();updateHeader();
+ warmFoe();
  showResult();
 }
 export function showResult(){

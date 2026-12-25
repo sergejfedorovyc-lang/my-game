@@ -17,7 +17,7 @@ export const fresh = () => ({
  native:Array(8).fill(0),
  ascend:Array(8).fill(0),
  skin:Array(8).fill(0),skinOwned:Array(8).fill(1),
- gen:Array.from({length:8},(_,i)=>cleanGen(null,i)),bits:Array(64).fill(0),bitsM:Array(64).fill(0),dry:0,hunt:null,
+ gen:Array.from({length:8},(_,i)=>cleanGen(null,i)),bits:Array(64).fill(0),bitsM:Array(64).fill(0),dry:0,hunt:null,aim:null,
  evo:Array.from({length:8},()=>cleanEvo(null,-1)),
  inventory:[],
  chest:{queue:[],cap:80},
@@ -88,7 +88,8 @@ export function normalizeSave(raw){
  delete d.graft;
  const cnt=a=>arr(a,64).map(v=>Math.min(999,Math.max(0,Math.floor(num(v,0)))));
  d.bits=cnt(d.bits);d.bitsM=cnt(d.bitsM);d.dry=Math.min(9,Math.max(0,Math.floor(num(d.dry,0))));
- d.hunt=Array.isArray(d.hunt)&&d.hunt.length&&d.hunt.every(h=>h&&HEROES[h.id]&&Number.isFinite(h.seed))?d.hunt.slice(0,3).map(h=>({id:h.id,seed:h.seed,mmr:num(h.mmr,0)})):null;
+ d.hunt=Array.isArray(d.hunt)&&d.hunt.length&&d.hunt.every(h=>h&&HEROES[h.id]&&Number.isFinite(h.seed))?d.hunt.slice(0,1).map(h=>({id:h.id,seed:h.seed,mmr:num(h.mmr,0)})):null;
+ d.aim=Number.isInteger(d.aim)&&HEROES[d.aim]?d.aim:null;                       /* чью ДНК игрок собирает: этот зверь чаще выходит в бой */
  d.evo=Array.from({length:HEROES.length},(_,i)=>cleanEvo(Array.isArray(d.evo)?d.evo[i]:null,i));
  d.unlocked=Array.isArray(d.unlocked)?[...new Set(d.unlocked.filter(i=>Number.isInteger(i)&&i>=0&&i<HEROES.length))]:[];
  d.selected=clamp(Math.round(num(d.selected,0)),0,HEROES.length-1);

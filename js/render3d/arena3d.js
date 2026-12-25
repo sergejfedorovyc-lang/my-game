@@ -12,6 +12,7 @@ import { clamp } from '../core/utils.js';
 import { C, G, R, Y } from '../data/colors.js';
 import { RING, wrapAng, yawOf } from '../battle/space.js';
 import { battle } from '../ui/state.js';
+import { keepMoves } from './moves.js';
 import { ASSETS, animateHero, buildHero, clearDebris, damageHero, disposeHero, updateDebris } from './models.js';
 import { FX_BURST, adapt, getRenderer, glowMat, metalMat, sizeTo, studioEnv, use3D } from './scenes.js';
 
@@ -256,20 +257,20 @@ export function drawArena3D(b,t,skins){
  for(const [slot,f,o] of [['p',b.p,b.e],['e',b.e,b.p]]){
   const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+(f.mut||0)+'|'+(f.look||'')+'|'+ASSETS.rev;
   if(a3.keys[slot]!==key){
-   if(a3.models[slot]){a3.scene.remove(a3.holders[slot]);disposeHero(a3.models[slot])}
+   const was=a3.models[slot];if(was)a3.scene.remove(a3.holders[slot]);
    const h=new THREE.Group(),m=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor,lvl:f.lvl||0,star:f.star||0,mut:f.mut||0,look:f.look||''});
-   m.scale.setScalar(SIZE);h.rotation.order='YXZ';h.add(m);a3.scene.add(h);
+   keepMoves(was,m);if(was)disposeHero(was);m.scale.setScalar(SIZE);h.rotation.order='YXZ';h.add(m);a3.scene.add(h);
    a3.models[slot]=m;a3.holders[slot]=h;a3.keys[slot]=key;
   }
   const m=a3.models[slot],h=a3.holders[slot],pv=a3.prev[slot]||(a3.prev[slot]={lx:0,lz:0,act:0});
   const c=Math.cos(f.yaw),s=-Math.sin(f.yaw),fwd=f.mvx*c+f.mvz*s,side=-f.mvx*s+f.mvz*c,speed=Math.hypot(f.mvx,f.mvz);
   /* корпус наклоняется туда, куда боец бежит */
   const kk=1-Math.exp(-dt*12);pv.lx+=(clamp(side*.055,-.34,.34)-pv.lx)*kk;pv.lz+=(clamp(-fwd*.03,-.22,.2)-pv.lz)*kk;
-  const act=(f.action||0)/.24;
+  const act=(f.action||0)/.24;pv.out=b.ended?(pv.out||0)+dt:0;                  /* бой кончился: вспышка удара гаснет, а не застывает */
   h.position.set(f.px+c*Math.sin(act*Math.PI)*.1,f.py,f.pz+s*Math.sin(act*Math.PI)*.1);
   h.rotation.set(f.hp>0?pv.lx:0,f.yaw,f.hp>0?pv.lz:0);
   const heavy=f===b.e&&b.telegraph>0?clamp(1-b.telegraph/(b.space.zone?.total||.82),.05,1):f.rush?.arc?.8:0;
-  animateHero(m,{t:t+f.id*.5,heavy,roll:!!f.roll?.dodge,won:f.hp>0&&o.hp<=0,intro:b.time<1.15&&speed<.3&&act<=0&&!heavy,flip:false,action:act,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24*.36,
+  animateHero(m,{t:t+f.id*.5,heavy,roll:!!f.roll?.dodge,won:f.hp>0&&o.hp<=0,intro:b.time<1.15&&speed<.3&&act<=0&&!heavy,flip:false,action:act,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24*.36*Math.max(0,1-(pv.out||0)*3),
    dead:f.hp<=0,stun:f.stun,power:f.mutated>0||(f.charged&&f.player),vel:b.hitstop>0||b.ended?0:Math.min(90,speed*32),adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1});
   m.rotation.y=0;
   /* искры мутаций */
@@ -305,7 +306,7 @@ export function overlay3D(c,t){
  const b=battle;if(!b)return;
  const W=a3.W,H=a3.H;c.clearRect(0,0,W,H);c.textAlign='center';
  if(!b.gl)flatView(c,b,t);
- const head=f=>spot(f.px,1.75+f.py,f.pz);
+ const head=f=>spot(f.px,2.05+f.py,f.pz);                  /* враг в замахе встаёт на задние лапы: знак держим над ним */
  if(b.telegraph>0){
   const q=head(b.e),z=b.space.zone,hot=z?.locked;
   const g=c.createRadialGradient(W/2,H*.42,W*.45,W/2,H*.42,H*.62);g.addColorStop(0,'#ff475700');g.addColorStop(1,hot?'#ffb03a55':'#ff475755');c.fillStyle=g;c.fillRect(0,0,W,H);

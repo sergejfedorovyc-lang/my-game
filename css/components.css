@@ -444,7 +444,7 @@ tr:last-child td{border-bottom:0}
 @media(max-width:370px){.evo-ring{width:44px;height:44px}.evo-node.big .evo-ring{width:48px;height:48px}.evo-name{font-size:10px}}
 /* ---------- геном: чужие гены, части зверей, охота ---------- */
 .gen-pic{display:block;width:100%;height:100%;border-radius:inherit;background:url(../img/genes.webp) 0 0/800% 800% no-repeat}
-.gen-node .evo-ring,.gen-frame,.hunt-bit,.gen-slot .gen-pic,.gen-empty,.gen-huge{background-color:#2b3a43}
+.gen-node .evo-ring,.gen-frame,.gen-slot .gen-pic,.gen-empty,.gen-huge{background-color:#2b3a43}
 .gen-node .evo-ring{background:radial-gradient(circle at 50% 38%,#4b606b,#1d2931)}
 .gen-node.locked .gen-pic{filter:grayscale(.7) brightness(.6)}
 .gen-node.open .gen-pic{filter:brightness(.86)}
@@ -484,12 +484,4 @@ tr:last-child td{border-bottom:0}
 .gen-got{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px;text-align:center}
 .gen-got .gen-frame{margin:0 auto 9px}
 .gen-open{background:#4fd6ff12;box-shadow:0 0 0 1px #4fd6ff44 inset;color:#d8f3fb}
-.hunt{padding:10px}
-.hunt-face{width:84px;height:79px;flex:none;border-radius:12px;background:radial-gradient(circle at 50% 42%,#31434d,#10171d)}
-.hunt-go{min-width:54px;min-height:54px}
-.hunt-drops{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin-top:9px}
-.hunt-bit{position:relative;display:block;aspect-ratio:1;border-radius:9px;background:radial-gradient(circle at 50% 38%,#4b606b,#1d2931);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--rc) 70%,transparent)}
-.hunt-bit.none .gen-pic{filter:saturate(.85) brightness(.9)}
-.hunt-bit b{position:absolute;right:-3px;bottom:-3px;min-width:15px;height:15px;padding:0 3px;border-radius:99px;display:grid;place-items:center;background:#6fe3ff;color:#04141a;font:700 9.5px Oswald,sans-serif}
-.hunt-bit>i:not(.gen-pic){position:absolute;left:-3px;top:-3px;width:15px;height:15px;border-radius:99px;display:grid;place-items:center;background:var(--green)}
 @media(prefers-reduced-motion:reduce){.gen-roll .gen-helix{animation:none}}

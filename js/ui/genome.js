@@ -3,20 +3,17 @@
    Правила в js/game/genome.js, данные в js/data/genes.js.
    ============================================================ */
 import { SFX, haptic, sound } from '../audio/audio.js';
-import { mountCapsule, portrait, use3D } from '../render3d/scenes.js';
-import { ensureAsset, HERO_GLB } from '../render3d/models.js';
-import { geneAsset } from '../render3d/gene3d.js';
-import { fighter } from '../art/animals.js';
+import { mountCapsule } from '../render3d/scenes.js';
 import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { LAB, S, save } from '../core/save.js';
 import { $, fmt } from '../core/utils.js';
 import { C, G, R, Y } from '../data/colors.js';
-import { DONORS, GENE_MAX, GENE_NEED, GENE_TIERS, KIN, LOOT_CHANCE, LOOT_PITY, MUTANT_BONUS, SERUM_GOLD, SWAP_PARTS, ZONES, mutantChance } from '../data/genes.js';
+import { DONORS, GENE_MAX, GENE_NEED, GENE_TIERS, KIN, MUTANT_BONUS, SERUM_GOLD, SWAP_PARTS, ZONES, mutantChance } from '../data/genes.js';
 import { HEROES, nameOf, passive, short } from '../data/heroes.js';
 import { effLines, evoCount, fullLook, evoLook, lookName } from '../game/evo.js';
 import { active, addBit, allBits, bits, bitsM, blankGen, canSwap, canUp, cheapest, donorBits, geneChance, geneCount, geneEff, geneEffects, geneLook, geneName, geneOf, geneState, genOf, hybridName, kinCount, kinship, lookHybrid, lootTable, mutationsIn, parseRef, partName, rarity, ref, rollLoot, serumOf, setLv, short_, swapBits, takeBits, tierOf, toggleGene, tryGene, upGene, wear } from '../game/genome.js';
-import { foeOf, huntList } from '../game/hunt.js';
+import { huntPool } from '../game/hunt.js';
 import { league, leagueName, newPart, partName as serumName, skinOf } from '../game/rules.js';
 import { btn, closeModal, error, modal, segment, statBar, toast } from './dom.js';
 import { evoSheet, geneDonor, setEvoSheet, setGeneDonor } from './state.js';
@@ -46,33 +43,8 @@ export function bitCard(r,mutant=false){
   ${s.st!=='own'?`<div class="mt-2">${btn(can?`${T('Забрать ДНК','Забрати ДНК','Take the DNA')} · ${geneChance(i,r,mutant)}%`:T('Посмотреть ген','Подивитися ген','See the gene'),'finish',r,'cyanbtn full')}</div>`:''}</div>`;
 }
 
-/* ---------- охота: кого бить ---------- */
-export function huntModal(){
- const list=huntList(),rank=league();
- modal(T('Кого бьём?','Кого бʼємо?','Who do we fight?'),`
- <p class="note mb-3">${T(`Из побеждённого может выпасть его часть. Шанс ${pct(LOOT_CHANCE[rank])}, после ${LOOT_PITY} пустых побед выпадет точно.`,`З переможеного може випасти його частина. Шанс ${pct(LOOT_CHANCE[rank])}, після ${LOOT_PITY} порожніх перемог випаде точно.`,`A beaten foe can drop its part. Chance ${pct(LOOT_CHANCE[rank])}, guaranteed after ${LOOT_PITY} dry wins.`)}${S.dry>=LOOT_PITY?` <b class="green">${T('Сейчас выпадет точно.','Зараз випаде точно.','Guaranteed now.')}</b>`:''}</p>
- ${use3D()||/[?&]fight=/.test(location.search)?`<div class="view3"><span class="label">${T('Вид боя','Вид бою','Fight view')}</span>${segment([T('Объёмный 3D','Обʼємний 3D','Full 3D'),T('Прежний сбоку','Попередній збоку','Side view')],S.fight3d?0:1,'fightView')}</div>`:''}
- <div class="stack">${list.map((h,k)=>{
-  const f=foeOf(h),mu=mutationsIn(f.look),mc=mutantChance(mu),con=S.contracts.find(c=>c.hero===h.id&&!c.claimed&&c.done<c.need);
-  return `<div class="card hunt" style="margin:0">
-   <div class="row"><canvas class="hunt-face" id="hunt${k}" width="160" height="150"></canvas>
-   <div class="grow"><b class="text-lg block">${lookName(h.id,f.look)||lookHybrid(h.id,f.look)||nameOf(h.id)}</b>
-    <span class="tiny muted">${mu?T(`Мутаций и генов: ${mu}. Мутантная часть ${pct(mc)}`,`Мутацій і генів: ${mu}. Мутантна частина ${pct(mc)}`,`Mutations and genes: ${mu}. Mutant part ${pct(mc)}`):T('Без мутаций','Без мутацій','No mutations')}</span>
-    ${con?`<span class="badge cyan mt-1">${icon('gem',12,C)} ${T('контракт','контракт','bounty')} ${con.done}/${con.need}</span>`:''}</div>
-   ${btn(icon('sword',20),'fightGo',k,'greenbtn hunt-go')}</div>
-   <div class="hunt-drops">${ZONES.map(z=>{const r=ref(h.id,z.id),n=bits(r)+bitsM(r),st=geneState(S.selected,r).st;
-    return `<span class="hunt-bit ${n?'':'none'}" style="--rc:${rarity(r).color}" title="${partName(r)}">${bitPic(r)}${n?`<b>${n}</b>`:''}${st==='taken'?`<i>${icon('check',9,'#06140b')}</i>`:''}</span>`}).join('')}</div>
-  </div>`}).join('')}</div>`);
- paintHunt(list);
-}
-function paintHunt(list){
- list.forEach((h,k)=>{
-  const draw=()=>{const c=$('hunt'+k);if(!c)return;const f=foeOf(h),img=portrait(h.id,0,-1,Math.min(5,league()+h.seed%2),0,160,150,f.look);const x=c.getContext('2d');x.clearRect(0,0,160,150);if(img)x.drawImage(img,0,0);else{x.save();x.scale(2,2);fighter(x,h.id,40,80,.395,h.id*.7,{donor:-1,skin:0});x.restore()}};
-  draw();Promise.all([ensureAsset(HERO_GLB[h.id]),geneAsset()]).then(draw).catch(()=>{});
- });
-}
-
 /* ---------- экран ---------- */
+let aimed=false;                                            /* при первом открытии показываем зверя, выбранного раньше */
 function geneBtn(i,r){
  const s=geneState(i,r),n=bits(r)+bitsM(r),q=rarity(r);
  const ready=s.st==='open'&&!s.gated&&n&&S.dna>=s.cost.dna&&S.gems>=s.cost.gems||s.st==='taken'&&canUp(i,r);
@@ -83,8 +55,12 @@ function geneBtn(i,r){
 }
 export function genomeTab(){
  const i=S.selected,g=genOf(i),on=active(i),kin=kinship(i),lines=effLines(geneEffects(i)),hn=hybridName(i);
+ if(!aimed){aimed=true;if(S.aim!=null)setGeneDonor(S.aim)}
  if(geneDonor===i||!DONORS[geneDonor])setGeneDonor((i+3)%8===i?1:(i+3)%8);
  const d=geneDonor;
+ const lg=leagueName(Math.max(0,HEROES[d].league-1)),meets=!huntPool().includes(d)?T(`Соперника выбирает игра. ${short(d)} выходит на арену с лиги ${lg}.`,`Суперника обирає гра. ${short(d)} виходить на арену з ліги ${lg}.`,`The game picks your foe. ${short(d)} enters the arena from the ${lg} league.`)
+  :S.aim===d?T(`Соперника выбирает игра, но ${short(d)} выходит чаще других: примерно в 4 боях из 10.`,`Суперника обирає гра, але ${short(d)} виходить частіше за інших: приблизно в 4 боях із 10.`,`The game picks your foe, but ${short(d)} shows up more often: about 4 fights in 10.`)
+  :T('Соперника выбирает игра. Нажми на зверя, чья ДНК нужна, и он будет выходить чаще других.','Суперника обирає гра. Натисни на звіра, чия ДНК потрібна, і він виходитиме частіше за інших.','The game picks your foe. Tap the animal whose DNA you need and it will show up more often.');
  return `
  <div id="evoStage" class="evo-stage"><canvas id="capsuleCanvas"></canvas>
   <div class="stage-hud"><span class="badge" style="background:#07140fbb;color:${on.length?C:G}">${on.length?genesWord(on.length)+T(' на теле',' на тілі',' worn'):T('Чужих генов нет','Чужих генів немає','No foreign genes')}</span>
@@ -101,6 +77,7 @@ export function genomeTab(){
  <div class="card evo-card">
   <h3 class="text-lg">${T('Чью ДНК берём','Чию ДНК беремо','Whose DNA')}</h3>
   <div class="gen-donors">${HEROES.map((_,k)=>k===i?'':`<button class="gen-donor ${k===d?'on':''}" data-a="geneDonor" data-v="${k}" style="--pc:${DONORS[k].color}"><canvas data-hero="${k}" data-plain="1"></canvas><b>${short(k)}</b><span>${ZONES.filter(z=>+g.l[k*8+ZONES.indexOf(z)]).length}/8${donorBits(k)?` · ${donorBits(k)}`:''}</span></button>`).join('')}</div>
+  <p class="note mt-2">${meets}</p>
   <div class="evo-body gen-branch">${GENE_TIERS.map((t,k)=>{const need=GENE_NEED[k],have=k?ZONES.filter(z=>z.tier===k-1&&+g.l[d*8+ZONES.indexOf(z)]).length:0,ok=!k||have>=need;
    return `<div class="evo-step"><b>${ROMAN[k]}</b><span style="color:${rarity(ref(d,ZONES.find(z=>z.tier===k).id)).color}">${T(...rarity(ref(d,ZONES.find(z=>z.tier===k).id)).n)} · ${t.ch}%</span>${ok?(S.native[i]<t.gate?`<span class="red">${T('уровень героя','рівень героя','hero level')} ${t.gate}</span>`:cost(t)):`<span>${T(`${need===1?'нужен':'нужно'} ${genesWord(need)} ступени ${ROMAN[k-1]}, есть ${have}`,`${need===1?'потрібен':'потрібно'} ${genesWord(need)} щабля ${ROMAN[k-1]}, є ${have}`,`needs ${genesWord(need)} of tier ${ROMAN[k-1]}, have ${have}`)}</span>`}</div>
    <div class="gen-row">${ZONES.filter(z=>z.tier===k).map(z=>geneBtn(i,ref(d,z.id))).join('')}</div>`}).join('')}</div>

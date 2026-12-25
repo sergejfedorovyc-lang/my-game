@@ -20,6 +20,7 @@ import { treeView } from './tree.js';
 import { genomeTab } from './genome.js';
 import { active, allBits, hybridName, kinship } from '../game/genome.js';
 import { LOOT_CHANCE } from '../data/genes.js';
+import { use3D } from '../render3d/scenes.js';
 
 export function heroRoster(){
  return `<div class="roster" id="roster">
@@ -383,6 +384,7 @@ export function profileView(){
  <div class="between mt-4"><span>${n}</span>
  <button class="toggle ${S[key]?'on':''}" role="switch" aria-checked="${S[key]}"
  data-a="toggle" data-v="${key}"><i></i></button></div>`).join('')}
+ ${use3D()||/[?&]fight=/.test(location.search)?`<div class="mt-4"><span>${T('Вид боя','Вид бою','Fight view')}</span><div class="mt-2">${segment([T('Объёмный 3D','Обʼємний 3D','Full 3D'),T('Прежний сбоку','Попередній збоку','Side view')],S.fight3d?0:1,'fightView')}</div></div>`:''}
  <div class="divider"></div>
  <div class="between">
   <div class="grow"><b class="small">${T('Резервная копия','Резервна копія','Backup')}</b>
@@ -397,7 +399,7 @@ export function profileView(){
  ${btn(S.premium?T('Отключить Premium','Вимкнути Premium','Disable Premium'):
  T('Активировать демо-Premium','Активувати демо-Premium','Activate demo Premium'),'premium','','full '+(S.premium?'ghost':'greenbtn'))}
  </div>
- <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v5.2 · LOCAL DEMO</div>`;
+ <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v5.3 · LOCAL DEMO</div>`;
 }
 export function activeInputId(){
  const el=document.activeElement;

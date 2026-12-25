@@ -179,8 +179,8 @@ export const GENE_LV=[null,null,{dna:.8,parts:1,gems:0},{dna:1.2,parts:2,gems:.3
 /* обмен: сколько любых частей зверя отдать за одну нужную */
 export const SWAP_PARTS=[2,3,5,8];
 /* ---------- добыча ---------- */
-export const LOOT_CHANCE=[.40,.45,.50,.55,.60,.65,.70];
-export const LOOT_PITY=3;                                 /* после трёх побед без добычи часть выпадет точно */
+export const LOOT_CHANCE=[.20,.22,.25,.28,.30,.33,.35];      /* вдвое ниже, чем в версии 5.0 */
+export const LOOT_PITY=7;                                 /* после семи побед без добычи часть выпадет точно */
 export const lootWeights=rank=>[60-4*rank,27+rank,9+2*rank,4+rank];
 export const mutantChance=mutations=>Math.min(.45,mutations*.04);   /* чем больше мутаций у соперника, тем чаще */
 /* ---------- родство: сколько включённых генов одного зверя дают долю его врождённой силы ---------- */

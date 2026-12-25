@@ -17,7 +17,7 @@ import { available, getItem, hasSlot, maxLeague, partMaxCharges, partPrice, skin
 import { btn, closeModal, error, modal, overlayOpen, toast } from './ui/dom.js';
 import { floatDelta, snapshotResources, updateHeader } from './ui/header.js';
 import { adRunning, battle, page, setEvoSheet, setEvoTab, setGeneDonor, setMarketTab, setMetaLeague, setPage, setRankTab } from './ui/state.js';
-import { geneSerum, geneSwap, geneTry, geneUp, geneWear, huntModal, labGenes, labLoot, openGene, zoneModal } from './ui/genome.js';
+import { geneSerum, geneSwap, geneTry, geneUp, geneWear, labGenes, labLoot, openGene, zoneModal } from './ui/genome.js';
 import { evoGrow, evoSwap, labBody, labClear, labForm, labLeague, mountTreeStage, openNode, resetDo, resetModal } from './ui/tree.js';
 import { ascendView, commit, exportModal, importModal, render, runesView, skinsView, updateView } from './ui/views.js';
 
@@ -136,7 +136,7 @@ export async function handleAction(action,v){
   /* ---------- геном ---------- */
   case 'gene':openGene(v);break;
   case 'geneZone':zoneModal(v);break;
-  case 'geneDonor':setGeneDonor(clamp(n,0,7));updateView();mountTreeStage();break;
+  case 'geneDonor':setGeneDonor(S.aim=clamp(n,0,7));save();updateView();mountTreeStage();break;
   case 'geneTry':{const p=geneTry(v);updateHeader();if(await p){save();updateView();updateHeader()}}break;
   case 'geneUp':if(geneUp(v)){save();updateView();updateHeader();openGene(v)}break;
   case 'geneWear':{const [r,back]=v.split(':');if(geneWear(r)){save();updateView();back?zoneModal(r[2]):openGene(r)}break}
@@ -358,15 +358,14 @@ export async function handleAction(action,v){
   case 'gotoShop':
    closeModal();setMarketTab(0);setPage(2);render(true);break;
 
-  case 'fight':if(S.energy<=0)startFight();else huntModal();break;
-  case 'fightGo':closeModal();startFight(clamp(n,0,2));break;
+  case 'fight':startFight();break;
 
   case 'attack':combatAttack();break;
   case 'parry':combatParry();break;
   case 'jump':combatJump();break;
   case 'block':combatBlock();break;
   case 'dodge':combatDodge();break;
-  case 'fightView':S.fight3d=!n;save();huntModal();break;
+  case 'fightView':S.fight3d=!n;save();updateView();break;
   case 'autofight':{
    if(!battle)break;
    battle.af=!battle.af;

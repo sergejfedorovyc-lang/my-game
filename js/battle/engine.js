@@ -16,7 +16,7 @@ import { showAd } from '../game/ads.js';
 import { recoverEnergy, refreshDay, spendEnergy } from '../game/progress.js';
 import { applyEvoStats, evoUlt, fullLook, heroEffects, lookName } from '../game/evo.js';
 import { kinship, lookHybrid, mutationsIn } from '../game/genome.js';
-import { huntList, seedRnd } from '../game/hunt.js';
+import { nextFoe, seedRnd } from '../game/hunt.js';
 import { botEvo } from '../game/bots.js';
 import { currentStats, getItem, hasSlot, league, mutationCount, partEffectMult, partName } from '../game/rules.js';
 import { btn, modal, toast } from '../ui/dom.js';
@@ -25,8 +25,7 @@ import { battle, setBattle } from '../ui/state.js';
 import { DODGE_CD, REACH, behind, dodgeRoll, engage, hopBack, inZone, makeSpace, moveFighter, openZone, releaseZone, stepSpace, toward } from './space.js';
 import { fight3D, pad3D, bindPad } from '../ui/pad3d.js';
 
-export function startFight(k=0){
- chosen=k;
+export function startFight(){
  refreshDay();recoverEnergy();updateHeader();
  if(S.energy<=0){
   modal(T('Нет энергии','Немає енергії','No energy'),`
@@ -119,18 +118,16 @@ export function effectiveSpeed(f){
  const cdr=f.mods?.cdr||1;
  return f.spd*(f.speed>0?1.15:1)*(f.slow>0?.68:1)*cdr;
 }
-/* какой из трёх соперников выбран на экране охоты */
-let chosen=0;
 export function beginBattle(paid=false){
  if(!paid&&!spendEnergy())return;
  const rank=league(),playerIds=[S.selected];        /* only 1v1 duels for now; 3v3 was removed in v3.2 */
- const foe=huntList()[chosen]||huntList()[0];
+ const foe=nextFoe();
  /* пробная ссылка: ?vs=N в адресе — соперником всегда выходит герой N (чтобы сразу увидеть новую модель) */
  const vsRaw=typeof location!=='undefined'?new URLSearchParams(location.search).get('vs'):null,vs=vsRaw==null||vsRaw===''?NaN:Number(vsRaw);
  const foeId=Number.isInteger(vs)&&vs>=0&&vs<HEROES.length&&!playerIds.includes(vs)?vs:foe.id;
  const allies=playerIds.map(i=>combatant(i,true));
  const enemies=[combatant(foeId,false,Math.min(5,rank+foe.seed%2),botEvo(foeId,foe.mmr,seedRnd(foe.seed)))];
- S.hunt=null;                                       /* после боя подойдут новые соперники */
+ S.hunt=null;                                       /* после боя подойдёт новый соперник */
  setBattle({
   allies,enemies,pi:0,ei:0,p:allies[0],e:enemies[0],
   time:0,ai:1.4,telegraph:0,strong:false,

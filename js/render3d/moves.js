@@ -142,6 +142,11 @@ export const HAB=[
   run:(c,v,t)=>{c.bz+=sin(t*20)*.08*v;c.py+=.05*abs(sin(t*10))*v},win:3}
 ];
 
+/* модель пересобрали (докачались детали): герой продолжает движение с того же места */
+export function keepMoves(from,to){
+ const a=from?.userData.rig,b=to?.userData.rig;if(a?.mv&&b&&a.id===b.id){b.mv={...a.mv,c:{...a.mv.c},saved:new Map()};b.lastT=a.lastT}
+}
+
 /* ---------- кадр ---------- */
 /* до шага клипа возвращаем костям их позу: клип пишет только то, что изменилось */
 export function movesPre(rig){

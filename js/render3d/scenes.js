@@ -5,6 +5,7 @@
    отвалился, игра сама возвращается к старой 2D-отрисовке.
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
+import { keepMoves } from './moves.js';
 import { buildHero, animateHero, damageHero, updateDebris, clearDebris, disposeHero, HERO3D, SHELLS, ASSETS } from './models.js';
 import { T } from '../core/i18n.js';
 import { clamp } from '../core/utils.js';
@@ -109,7 +110,7 @@ function tank(color,h=3.2,r=.55){
 /* ============================================================
    КАПСУЛА
    ============================================================ */
-const cap={scene:null,camera:null,hero:null,key:'',bubbles:null,scan:null,scanLight:null};
+const cap={lift:0,scene:null,camera:null,hero:null,key:'',bubbles:null,scan:null,scanLight:null};
 function buildCapsuleScene(){
  const s=new THREE.Scene();
  s.fog=new THREE.Fog(0x070b0d,6,14);
@@ -236,13 +237,17 @@ export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
  if(Math.abs(cap.camera.aspect-w/h)>.001){cap.camera.aspect=w/h;cap.camera.updateProjectionMatrix()}
  const key=id+'|'+donor+'|'+skin+'|'+lvl+'|'+star+'|'+mut+'|'+look+'|'+ASSETS.rev;
  if(cap.key!==key){
-  if(cap.hero){cap.scene.remove(cap.hero);disposeHero(cap.hero)}
-  cap.hero=buildHero(id,{skin,donor,lvl,star,mut,look});cap.hero.position.set(0,.33,0);
+  const was=cap.hero;if(was)cap.scene.remove(was);
+  cap.hero=buildHero(id,{skin,donor,lvl,star,mut,look});keepMoves(was,cap.hero);if(was)disposeHero(was);cap.hero.position.set(0,.33,0);
   cap.hero.scale.setScalar(.8);
   fitCapsule(look?heroReach(cap.hero):0);
   cap.scene.add(cap.hero);cap.key=key;
  }
  animateHero(cap.hero,{t});
+ {/* гусь и сова раскрывают крылья шире стекла: капсула на это время поднимается */
+  const rig=cap.hero.userData.rig,want=rig.open&&rig.mv?.spread>.02?1:0;cap.lift+=((want)-cap.lift)*.16;if(cap.lift<.002)cap.lift=0;
+  const y=cap.lift*cap.lift*(3-2*cap.lift)*3.4;cap.shell.position.y=y;cap.struts.position.y=y;cap.bubbles.visible=cap.lift<.3;
+ }
  cap.hero.rotation.y=spinYaw(id,t);              /* animateHero ставит поворот, возвращаем вращение витрины */
  const y=.45+(Math.sin(t*1.2)*.5+.5)*2.3;
  cap.scan.position.y=y;cap.scanLight.position.set(0,y,.9);

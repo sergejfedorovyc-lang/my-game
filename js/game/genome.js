@@ -7,7 +7,7 @@
                  on:'--3-----' (по знаку на место тела: чей ген включён),
                  f:{'3c':2} (сколько неудач подряд на этом гене)}
    S.bits   — 64 числа: обычные части в запасе; S.bitsM — мутантные.
-   S.dry    — побед подряд без добычи; S.hunt — три соперника на выбор.
+   S.dry    — побед подряд без добычи; S.hunt — следующий соперник; S.aim — чью ДНК собираем.
    ============================================================ */
 import { S } from '../core/save.js';
 import { T } from '../core/i18n.js';
@@ -142,7 +142,7 @@ export function rollLoot(d,rank,mutations=0,extra=0,rnd=Math.random){
  const zs=ZONES.filter(z=>z.tier===tier),z=zs[Math.floor(rnd()*zs.length)];
  return{r:ref(d,z.id),mutant:rnd()<mutantChance(mutations)};
 }
-/* шанс каждой ступени на экране соперника, в процентах от боя */
+/* шанс каждой ступени, в процентах от победы */
 export const lootTable=rank=>lootWeights(rank).map(w=>w*LOOT_CHANCE[rank]);
 /* мутации и гены на бойце по его виду */
 export const mutationsIn=look=>(look||'').split(',').filter(Boolean).length;

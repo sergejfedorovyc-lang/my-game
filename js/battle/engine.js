@@ -329,7 +329,8 @@ export function battleHUD(force=false){
  setText('battleClock',String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));
  const logEl=$('battleLog');
  if(logEl){
-  const logText=b.telegraph>0?
+  const logText=b.telegraph>0&&b.space?
+   T('СИЛЬНЫЙ УДАР: ОТБЕЙ ИЛИ УЙДИ ИЗ ЗОНЫ','СИЛЬНИЙ УДАР: ВІДБИЙ АБО ВИЙДИ ІЗ ЗОНИ','HEAVY STRIKE: PARRY OR LEAVE THE ZONE'):b.telegraph>0?
    T('! СИЛЬНЫЙ УДАР — ПАРИРОВАНИЕ','! СИЛЬНИЙ УДАР — ПАРИРУВАННЯ','! HEAVY STRIKE — PARRY'):b.log;
   if(logEl.textContent!==logText){
    logEl.textContent=logText;

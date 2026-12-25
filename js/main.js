@@ -1,6 +1,8 @@
 import { capsule, drawPortraits, stage3D, stageCtx } from './art/capsule.js';
 import { drawArena, drawCapsule, use3D } from './render3d/scenes.js';
+import { drawArena3D, overlay3D } from './render3d/arena3d.js';
 import { loadAssets } from './render3d/models.js';
+import { warmFoe } from './render3d/warm.js';
 import { skinOf, mutationCount } from './game/rules.js';
 import { acResume, audioSuspend, audioUnlocked } from './audio/audio.js';
 import { arenaDraw } from './battle/arena.js';
@@ -13,7 +15,10 @@ import { adTick } from './game/ads.js';
 import { auctionTick, energyText, recoverEnergy, refreshDay } from './game/progress.js';
 import { overlayOpen } from './ui/dom.js';
 import { updateHeader } from './ui/header.js';
-import { battle, marketTab, page } from './ui/state.js';
+import { battle, evoSheet, evoTab, marketTab, page } from './ui/state.js';
+import { labStart, mountTreeStage, sheetLook } from './ui/tree.js';
+import { fullLook, hasTree } from './game/evo.js';
+import { geneSheetLook } from './ui/genome.js';
 import { render, timerText, updateView } from './ui/views.js';
 
 /* ============================================================
@@ -27,12 +32,15 @@ loadSave();
  if(Number.isInteger(hn)&&hn>=0&&hn<8){S.selected=hn;if(!S.unlocked.includes(hn))S.unlocked.push(hn)}
  /* ?all=1 — открыть всех восьми героев в пробной версии */
  if(new URLSearchParams(location.search).get('all')==='1')for(let i=0;i<8;i++)if(!S.unlocked.includes(i))S.unlocked.push(i)}
+labStart();
 if(TEST_MODE){const b=document.createElement('div');b.textContent='Пробный режим · прогресс не сохраняется';
  b.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:50;padding:3px 10px;border-radius:10px;background:rgba(10,14,18,.78);color:#9fb3c2;font:12px/1.4 sans-serif;pointer-events:none';
  document.body.appendChild(b)}
 refreshDay();recoverEnergy();auctionTick();save();
 setInterval(adTick,250);
 initEvents();
+/* окно мутации закрылось: 3D-холст возвращается на экран древа */
+document.addEventListener('evo-sheet-closed',()=>{if(page===1&&evoTab<2&&!battle)mountTreeStage()});
 
 let last=performance.now();
 let portraitTime=0,hudTime=0,hidden=false;
@@ -49,17 +57,19 @@ function frame(now){
     if(battle?.af&&!battle.ended)updateBattle(dt);   /* auto-battle ×2 */
    }
    if(battle?.ctx){
-    if(battle.gl)drawArena(battle,t,S.skin);
-    arenaDraw(battle.ctx,t);
+    if(battle.space){drawArena3D(battle,t,S.skin);overlay3D(battle.ctx,t)}
+    else{if(battle.gl)drawArena(battle,t,S.skin);arenaDraw(battle.ctx,t)}
     if(!paused&&now-hudTime>110){
      battleHUD();hudTime=now;
     }
    }
   }else{
-   if(stageCtx&&page===0&&!overlayOpen){
+   /* 3D-герой живёт на главном экране, на экране древа и в окне мутации */
+   const tree=page===1&&(evoTab===1||!evoTab&&hasTree(S.selected))||!!evoSheet;
+   if(stageCtx&&(tree?!overlayOpen||evoSheet:page===0&&!overlayOpen)){
     const i=S.selected;
-    if(stage3D)drawCapsule(i,t,S.graft[i]?.donor??-1,skinOf(i),S.native[i]||0,S.ascend[i]||0,mutationCount());
-    else capsule(stageCtx,i,t,S.graft[i]?.donor??-1);
+    if(stage3D)drawCapsule(i,t,-1,skinOf(i),S.native[i]||0,S.ascend[i]||0,mutationCount(),(tree&&(geneSheetLook()||sheetLook()))||fullLook(i));
+    else capsule(stageCtx,i,t,-1);
    }
    if(now-portraitTime>120){
     drawPortraits(t);portraitTime=now;
@@ -129,6 +139,6 @@ window.addEventListener('pagehide',()=>{save();audioSuspend()});
 })();
 render(true);
 requestAnimationFrame(frame);
-window.__booted=true;
+window.__booted=true;document.getElementById('bootHint')?.remove();   /* медленный интернет: игра всё же загрузилась, подсказку убираем */
 /* гусь из Blender подгружается в фоне; когда готов — перерисовываем экран */
-if(use3D())loadAssets([S.selected]).then(ok=>{if(ok&&!battle&&!overlayOpen)render(true)});
+if(use3D())loadAssets([S.selected]).then(ok=>{if(ok&&!battle&&!overlayOpen)render(true);if(!battle)warmFoe()});

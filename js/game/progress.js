@@ -197,8 +197,8 @@ export function storeTrophy(part){
  return false;
 }
 export function listModal(){
- if(!S.inventory.length)return error(T('Нет трофеев','Немає трофеїв','No trophies'));
- modal(T('Выставить трофей','Виставити трофей','List trophy'),`
+ if(!S.inventory.length)return error(T('Нет сывороток','Немає сироваток','No serums'));
+ modal(T('Продать сыворотку','Продати сироватку','Sell a serum'),`
  <div class="stack">
  <select id="sellItem">${S.inventory.map(p=>`<option value="${p.id}">${partName(p)} · ${p.q}</option>`).join('')}</select>
  <select id="sellCurrency"><option value="gold">${T('Золото','Золото','Gold')}</option>

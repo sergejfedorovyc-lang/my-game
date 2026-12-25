@@ -13,6 +13,11 @@
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { addGear, gearList } from './gear.js';
+import { cutParts, bareSkin, openWings, tintWings } from './strip.js';
+import { movesFrame, movesPre } from './moves.js';
+import { SMALL_TEX } from './quality.js';
+import { attachEvo, evoAsset, evoDispose, evoFrame, evoPre, evoSkip, evoTint } from './evo3d.js';
+import { attachGenes, geneAsset, geneDispose, geneFrame, geneTint, hasGenes, onlyEvo } from './gene3d.js';
 import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
 import { clone as skeletonClone } from '../vendor/addons/SkeletonUtils.js';
 export { gearList };
@@ -242,6 +247,11 @@ const GLB={
 };
 const glbFile={goose:q=>/[?&]goose=blender\b/.test(q)?'models/goose.glb':'models/goose_meshy.glb',capy:()=>'models/capybara.glb'};
 const fileOf=(k,q)=>glbFile[k]?glbFile[k](q):'models/'+k+'.glb';
+/* раскрытые крылья гуся и совы: маленький файл, приходит вместе с моделью */
+let WINGS=null,WINGW=null;
+const wingAsset=()=>WINGW||(WINGW=new Promise(res=>new GLTFLoader().load('models/wings.glb',g=>{
+ const w={goose:{},owl:{}};g.scene.traverse(o=>{if(o.isMesh){const [id,n]=o.name.split('__');w[id==='a0'?'goose':'owl'][n]=o.geometry}});WINGS=w;res(true);
+},undefined,()=>{WINGW=null;res(false)})));
 /* модели грузятся по одной, когда герой впервые нужен на экране: на слабом телефоне
    не приходится сразу качать все восемь файлов. Пока файл грузится, виден герой из кода. */
 const PENDING={};let QUEUE=Promise.resolve();
@@ -250,8 +260,22 @@ export function ensureAsset(k){
  const q=typeof location!=='undefined'?location.search:'';
  if(new RegExp('[?&]'+k+'=code\\b').test(q))return Promise.resolve(false);
  /* по одному файлу за раз, в порядке, в каком герои понадобились */
- PENDING[k]=QUEUE=QUEUE.then(()=>new Promise(res=>new GLTFLoader().load(fileOf(k,q),g=>{ASSETS[k]=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)})));
+ PENDING[k]=QUEUE=QUEUE.then(()=>k==='goose'||k==='owl'?wingAsset():0).then(()=>new Promise(res=>new GLTFLoader().load(fileOf(k,q),g=>{if(SMALL_TEX)shrink(g);ASSETS[k]=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)})));
  return PENDING[k];
+}
+/* картинки шкуры героя занимают около 50 МБ видеопамяти. Держим их только у тех, кто на экране, и у одного запасного:
+   остальные освобождаем, видеокарта возьмёт их снова, когда герой понадобится. */
+const LIVE={},IDLE=[],SKIN=['map','normalMap','roughnessMap','aoMap'];
+const skinOf=g=>{const q=new Set();g?.scene.traverse(o=>{if(o.isMesh&&o.material.userData.hq)for(const k of SKIN)if(o.material[k])q.add(o.material[k])});return q};
+function hold(k){LIVE[k]=(LIVE[k]||0)+1;const i=IDLE.indexOf(k);if(i>=0)IDLE.splice(i,1)}
+function release(k){
+ if(!LIVE[k]||--LIVE[k])return;IDLE.push(k);
+ while(IDLE.length>1)for(const t of skinOf(ASSETS[IDLE.shift()]))t.dispose();
+}
+/* на телефонах с малой памятью картинки шкуры вдвое мельче */
+function shrink(g){
+ for(const t of skinOf(g)){const i=t.image;if(!i||i.width<2048)continue;
+  try{const c=document.createElement('canvas');c.width=i.width/2;c.height=i.height/2;c.getContext('2d').drawImage(i,0,0,c.width,c.height);i.close?.();t.source=new THREE.Source(c);t.needsUpdate=true}catch{}}
 }
 export function loadAssets(ids){
  const keys=ids?ids.map(i=>HERO_GLB[i]):HERO_GLB;
@@ -259,7 +283,7 @@ export function loadAssets(ids){
 }
 function buildGLB(rig,key){
  const g=ASSETS[key],cfg=GLB[key],scene=skeletonClone(g.scene);
- rig.root.add(scene);rig.face=cfg.face||0;
+ rig.root.add(scene);rig.scene=scene;rig.face=cfg.face||0;rig.asset=key;hold(key);
  const sb=scene.getObjectByName('sock_body');
  rig.glb=cfg.auto&&sb?.userData?.gear?JSON.parse(sb.userData.gear):cfg.gear;
  const by=n=>scene.getObjectByName(n);
@@ -276,13 +300,13 @@ function buildGLB(rig,key){
   o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;
   const m0=o.material,sw=swap[m0.name];
   if(sw){const m=mat(sw[0],sw[1]).clone();m.normalScale.set(sw[2],sw[2]);m.name=m0.name;o.material=m}
-  else if(m0.name==='goose_meshy'){m0.normalScale.set(1,1);m0.roughness=.52;m0.metalness=0;m0.color.setScalar(1.04)} /* гусь из Meshy: как в его исходнике (шероховатость 0.52) */
-  else if(m0.name==='owl_trellis'){m0.metalness=0;m0.envMapIntensity=2.2} /* сова: тёмная спина, подсвечиваем окружением, цвет не трогаем */
-  else if(m0.name==='capy_trellis'){m0.normalScale.set(1.2,1.2);m0.metalness=0;m0.envMapIntensity=1.6} /* капибара: шерсть тёмная, подсвечиваем окружением, цвет не трогаем */
+  /* шкура, рельеф, мокрый блеск глаз и мягкие тени в складках лежат в самом файле; тёмным зверям чуть больше отражённого света */
+  else if(m0.userData.hq){m0.metalness=0;m0.envMapIntensity=key==='owl'?1.5:key==='capy'?1.25:1}
  });
  for(const [n,at] of cfg.parts){const o=by(n);if(o)part(rig,o,at)}
  /* второй хвост енота — мутация: виден со второй мутацией (два заполненных слота) */
- const t2=by('tail_2');if(t2)t2.visible=(rig.mut||0)>=2;
+ const t2=by('tail_2');if(t2)t2.visible=(rig.mut||0)>=2||/\.II/.test(rig.look||'');
+ if(t2?.visible)bendTail(t2,scene);
  skeleton(rig,rig.body,cfg.sk[0],cfg.sk[1]);
  const ws=by('sock_wound'),wo=by('sock_wound_out');
  if(ws&&wo){                                   /* точка раны снята с поверхности модели в Blender */
@@ -297,6 +321,28 @@ function buildGLB(rig,key){
  }
  rig.actions.idle?.play();
  if(rig.actions.step){rig.actions.step.play();rig.actions.step.setEffectiveWeight(0)}
+}
+
+/* второй хвост отводим назад и вверх: в исходной модели он уходит за тело, и сбоку его не видно */
+let TAIL2=null;
+function bendTail(m,scene){
+ if(!TAIL2){
+  scene.updateMatrixWorld(true);
+  const M=new THREE.Matrix4().copy(scene.matrixWorld).invert().multiply(m.matrixWorld),I=M.clone().invert(),g=m.geometry.clone(),P=g.attributes.position,N=g.attributes.normal;
+  const pos=new Float32Array(P.count*3),nor=new Float32Array(P.count*3),b=new THREE.Vector3(-.22,.88,.08),v=new THREE.Vector3(),n=new THREE.Vector3(),q=new THREE.Quaternion(),q2=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,-1);
+  const keep=new Uint8Array(P.count),ax=new THREE.Vector3(-.70,-.55,-.40).normalize();     /* корень хвоста в исходнике несёт кусок шкуры с бедра: его не рисуем */
+  for(let i=0;i<P.count;i++){
+   v.fromBufferAttribute(P,i).applyMatrix4(M).sub(b);const len=v.length();keep[i]=len>.58||(len>.12&&v.dot(ax)/len>.80)?1:0;n.fromBufferAttribute(N,i).transformDirection(M);
+   const t=Math.min(1,Math.max(0,(v.length()-.14)/.38)),k=t*t*(3-2*t);
+   q.setFromAxisAngle(Y,46*Math.PI/180*k);q2.setFromAxisAngle(Z,-4*Math.PI/180*k).multiply(q);
+   v.applyQuaternion(q2).add(b).applyMatrix4(I);n.applyQuaternion(q2).transformDirection(I);
+   v.toArray(pos,i*3);n.toArray(nor,i*3);
+  }
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+  const I0=g.index,idx=[];for(let i=0;i<I0.count;i+=3){const a=I0.getX(i),c=I0.getX(i+1),d=I0.getX(i+2);if(keep[a]&&keep[c]&&keep[d])idx.push(a,c,d)}g.setIndex(idx);
+  g.computeBoundingSphere();g.computeBoundingBox();TAIL2=g;
+ }
+ m.geometry=TAIL2;
 }
 
 /* ---------- описание героев ---------- */
@@ -326,16 +372,18 @@ function skinColor(hex,skin){
 }
 
 /* ---------- сборка ---------- */
-export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0}={}){
+export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look=''}={}){
  const d={...HERO3D[id]};
  for(const k of ['fur','fur2','belly','stripe','face'])if(d[k])d[k]=skinColor(d[k],skin);
  const accent=donor>=0?HERO3D[donor].accent:d.accent;
  const root=new THREE.Group();
  const rig={root,id,body:null,head:null,tail:null,tailPart:null,legs:[],arms:[],accent,flash:[],parts:[],wounds:[],skeleton:null,hp:1,
-  eyes:[],shells:[],spin:[],seed:id*1.37,mut};
+  eyes:[],shells:[],spin:[],seed:id*1.37,mut,look,skip:evoSkip(look,HERO_GLB[id]),evo:null};
  CUR=rig;
  const gk=HERO_GLB[id];
  if(gk&&!code&&!ASSETS[gk])ensureAsset(gk);
+ const own=onlyEvo(look);                               /* свои мутации отдельно, чужие гены отдельно */
+ if(own&&gk&&!code)evoAsset(gk);                       /* детали мутаций лежат в отдельном файле и грузятся, только когда нужны */
  if(gk&&ASSETS[gk]&&!code)buildGLB(rig,gk);
  else if(d.kind==='goose')buildGoose(rig,d,accent);
  else if(d.kind==='owl')buildOwl(rig,d,accent);
@@ -343,6 +391,10 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0}={})
  CUR=null;
  addGear(rig,d,accent,lvl,star);
  seat(root);
+ if(look&&rig.glb)cutParts(rig,gk);                    /* новая часть вырастает вместо своей, а не поверх */
+ if(rig.glb&&WINGS)openWings(rig,gk,WINGS);
+ if(own&&rig.glb)attachEvo(rig,gk);
+ if(hasGenes(look)&&!code){geneAsset();if(rig.glb)attachGenes(rig)}
  /* свои копии материалов у каждой модели: вспышка удара не красит соперника того же вида */
  const copies=new Map();
  root.traverse(o=>{
@@ -355,7 +407,12 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0}={})
   /* три звезды: металл становится золотым */
   if(star>=3&&m.metalness>.5)m.color.lerp(new THREE.Color('#d9b45c'),.75);
  }
+ if(rig.evo)evoTint(rig);
+ if(rig.gen)geneTint(rig);
+ if(rig.cut?.wing||rig.open)bareSkin(rig);
+ if(rig.open)tintWings(rig);
  if(!rig.glb){bake(root);addShells(rig)}
+ if(rig.glb&&rig.id===0){rig.flesh=[];root.traverse(o=>{if(o.isMesh&&o.material.name==='flesh'){o.visible=false;rig.flesh.push(o)}})}
  root.userData.rig=rig;
  return root;
 }
@@ -581,8 +638,11 @@ function buildMammal(rig,d,accent){
 export function disposeHero(root){
  if(!root)return;
  const mats=new Set();
- root.traverse(o=>{if(o.isMesh&&!o.userData.shell){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}else if(o.isMesh)mats.add(o.material)});
+ root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton?.dispose();if(o.isMesh&&!o.userData.shell){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}else if(o.isMesh)mats.add(o.material)});
  const rig=root.userData.rig;
+ if(rig?.asset){release(rig.asset);rig.asset=null}
+ if(rig?.evo)evoDispose(rig);
+ if(rig?.gen)geneDispose(rig);
  for(const p of rig?.parts||[])p.obj.traverse(o=>{if(o.isMesh){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}});
  for(const m of mats)if(!m.userData.shared)m.dispose();
 }
@@ -596,6 +656,8 @@ export function damageHero(root,hpFrac,scene,push=1){
  const rig=root.userData.rig;if(!rig)return;
  rig.hp=hpFrac;
  for(const w of rig.wounds)w.obj.visible=hpFrac<w.at;
+ /* плоть под перьями хвоста и крыльев видна, только когда они уже оторваны: со спины она торчала и у целого гуся */
+ if(rig.flesh)for(const m of rig.flesh)m.visible=rig.parts.some(p=>p.off);
  if(rig.skeleton)rig.skeleton.visible=hpFrac<.5;
  for(const p of rig.parts){
   if(p.off||hpFrac>=p.at)continue;
@@ -682,7 +744,12 @@ function animateGLB(rig,root,s){
  if(hit>(rig.prevHit||0)+.2)A.hit?.reset().play();
  if(s.adr!=null&&(rig.prevAdr||0)>=99&&s.adr<5)A.ult?.reset().play();
  rig.prevAct=act;rig.prevHit=hit;rig.prevAdr=s.adr;
+ if(rig.evo)evoPre(rig);
+ movesPre(rig);
  rig.mixer.update(dt);
+ movesFrame(rig,t,dt,s);
+ if(rig.evo)evoFrame(rig,t,dt,s);
+ if(rig.gen)geneFrame(rig,t,dt,s);
  if(s.dead)root.rotation.x=Math.min(1.45,(root.rotation.x||0)+.08);else root.rotation.x=0;
  const bl=((t+rig.seed)*.31)%1;
  for(const e of rig.eyes)e.scale.y=bl<.035?.15:1;

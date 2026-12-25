@@ -390,3 +390,98 @@ tr:last-child td{border-bottom:0}
 .rune-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#0d1720;box-shadow:inset 0 0 0 1px #ffffff10}
 .rune-slot.on .rune-ic{box-shadow:inset 0 0 0 1px currentColor,0 0 12px -2px currentColor}
 #stage .gl-canvas{width:100%;display:block;aspect-ratio:360/290}
+
+/* ---------- древо эволюции ---------- */
+.evo-stage{position:relative;overflow:hidden;border-radius:var(--r-lg,15px);border:1px solid #233b30;background:#090f10;margin:10px 0}
+.evo-stage canvas{width:100%;display:block}
+.evo-stage .gl-canvas{height:clamp(210px,34vh,320px)}
+.evo-stage #capsuleCanvas{max-height:300px;object-fit:contain}
+.sheet-stage{display:grid;place-items:center;min-height:120px;margin-top:0}
+.sheet-stage .gl-canvas{height:clamp(190px,36vh,330px)}
+.evo-card{padding:13px 9px}
+.evo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 7px;margin-top:10px}
+.evo-head{text-align:center;padding:7px 2px;border-radius:11px;background:color-mix(in srgb,var(--pc) 13%,#10151c);box-shadow:0 0 0 1px color-mix(in srgb,var(--pc) 38%,transparent) inset}
+.evo-head b{display:block;font:600 14px Oswald,sans-serif;color:var(--pc);letter-spacing:.3px}
+.evo-head span{display:block;font-size:10.5px;line-height:1.2;color:#a9b6c2;margin-top:2px}
+.evo-step{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:9px;font-size:11.5px;color:#94a3b2;margin:9px 0 1px}
+.evo-step b{font:600 13px Oswald,sans-serif;color:#e9eff5;min-width:20px;text-align:center;padding:1px 7px;border-radius:999px;background:#1c2530}
+.evo-cost{display:inline-flex;align-items:center;gap:4px;font-weight:700;white-space:nowrap}
+.evo-cell{position:relative;padding:0 0 2px;background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 7%,transparent),color-mix(in srgb,var(--pc) 3%,transparent))}
+.evo-cell.dim,.evo-head.dim{opacity:.38}
+.evo-link{display:block;width:100%;height:20px}
+.evo-link path{fill:none;stroke:#33424e;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.evo-link path.on{stroke:var(--pc);stroke-width:2.6}
+.evo-pair{display:flex;justify-content:space-around;gap:2px}
+.evo-node{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 0;min-height:76px}
+.evo-ring{position:relative;display:block;width:50px;height:50px;border-radius:50%;background:#0c1218;box-shadow:0 0 0 2px #33424e,0 3px 8px #0008}
+.evo-node.big .evo-ring{width:54px;height:54px;border-radius:15px}
+.evo-pic{display:block;width:100%;height:100%;border-radius:inherit;background:0 0/800% 500% no-repeat;filter:grayscale(.55) brightness(.78)}
+.evo-pic.huge{width:180px;height:180px;border-radius:24px;filter:none}
+.evo-name{font-size:10.5px;line-height:1.12;color:#93a1af;text-align:center;overflow-wrap:break-word;hyphens:auto;max-width:100%}
+.evo-node.owned .evo-ring{box-shadow:0 0 0 2.5px var(--pc),0 0 14px color-mix(in srgb,var(--pc) 45%,transparent)}
+.evo-node.owned .evo-pic,.evo-node.open .evo-pic{filter:none}
+.evo-node.owned .evo-name{color:#fff;font-weight:700}
+.evo-node.open .evo-name{color:#d5dee6}
+.evo-node.open .evo-ring{box-shadow:0 0 0 2px color-mix(in srgb,var(--pc) 60%,#33424e),0 3px 8px #0008}
+.evo-node.open.gated .evo-pic{filter:brightness(.7)}
+.evo-node.ready .evo-ring{animation:evoReady 1.8s ease-in-out infinite}
+@keyframes evoReady{50%{box-shadow:0 0 0 3px var(--green),0 0 16px #45e36a66}}
+.evo-node.other{opacity:.45}
+.evo-lv{position:absolute;right:-5px;bottom:-4px;min-width:19px;height:19px;padding:0 4px;border-radius:999px;display:grid;place-items:center;background:var(--green);color:#06140b;font:700 11px Oswald,sans-serif;box-shadow:0 0 0 2px #10151c}
+.evo-lv.off{background:#26313c}.evo-lv.go{background:var(--green)}
+.evo-body{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:4px}
+.evo-tier{display:flex;flex-direction:column;align-items:center}
+.evo-tier .evo-step{gap:5px}
+.evo-tier .evo-node{flex:none;width:100%}
+.evo-or{font-size:10px;color:#7d8b98;line-height:1}
+.evo-lines{margin:8px 0 0;padding:0 0 0 17px;font-size:13.5px;line-height:1.5}
+.evo-lines li::marker{color:var(--green)}
+.evo-open{width:100%;display:flex;align-items:center;gap:9px;text-align:left;min-height:44px;padding:9px 12px;border-radius:12px;font-size:13px;font-weight:600;background:#45e36a12;box-shadow:0 0 0 1px #45e36a44 inset;color:#d9f5e0}
+.greenbtn .evo-cost svg,.cyanbtn .evo-cost svg{color:currentColor!important;stroke:currentColor}
+.evo-lab{border-color:#ffcb4755;margin-top:10px}
+.evo-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.evo-chips .btn{min-height:40px;padding:7px 11px;font-size:12.5px}
+@media(max-width:370px){.evo-ring{width:44px;height:44px}.evo-node.big .evo-ring{width:48px;height:48px}.evo-name{font-size:10px}}
+/* ---------- геном: чужие гены, части зверей, охота ---------- */
+.gen-pic{display:block;width:100%;height:100%;border-radius:inherit;background:url(../img/genes.webp) 0 0/800% 800% no-repeat}
+.gen-node .evo-ring,.gen-frame,.gen-slot .gen-pic,.gen-empty,.gen-huge{background-color:#2b3a43}
+.gen-node .evo-ring{background:radial-gradient(circle at 50% 38%,#4b606b,#1d2931)}
+.gen-node.locked .gen-pic{filter:grayscale(.7) brightness(.6)}
+.gen-node.open .gen-pic{filter:brightness(.86)}
+.gen-node.owned.off .evo-ring{box-shadow:0 0 0 2px color-mix(in srgb,var(--pc) 45%,#33424e)}
+.gen-node.owned.off .evo-name{color:#a9b6c2;font-weight:600}
+.gen-cnt{position:absolute;left:-6px;top:-5px;min-width:19px;height:19px;padding:0 4px;border-radius:999px;display:grid;place-items:center;background:#6fe3ff;color:#04141a;font:700 11px Oswald,sans-serif;box-shadow:0 0 0 2px #10151c}
+.gen-branch{display:block}
+.gen-branch .evo-step{justify-content:flex-start;margin:13px 2px 4px;flex-wrap:wrap}
+.gen-row{display:flex;justify-content:center;gap:4px}
+.gen-row .evo-node{max-width:118px}
+.gen-row .evo-ring{width:60px;height:60px}
+.gen-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
+.gen-slot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 3px;border-radius:12px;background:#10161e;box-shadow:0 0 0 1px color-mix(in srgb,var(--pc) 55%,transparent) inset;min-height:92px}
+.gen-slot .gen-pic,.gen-empty{width:44px;height:44px;border-radius:11px;flex:none}
+.gen-empty{display:grid;place-items:center;background:#151e26}
+.gen-slot b{font-size:11.5px;line-height:1.15;color:#e9eff5}
+.gen-slot>span:last-child{font-size:10px;line-height:1.15;color:#8fa0ae;text-align:center;overflow:hidden;max-width:100%}
+.gen-slot.on>span:last-child{color:#c9f3ff}
+.gen-donors{display:flex;gap:7px;overflow-x:auto;margin:10px -9px 0;padding:0 9px 4px;scrollbar-width:none}
+.gen-donors::-webkit-scrollbar{display:none}
+.gen-donor{flex:0 0 72px;padding:5px 3px 6px;border-radius:12px;background:#10161e;box-shadow:0 0 0 1px #26323d inset;text-align:center}
+.gen-donor.on{box-shadow:0 0 0 2px var(--pc) inset;background:color-mix(in srgb,var(--pc) 12%,#10161e)}
+.gen-donor canvas{display:block;width:58px;height:54px;margin:0 auto}
+.gen-donor b{display:block;font-size:11px;overflow:hidden;white-space:nowrap}
+.gen-donor span{font-size:10px;color:#8fa0ae}
+.gen-frame{position:relative;display:block;flex:none;width:62px;height:62px;border-radius:14px;background:radial-gradient(circle at 50% 38%,#4b606b,#1d2931);box-shadow:0 0 0 2px var(--rc),0 0 14px color-mix(in srgb,var(--rc) 35%,transparent)}
+.gen-frame.sm{width:44px;height:44px;border-radius:11px}
+.gen-frame.big{width:120px;height:120px;border-radius:24px;margin:6px auto 0}
+.gen-mut{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:#9dff3a;color:#0b1a04;font:700 9.5px Oswald,sans-serif;white-space:nowrap}
+.gen-loot{border-color:color-mix(in srgb,var(--rc) 55%,transparent)}
+.gen-have{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:12px;background:#10161e}
+.gen-more{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.gen-more .btn{font-size:12.5px;padding:9px 6px}
+.gen-huge{width:170px;height:170px;border-radius:24px}
+.gen-roll .gen-helix{margin:14px auto 6px;animation:genSpin .9s linear infinite}
+@keyframes genSpin{to{transform:rotateY(360deg)}}
+.gen-got{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px;text-align:center}
+.gen-got .gen-frame{margin:0 auto 9px}
+.gen-open{background:#4fd6ff12;box-shadow:0 0 0 1px #4fd6ff44 inset;color:#d8f3fb}
+@media(prefers-reduced-motion:reduce){.gen-roll .gen-helix{animation:none}}

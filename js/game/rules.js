@@ -9,11 +9,21 @@ export function leagueName(n){
  T('Бронза','Бронза','Bronze'),
  T('Серебро','Срібло','Silver'),
  T('Золото','Золото','Gold'),
- T('Алмаз','Діамант','Diamond')
+ T('Алмаз','Діамант','Diamond'),
+ T('Мастер','Майстер','Master'),
+ T('Мутант','Мутант','Mutant'),
+ T('Апекс','Апекс','Apex')
  ][n];
 }
+/* лиги: порог рейтинга, награда за победу и сколько рейтинга снимает поражение */
+export const LEAGUES=[
+ {mmr:0,gold:100,dna:35,loss:0},{mmr:300,gold:130,dna:40,loss:15},{mmr:600,gold:170,dna:45,loss:30},
+ {mmr:1000,gold:250,dna:50,loss:38},{mmr:1500,gold:300,dna:55,loss:40},{mmr:2100,gold:350,dna:60,loss:42},{mmr:2800,gold:400,dna:70,loss:45}
+];
+export const LOSS_DNA=10;
 export function league(m=S.mmr[0]){
- return m>=1000?3:m>=600?2:m>=300?1:0;
+ let n=0;while(n<LEAGUES.length-1&&m>=LEAGUES[n+1].mmr)n++;
+ return n;
 }
 export function maxLeague(){return league(S.mmr[0])}
 export function available(i){return S.unlocked.includes(i)||HEROES[i].league<=maxLeague()}

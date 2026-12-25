@@ -32,11 +32,10 @@ export const PARTS=[
  {n:['Перегрузка','Перевантаження','Overclock'],q:4,donor:0,price:1050,
  d:['Сбрасывает ваши перезарядки и +20% скорости на 5 сек.','Скидає ваші перезарядки та +20% швидкості на 5 сек.','Resets your cooldowns, +20% speed for 5s.']}
 ];
+/* главный эффект зверя: им срабатывают старые гибридные сыворотки */
 export const DROP=[[0,3,15],[1,10,14],[2],[4,5],[8,11],[6],[9,13],[7,12]];
 export const NATIVE_COST=[200,450,900,1800,3500];
 export const DNA_COST=[40,80,150,260,400];
-export const SYN_COST=[3,5,8,12];
-export const SYN_CHANCE=[45,35,25,15];
 /* ---------- economy / progression constants ---------- */
 export const MAX_CHARGES=99;
 export const PART_MAX_LEVEL=3;

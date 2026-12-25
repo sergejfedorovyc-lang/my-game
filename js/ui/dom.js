@@ -3,6 +3,7 @@ import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { $, clamp, esc } from '../core/utils.js';
 import { G } from '../data/colors.js';
+import { evoSheet, setEvoSheet } from './state.js';
 
 export let toastTimer;
 export function toast(text){
@@ -28,6 +29,7 @@ export function closeModal(){
  $('overlay').classList.remove('open');
  $('overlay').innerHTML='';
  overlayOpen=false;
+ if(evoSheet){setEvoSheet(null);document.dispatchEvent(new Event('evo-sheet-closed'))}   /* вернуть 3D-холст на экран древа */
 }
 export function btn(text,action,value='',style='',disabled=false){
  return `<button class="btn ${style}" data-a="${action}" data-v="${esc(value)}"

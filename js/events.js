@@ -1,27 +1,30 @@
 import { SFX, haptic, musicStart, musicStop, sound, unlockAudio } from './audio/audio.js';
-import { combatAttack, combatBlock, combatJump, combatMutate, combatParry, combatSlots, combatUltimate, startFight } from './battle/engine.js';
+import { combatAttack, combatBlock, combatDodge, combatJump, combatMutate, combatParry, combatSlots, combatUltimate, startFight } from './battle/engine.js';
 import { applyDoubleReward, endBattle, leaveBattle } from './battle/result.js';
 import { T } from './core/i18n.js';
 import { icon } from './core/icons.js';
-import { S, parseSave, save, setS } from './core/save.js';
+import { LAB, S, parseSave, save, setS } from './core/save.js';
 import { TG, tgAtLeast, uid, username } from './core/telegram.js';
 import { $, clamp, dayKey, fmt, unique, DEBUG } from './core/utils.js';
 import { C, G, Y } from './data/colors.js';
 import { HEROES } from './data/heroes.js';
 import { ASCEND_COST, ASCEND_DNA, MAX_CHARGES, MAX_LIST_FACTOR, MIN_LIST_FACTOR, PART_LVL_COST, PART_MAX_LEVEL } from './data/parts.js';
 import { RUNE_BY_ID, SKIN_NAMES, SKIN_PRICE } from './data/runes.js';
-import { buyConsumable, chestAdd, chestRemove, heroSelect, inventoryModal, synthesis, upgrade } from './game/actions.js';
+import { buyConsumable, chestAdd, chestRemove, heroSelect, inventoryModal, upgrade } from './game/actions.js';
 import { showAd } from './game/ads.js';
 import { DAILY, addEnergy, bidLot, dailyModal, listModal, removeItem, updateSellHint } from './game/progress.js';
 import { available, getItem, hasSlot, maxLeague, partMaxCharges, partPrice, skinOwned } from './game/rules.js';
 import { btn, closeModal, error, modal, overlayOpen, toast } from './ui/dom.js';
 import { floatDelta, snapshotResources, updateHeader } from './ui/header.js';
-import { adRunning, battle, page, setDonor, setMarketTab, setMetaLeague, setPage, setRankTab } from './ui/state.js';
+import { adRunning, battle, page, setEvoSheet, setEvoTab, setGeneDonor, setMarketTab, setMetaLeague, setPage, setRankTab } from './ui/state.js';
+import { GFX } from './render3d/quality.js';
+import { geneSerum, geneSwap, geneTry, geneUp, geneWear, labGenes, labLoot, openGene, zoneModal } from './ui/genome.js';
+import { evoGrow, evoSwap, labBody, labClear, labForm, labLeague, mountTreeStage, openNode, resetDo, resetModal } from './ui/tree.js';
 import { ascendView, commit, exportModal, importModal, render, runesView, skinsView, updateView } from './ui/views.js';
 
 /* ---------- shared action handler ---------- */
 export let actionBusy=false;
-export const NO_TAP_FEEDBACK=new Set(['attack','parry','mutate','combatSlot','jump','block','autofight','ultimate']);
+export const NO_TAP_FEEDBACK=new Set(['attack','parry','mutate','combatSlot','jump','block','dodge','autofight','ultimate']);
 export const FROZEN_ALLOWED=new Set(['double','finish','close','toggle']);
 export async function handleAction(action,v){
  const n=Number(v);
@@ -108,20 +111,47 @@ export async function handleAction(action,v){
   case 'equip':{
    const [slot,id]=String(v).split(':');
    const p=getItem(id);
-   if(!p)return error(T('Трофей не найден','Трофей не знайдено','Trophy not found'));
-   if(p.q<=0)return error(T('У трофея нет зарядов — купите ремнабор','У трофея немає зарядів — купіть ремкомплект','No charges left — buy a repair kit'));
+   if(!p)return error(T('Сыворотка не найдена','Сироватку не знайдено','Serum not found'));
+   if(p.q<=0)return error(T('Заряды кончились, нужен ремнабор','Заряди скінчилися, потрібен ремкомплект','No charges left, buy a repair kit'));
    if(!hasSlot(+slot))return error(T('Слот закрыт','Слот закрито','Slot locked'));
    S.slots=S.slots.map(x=>x===id?null:x);
    S.slots[+slot]=id;chestRemove(id);closeModal();haptic('success');SFX.success();
    save();updateView();updateHeader();break;
   }
 
+  /* ---------- древо эволюции ---------- */
+  case 'evoOpen':setEvoTab(0);setPage(1);render(true);break;
+  case 'evoTab':closeModal();setEvoTab(clamp(n,0,2));if(page!==1)setPage(1);render(true);break;
+  case 'evoNode':openNode(v);break;
+  case 'evoGrow':if(evoGrow(v)){save();updateView();updateHeader();openNode(v)}break;
+  case 'evoSwap':if(evoSwap(v)){save();updateView();updateHeader();openNode(v)}break;
+  case 'evoReset':resetModal();break;
+  case 'evoResetDo':
+   if(v==='ad')showAd(()=>{resetDo(true);commit()},true);
+   else{resetDo(false);commit()}
+   break;
+  case 'labForm':case 'labBody':case 'labClear':case 'labLeague':
+   if(!LAB)return;
+   ({labForm,labBody,labClear,labLeague})[action](action==='labLeague'?n:v);commit();break;
+
+  /* ---------- геном ---------- */
+  case 'gene':openGene(v);break;
+  case 'geneZone':zoneModal(v);break;
+  case 'geneDonor':setGeneDonor(S.aim=clamp(n,0,7));save();updateView();mountTreeStage();break;
+  case 'geneTry':{const p=geneTry(v);updateHeader();if(await p){save();updateView();updateHeader()}}break;
+  case 'geneUp':if(geneUp(v)){save();updateView();updateHeader();openGene(v)}break;
+  case 'geneWear':{const [r,back]=v.split(':');if(geneWear(r)){save();updateView();back?zoneModal(r[2]):openGene(r)}break}
+  case 'geneSwap':if(geneSwap(v)){save();updateView();openGene(v)}break;
+  case 'geneSerum':if(geneSerum(v)){save();updateView();updateHeader();openGene(v)}break;
+  case 'labGenes':case 'labLoot':
+   if(!LAB)return;
+   if(action==='labLoot'){labLoot();save();updateView()}else{labGenes(v);commit()}break;
+
   case 'native':upgrade();break;
-  case 'synth':synthesis();break;
 
   case 'ascend':{
    const i=+v||0;S.selected=clamp(i,0,HEROES.length-1);
-   modal(T('Звёзды генома','Зірки геному','Genome stars'),ascendView(S.selected));
+   modal(T('Звёзды героя','Зірки героя','Hero stars'),ascendView(S.selected));
    break;
   }
   case 'ascendDo':{
@@ -139,7 +169,7 @@ export async function handleAction(action,v){
    SFX.ascend();haptic('success');
    toast(T('Открыта звезда!','Відкрито зірку!','Star unlocked!'));
    save();updateView();updateHeader();floatDelta(before,'#ffd76a');
-   modal(T('Звёзды генома','Зірки геному','Genome stars'),ascendView(i));
+   modal(T('Звёзды героя','Зірки героя','Hero stars'),ascendView(i));
    break;
   }
   case 'skins':{
@@ -204,18 +234,6 @@ export async function handleAction(action,v){
    break;
   }
 
-  case 'resetGraft':
-   modal(T('Удалить гибрид?','Видалити гібрид?','Remove hybrid?'),`
-   <p class="small muted mb-3">${T('Прогресс чужой ветки будет потерян без возврата ресурсов.',
-   'Прогрес чужої гілки буде втрачено без повернення ресурсів.',
-   'All graft progress will be lost without refunds.')}</p>
-   ${btn(T('Подтвердить','Підтвердити','Confirm'),'resetConfirm','','redbtn full')}`);
-   break;
-
-  case 'resetConfirm':
-   S.graft[S.selected]={donor:-1,level:0,pity:0};
-   closeModal();commit();break;
-
   case 'daily':dailyModal();break;
 
   case 'claimDaily':{
@@ -234,7 +252,7 @@ export async function handleAction(action,v){
 
   case 'repair':{
    const p=getItem(v);
-   if(!p)return error(T('Трофей не найден','Трофей не знайдено','Trophy not found'));
+   if(!p)return error(T('Сыворотка не найдена','Сироватку не знайдено','Serum not found'));
    if(S.gold<220){
     const need=fmt(220-S.gold);
     return error(T(`Не хватает ${need} золота`,`Не вистачає ${need} золота`,`Missing ${need} gold`));
@@ -249,7 +267,7 @@ export async function handleAction(action,v){
 
   case 'listConfirm':{
    const p=getItem($('sellItem')?.value);
-   if(!p)return error(T('Трофей не найден','Трофей не знайдено','Trophy not found'));
+   if(!p)return error(T('Сыворотка не найдена','Сироватку не знайдено','Serum not found'));
    const currency=$('sellCurrency')?.value==='gems'?'gems':'gold';
    const start=Number($('sellBid')?.value),buy=Number($('sellBuy')?.value);
    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(buy)||start<1||buy<=start){
@@ -327,9 +345,9 @@ export async function handleAction(action,v){
    <div class="card text-center">
    ${icon('gem',48,Y)}
    <h2 class="text-xl gold my-3">DEMO PREMIUM</h2>
-   <p class="small muted mb-4">${T('Отключает баннеры и рекламные паузы, открывает второй слот мутации.',
-   'Вимикає банери й рекламні паузи, відкриває другий слот мутації.',
-   'Disables banners and interstitials and unlocks a second mutation slot.')}</p>
+   <p class="small muted mb-4">${T('Отключает баннеры и рекламные паузы, открывает второй слот сыворотки.',
+   'Вимикає банери й рекламні паузи, відкриває другий слот сироватки.',
+   'Disables banners and interstitials and unlocks a second serum slot.')}</p>
    ${btn(T('Активировать бесплатно','Активувати безкоштовно','Activate free'),'premium','','greenbtn full')}
    </div>`);
    break;
@@ -347,12 +365,17 @@ export async function handleAction(action,v){
   case 'parry':combatParry();break;
   case 'jump':combatJump();break;
   case 'block':combatBlock();break;
+  case 'dodge':combatDodge();break;
+  case 'fightView':S.fight3d=!n;save();updateView();break;
+  case 'gfx':S.gfx=GFX[n]||'auto';save();updateView();break;
   case 'autofight':{
    if(!battle)break;
    battle.af=!battle.af;
    S.autofight=battle.af;save();
    toast(battle.af?T('Авто-бой включён','Авто-бій увімкнено','Auto-battle on')
     :T('Авто-бой выключен','Авто-бій вимкнено','Auto-battle off'));
+   const k3=document.querySelector('.k3.autofight');
+   if(k3){k3.classList.toggle('active',battle.af);k3.querySelector('svg').outerHTML=icon(battle.af?'pause':'sword',18)}
    const btnEl=document.querySelector('.combat-btn.auto');
    if(btnEl){
     btnEl.classList.toggle('active',battle.af);
@@ -379,11 +402,16 @@ export async function handleAction(action,v){
 
   case 'double':{
    if(!battle?.award?.win||battle.award.doubled)return;
-   if(S.premium)applyDoubleReward();else showAd(applyDoubleReward,true);
+   const key=v==='dna'?'dna':'gold';
+   if(S.premium)applyDoubleReward(key);else showAd(()=>applyDoubleReward(key),true);
    break;
   }
 
-  case 'finish':leaveBattle();break;
+  case 'finish':
+   leaveBattle();
+   if(v==='hunt')await handleAction('fight','');
+   else if(/^g\d[a-z]$/.test(v)){setEvoTab(1);setPage(1);render(true);openGene(v)}
+   break;
  }
 }
 export async function copyText(text){
@@ -416,13 +444,13 @@ document.addEventListener('click',async event=>{
   actionBusy=false;
  }
 });
+/* кнопки объёмного боя срабатывают от касания, даже когда другой палец держит стик */
+document.addEventListener('combat-tap',e=>{if(!adRunning&&!overlayOpen)handleAction(e.detail.a,e.detail.v)});
 document.addEventListener('change',e=>{
  const el=e.target;
  switch(el.id){
   case 'language':
    S.lang=el.value||'ru';save();render(true);break;
-  case 'donor':
-   setDonor(Number(el.value));updateView();break;
   case 'metaLeague':
    setMetaLeague(Number(el.value));updateView();break;
   case 'sellItem':
@@ -440,7 +468,15 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyW'){e.preventDefault();combatJump()}
  if(e.code==='KeyR')combatBlock();
  if(e.code==='KeyA')handleAction('autofight','');
+ if(e.code==='ShiftLeft')combatDodge();
+ arrow(e.code,1);
 });
+document.addEventListener('keyup',e=>arrow(e.code,0));
+/* на компьютере вместо стика стрелки */
+function arrow(code,v){
+ const s=battle?.space?.stick;if(!s)return;
+ if(code==='ArrowUp')s.y=v;if(code==='ArrowDown')s.y=-v;if(code==='ArrowRight')s.x=v;if(code==='ArrowLeft')s.x=-v;
+}
 try{
  if(tgAtLeast('6.1')){
  TG?.BackButton?.onClick(()=>{

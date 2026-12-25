@@ -1,33 +1,37 @@
 import { unmountArena } from '../render3d/scenes.js';
+import { unmountArena3D } from '../render3d/arena3d.js';
 import { SFX, haptic, sound, musicMenu } from '../audio/audio.js';
 import { hudCache } from './engine.js';
 import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S, save } from '../core/save.js';
-import { $, clamp, fmt, pick } from '../core/utils.js';
+import { $, clamp, fmt } from '../core/utils.js';
 import { R, Y } from '../data/colors.js';
+import { LOOT_PITY } from '../data/genes.js';
 import { HEROES } from '../data/heroes.js';
-import { DROP } from '../data/parts.js';
-import { storeTrophy } from '../game/progress.js';
-import { league, leagueName, maxLeague, newPart } from '../game/rules.js';
+import { addBit, rollLoot } from '../game/genome.js';
+import { warmFoe } from '../render3d/warm.js';
+import { LEAGUES, LOSS_DNA, league, leagueName, maxLeague } from '../game/rules.js';
 import { btn, closeModal, modal } from '../ui/dom.js';
 import { snapshotResources, updateHeader } from '../ui/header.js';
 import { battle, setBattle, setPage } from '../ui/state.js';
-import { commit, itemCard } from '../ui/views.js';
+import { bitCard } from '../ui/genome.js';
+import { commit } from '../ui/views.js';
 
 /* ------------------ END BATTLE / REWARDS ------------------ */
 export function computeAward(win){
  const b=battle,rank=b.rank;
- const delta=win?30:-[0,15,30,38][rank];
- const award={win,gold:0,dna:0,loot:[],delta,doubled:false,
-  goldBase:Math.round(100*[1,1.3,1.7,2.5][rank]*b.goldBonus),
-  dnaBase:35};
+ const L=LEAGUES[rank],mods=b.allies[0]?.mods;
+ const delta=win?30:-L.loss;
+ /* руна «Купюра вора» (+20% золота) и её синергия (+10% трофея) считаются здесь */
+ const award={win,gold:0,dna:win?0:LOSS_DNA,loot:[],delta,doubled:false,
+  goldBase:Math.round(L.gold*b.goldBonus*(mods?.gold||1)),
+  dnaBase:L.dna};
  if(!win)return award;
  award.gold=award.goldBase;award.dna=award.dnaBase;
  for(const k of b.kills){
-  if(Math.random()<[.15,.25,.35,.45][rank]){
-   award.loot.push(newPart(pick(DROP[k.id]),k.donor));
-  }
+  const bit=rollLoot(k.id,rank,k.mut,(mods?.drop||0)+(b.allies[0]?.E?.loot||0));
+  if(bit)award.loot.push(bit);
  }
  return award;
 }
@@ -38,7 +42,7 @@ export function endBattle(win){
  const before=snapshotResources();
  S.mmr[b.mode]=Math.max(0,S.mmr[b.mode]+award.delta);
  S.gold+=award.gold;S.dna+=award.dna;
- for(const part of award.loot)storeTrophy(part);
+ for(const x of award.loot)addBit(x.r,x.mutant);
  if(win){
   S.wins++;
   for(const k of b.kills){
@@ -60,6 +64,7 @@ export function endBattle(win){
  b.awardPulse=win?1:0;
  b.awardBefore=before;
  save();updateHeader();
+ warmFoe();
  showResult();
 }
 export function showResult(){
@@ -71,8 +76,8 @@ export function showResult(){
   setTimeout(()=>{if(battle&&battle.award===a)draw()},1050);
   return;
  }
- const bonusNote=a.rewardedBonus?T('×2 золота уже начислено','×2 золота вже нараховано','×2 gold applied'):
-  (a.win?T('Бонус ×2 доступен за рекламу','Бонус ×2 доступний за рекламу','×2 bonus available via ad'):'');
+ const bonusNote=a.rewardedBonus?(a.doubledKey==='dna'?T('×2 ДНК уже начислено','×2 ДНК вже нараховано','×2 DNA applied'):T('×2 золота уже начислено','×2 золота вже нараховано','×2 gold applied')):
+  (a.win&&!S.premium?T('Удвоить можно что-то одно, за рекламу','Подвоїти можна щось одне, за рекламу','Double one of them by watching an ad'):'');
  modal(a.win?T('ПОБЕДА','ПЕРЕМОГА','VICTORY'):
  T('ПОРАЖЕНИЕ','ПОРАЗКА','DEFEAT'),`
  <div class="card text-center">
@@ -81,15 +86,17 @@ export function showResult(){
  <p class="small muted my-2">${leagueName(league())} · ${S.mmr[0]} MMR</p>
  ${a.win?`<div class="row justify-center text-xl my-3">
  <b class="gold">${icon('gold',21)} +<span class="counter" id="resGold" data-v="${a.goldBase}">${fmt(a.gold)}</span></b>
- <b class="green">${icon('dna',21)} +<span class="counter" id="resDna" data-v="${a.dnaBase}">${fmt(a.dnaBase)}</span></b></div>`:''}
+ <b class="green">${icon('dna',21)} +<span class="counter" id="resDna" data-v="${a.dnaBase}">${fmt(a.dna)}</span></b></div>`:
+ `<p class="green text-xl my-3">${icon('dna',21)} +${a.dna} <span class="small muted">${T('ДНК за бой','ДНК за бій','DNA for the fight')}</span></p>`}
  </div>
- ${a.loot.map(p=>`<div class="mt-3">${itemCard(p,'',true)}</div>`).join('')}
- ${a.win&&!a.loot.length?`<p class="small muted text-center my-3">${T('Трофей не выпал','Трофей не випав','No trophy dropped')}</p>`:''}
- ${a.win&&!a.doubled?`<div class="my-3">${btn(S.premium?
- T('×2 Золота · Premium','×2 Золота · Premium','×2 Gold · Premium'):
- T('×2 Золота (Реклама)','×2 Золота (Реклама)','×2 Gold (Ad)'),'double','','cyanbtn full')}</div>`:''}
+ ${a.loot.map(x=>bitCard(x.r,x.mutant)).join('')}
+ ${a.win&&!a.loot.length?`<p class="small muted text-center my-3">${dryNote()}</p>`:''}
+ ${a.win&&!a.doubled?`<div class="row my-3">
+ ${btn(`×2 ${T('золото','золото','gold')} ${icon('gold',15,Y)}`,'double','gold','cyanbtn grow')}
+ ${btn(`×2 ${T('ДНК','ДНК','DNA')} ${icon('dna',15,'#45e36a')}`,'double','dna','cyanbtn grow')}</div>`:''}
  ${bonusNote?`<p class="note text-center mb-3">${bonusNote}</p>`:''}
- <div class="mt-3">${btn(T('В капсулу','До капсули','Back to capsule'),'finish','','greenbtn full')}</div>
+ <div class="row mt-3">${btn(T('В капсулу','До капсули','Capsule'),'finish','','ghost grow')}
+ ${btn(`${icon('sword',16)} ${T('Следующий','Наступний','Next foe')}`,'finish','hunt','greenbtn grow')}</div>
  <div class="between mt-3" style="padding:0 4px">
   <span class="small muted">${T('Авто-бой ×2 (быстрее)','Авто-бій ×2 (швидше)','Auto-battle ×2 (faster)')}</span>
   <button class="toggle ${S.autofight?'on':''}" role="switch" aria-checked="${S.autofight}"
@@ -97,6 +104,8 @@ export function showResult(){
  </div>`,false);
  if(a.win)countResult();
 }
+const dryNote=()=>S.dry>=LOOT_PITY?T('Добыча не выпала. Со следующей победы выпадет точно','Здобич не випала. З наступної перемоги випаде точно','No loot. The next win is guaranteed to drop')
+ :T(`Добыча не выпала. Без неё не бывает больше ${LOOT_PITY} побед подряд`,`Здобич не випала. Без неї не буває більше ${LOOT_PITY} перемог поспіль`,`No loot. Never more than ${LOOT_PITY} dry wins in a row`);
 /* 0.7 s slow-motion finisher card */
 export function cutIn(a){
  const old=document.querySelector('.cutin');
@@ -112,12 +121,12 @@ export function cutIn(a){
  SFX.win();
  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),240)},900);
 }
-export function applyDoubleReward(){
+export function applyDoubleReward(key='gold'){
  if(!battle?.award?.win||battle.award.doubled)return;
  const a=battle.award;
- a.doubled=true;a.rewardedBonus=true;
- const extra=a.goldBase;
- S.gold+=extra;a.gold+=extra;
+ a.doubled=true;a.rewardedBonus=true;a.doubledKey=key==='dna'?'dna':'gold';
+ if(key==='dna'){S.dna+=a.dnaBase;a.dna+=a.dnaBase}
+ else{S.gold+=a.goldBase;a.gold+=a.goldBase}
  closeModal();
  haptic('success');sound(1100,.2);
  save();updateHeader();
@@ -141,7 +150,7 @@ export function countResult(){
  requestAnimationFrame(step);
 }
 export function leaveBattle(){
- setBattle(null);hudCache.clear();closeModal();unmountArena();
+ setBattle(null);hudCache.clear();closeModal();unmountArena();unmountArena3D();
  musicMenu();
  $('header').style.display='';$('footer').style.display='';
  $('main').style.padding='';

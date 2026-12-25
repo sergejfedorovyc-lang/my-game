@@ -57,7 +57,7 @@ export const BODY=[
   [{id:'h3a',n:['Ядовитые клыки','Отруйні ікла','Venom Fangs'],eff:{poison:{p:.19,t:4}},look:['Длинные клыки, с них капает яд','Довгі ікла, з них капає отрута','Long fangs dripping venom']},
    {id:'h3b',n:['Кошмарная пасть','Жахлива паща','Nightmare Maw'],eff:{life:.015},look:['Ряды зубов вдоль клюва и растянутая улыбка','Ряди зубів уздовж дзьоба й розтягнута усмішка','Rows of teeth along the beak and a stretched grin']}],
   [{id:'h4a',n:['Корона из рогов','Корона з рогів','Horn Crown'],eff:{exec:.37,atk:.055},look:['Кольцо чёрных рогов вокруг головы','Кільце чорних рогів навколо голови','A ring of black horns around the head']},
-   {id:'h4b',n:['Гроздь глаз','Гроно очей','Eye Cluster'],eff:{eva:4.5,crit:4.5},look:['Лишние глаза с каждой стороны, моргают вразнобой','Зайві очі з кожного боку, кліпають урізнобій','Extra eyes on each side, blinking out of sync']}]
+   {id:'h4b',n:['Гроздь глаз','Гроно очей','Eye Cluster'],eff:{eva:4.5,crit:4.5},look:['По четыре лишних глаза с каждой стороны','По чотири зайві ока з кожного боку','Four extra eyes on each side']}]
  ]},
  {id:'back',n:['Спина','Спина','Back'],tiers:[
   [{id:'b1a',n:['Иглы дикобраза','Голки дикобраза','Porcupine Quills'],eff:{reflect:.2},look:['Полосатые иглы веером, при ударе встают дыбом','Смугасті голки віялом, при ударі стають дибки','Striped quills that bristle when hit']},

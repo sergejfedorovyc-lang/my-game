@@ -177,9 +177,9 @@ function heroReach(hero){
  return Math.max(Math.abs(_box.min.x),Math.abs(_box.max.x),Math.abs(_box.min.z),Math.abs(_box.max.z),(_box.max.y-.33)/2.1);
 }
 const _b2=new THREE.Box3();
-/* крупный мутант не помещается под стекло: капсула раскрывается, камера отходит */
+/* мутант не прячется под стеклом: капсула раскрыта, а от крупного отходит камера */
 function fitCapsule(reach){
- const open=reach>1.02;
+ const open=reach>0;
  cap.shell.visible=cap.struts.visible=!open;
  cap.camera.position.z=open?Math.min(8.6,6.2+Math.max(0,reach-1)*2.6):6.2;
  cap.camera.position.y=open?1.4:1.25;cap.camera.lookAt(0,open?1.1:1,0);

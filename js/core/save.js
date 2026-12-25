@@ -176,7 +176,7 @@ export async function cloudRead(cs){
   try{
    const h=JSON.parse(head);let str='';
    for(let i=0;i<h.n;i++)str+=await cloudGet(cs,`${CLOUD_HEAD}_${h.half}${i}`)||'';
-   if(checksum(str)===h.sum){cloudHalf=h.half==='b'?'b':'a';return str}
+   if(checksum(str)===h.sum){cloudHalf=h.half;return str}
   }catch{}
  }
  return cloudGet(cs,CLOUD_KEY);

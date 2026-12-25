@@ -415,7 +415,7 @@ tr:last-child td{border-bottom:0}
 .evo-node{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 0;min-height:76px}
 .evo-ring{position:relative;display:block;width:50px;height:50px;border-radius:50%;background:#0c1218;box-shadow:0 0 0 2px #33424e,0 3px 8px #0008}
 .evo-node.big .evo-ring{width:54px;height:54px;border-radius:15px}
-.evo-pic{display:block;width:100%;height:100%;border-radius:inherit;background:url(../img/evo/goose.webp) 0 0/800% 500% no-repeat;filter:grayscale(.75) brightness(.62)}
+.evo-pic{display:block;width:100%;height:100%;border-radius:inherit;background:url(../img/evo/goose.webp) 0 0/800% 500% no-repeat;filter:grayscale(.55) brightness(.78)}
 .evo-pic.huge{width:180px;height:180px;border-radius:24px;filter:none}
 .evo-name{font-size:10.5px;line-height:1.12;color:#93a1af;text-align:center;overflow-wrap:break-word;hyphens:auto;max-width:100%}
 .evo-node.owned .evo-ring{box-shadow:0 0 0 2.5px var(--pc),0 0 14px color-mix(in srgb,var(--pc) 45%,transparent)}
@@ -437,6 +437,7 @@ tr:last-child td{border-bottom:0}
 .evo-lines{margin:8px 0 0;padding:0 0 0 17px;font-size:13.5px;line-height:1.5}
 .evo-lines li::marker{color:var(--green)}
 .evo-open{width:100%;display:flex;align-items:center;gap:9px;text-align:left;min-height:44px;padding:9px 12px;border-radius:12px;font-size:13px;font-weight:600;background:#45e36a12;box-shadow:0 0 0 1px #45e36a44 inset;color:#d9f5e0}
+.greenbtn .evo-cost svg,.cyanbtn .evo-cost svg{color:currentColor!important;stroke:currentColor}
 .evo-lab{border-color:#ffcb4755;margin-top:10px}
 .evo-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .evo-chips .btn{min-height:40px;padding:7px 11px;font-size:12.5px}

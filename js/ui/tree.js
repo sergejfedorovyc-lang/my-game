@@ -55,12 +55,12 @@ export function treeView(i){
   ${btn(T('Показать древо гуся','Показати древо гусака','Show the goose tree'),'evoGoose','','greenbtn full')}</div>`;
  const e=evoOf(i),paths=TREES[i].paths,steps=evoSteps(i,e),lines=effLines(evoEffects(i));
  return `
- ${LAB?labPanel(i):''}
  <div id="evoStage" class="evo-stage"><canvas id="capsuleCanvas"></canvas>
   <div class="stage-hud"><span class="badge" style="background:#07140fbb;color:${e.p?paths.find(p=>p.id===e.p).color:G}">${e.p?T(...paths.find(p=>p.id===e.p).role):T('Направление не выбрано','Напрямок не обрано','No direction yet')}</span>
   <span class="badge" style="background:#07140fbb">${T('Мутаций','Мутацій','Mutations')}: ${evoCount(i)}</span></div>
   <div class="stage-bottom"><h1 class="hero-name">${evoName(i)||nameOf(i)}</h1></div>
  </div>
+ ${LAB?labPanel(i):''}
  <div class="card evo-card">
   <div class="between"><h3 class="text-lg">${T('Направление','Напрямок','Direction')}</h3><span class="badge green">${steps}/4</span></div>
   <p class="note mt-1">${e.p?T('Мутация IV превращает в финальную форму и меняет ульту.','Мутація IV перетворює на фінальну форму й змінює ульту.','Mutation IV gives the final form and changes the ultimate.')

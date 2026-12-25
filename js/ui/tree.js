@@ -13,7 +13,7 @@ import { $, fmt } from '../core/utils.js';
 import { C, G, Y } from '../data/colors.js';
 import { BODY, BODY_GATE, BODY_MAX, PATH_COST, PATH_GATE, TREES } from '../data/evolution.js';
 import { nameOf, short } from '../data/heroes.js';
-import { blankEvo, canPay, effLines, evoCount, evoEffects, evoLook, evoName, evoOf, evoSteps, findNode, fullLook, growNode, hasTree, levelEff, missing, nodeState, readBody, resetEvo, resetRefund, swapNode, trophiesFor, writeBody } from '../game/evo.js';
+import { blankEvo, canPay, effLines, evoCount, evoEffects, evoLook, evoName, evoOf, evoSteps, findNode, fullLook, growNode, levelEff, missing, nodeState, readBody, resetEvo, resetRefund, swapNode, trophiesFor, writeBody } from '../game/evo.js';
 import { partName } from '../game/genome.js';
 import { removeItem } from '../game/progress.js';
 import { leagueName, LEAGUES, league, newPart, partName as serumName } from '../game/rules.js';
@@ -21,14 +21,12 @@ import { btn, closeModal, error, modal, toast } from './dom.js';
 import { evoSheet, setEvoSheet } from './state.js';
 
 const ROMAN=['I','II','III','IV'];
-/* миниатюры мутаций: один лист 8×5, порядок — три направления, потом части тела */
-const ORDER={};
-{let n=0;for(const p of TREES[0].paths)for(const s of p.steps)for(const x of s)ORDER[p.id+'.'+x.id]=n++;
- for(const b of BODY)for(const t of b.tiers)for(const x of t)ORDER[x.id]=n++}
-function thumb(ref){
- const k=ORDER[ref]??0;
- return `<i class="evo-pic" style="background-position:${(k%8)/7*100}% ${Math.floor(k/8)/4*100}%"></i>`;
-}
+/* миниатюры мутаций: у каждого героя свой лист 8×5, порядок — три направления, потом части тела */
+const ATLAS=['goose','capy','owl','wolverine','raccoon','badger','opossum','hamster'];
+const ORDER=TREES.map(t=>{const o={};let n=0;for(const p of t.paths)for(const s of p.steps)for(const x of s)o[p.id+'.'+x.id]=n++;
+ for(const b of BODY)for(const q of b.tiers)for(const x of q)o[x.id]=n++;return o});
+const picStyle=(i,ref)=>{const k=ORDER[i][ref]??0;return `background-image:url(img/evo/${ATLAS[i]}.webp);background-position:${(k%8)/7*100}% ${Math.floor(k/8)/4*100}%`};
+const thumb=(i,ref)=>`<i class="evo-pic" style="${picStyle(i,ref)}"></i>`;
 const costRow=c=>`<span class="evo-cost">${icon('gold',14,Y)} ${fmt(c.gold)} ${icon('dna',14,G)} ${fmt(c.dna)}${c.tr?` ${icon('claw',14,C)} ${c.tr}`:''}</span>`;
 const trWord=n=>T(n+' '+(n%10===1&&n%100!==11?'часть зверя':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'части зверей':'частей зверей'),
  n+' '+(n%10===1&&n%100!==11?'частина звіра':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'частини звірів':'частин звірів'),n+(n===1?' animal part':' animal parts'));
@@ -39,21 +37,16 @@ function nodeBtn(i,ref,n,big=false){
  const mark=s.st==='owned'?(s.lv?`<b class="evo-lv">${s.lv}</b>`:`<b class="evo-lv">${icon('check',11,'#06140b')}</b>`)
   :s.st==='locked'||s.gated?`<b class="evo-lv off">${icon('lock',10,'#9fb0bd')}</b>`:ready?`<b class="evo-lv go">${icon('plus',11,'#06140b')}</b>`:'';
  return `<button class="evo-node ${cls}" data-a="evoNode" data-v="${ref}" aria-label="${T(...n.n)}">
- <span class="evo-ring">${thumb(ref)}${mark}</span><span class="evo-name">${T(...n.n)}</span></button>`;
+ <span class="evo-ring">${thumb(i,ref)}${mark}</span><span class="evo-name">${T(...n.n)}</span></button>`;
 }
 /* линии между ступенями: выбранный путь светится */
-function links(p,step,e){
- const from=step===1?[50]:[25,75],on=e.p===p.id&&evoSteps(0,e)>step,
+function links(i,p,step,e){
+ const from=step===1?[50]:[25,75],on=e.p===p.id&&evoSteps(i,e)>step,
   a=step===1?0:(e.s[step-2]==='b'?1:0),b=e.s[step-1]==='b'?1:0;
  return `<svg class="evo-link" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">${
   from.flatMap((x,fi)=>[25,75].map((y,ti)=>`<path d="M${x} 0C${x} 12 ${y} 8 ${y} 20" class="${on&&fi===a&&ti===b?'on':''}"/>`)).join('')}</svg>`;
 }
 export function treeView(i){
- if(!hasTree(i))return `<div class="card text-center">
-  ${icon('dna',42,G)}
-  <h3 class="text-lg mt-2">${T(`Древо для героя «${short(i)}» ещё растёт`,`Древо для героя «${short(i)}» ще росте`,`${short(i)}'s tree is still growing`)}</h3>
-  <p class="small muted my-3">${T('Первым своё древо получил гусь: три направления и шесть финальных форм.','Першим своє древо отримав гусак: три напрямки й шість фінальних форм.','The goose got its tree first: three directions and six final forms.')}</p>
-  ${btn(T('Показать древо гуся','Показати древо гусака','Show the goose tree'),'evoGoose','','greenbtn full')}</div>`;
  const e=evoOf(i),paths=TREES[i].paths,steps=evoSteps(i,e),lines=effLines(evoEffects(i));
  return `
  <div id="evoStage" class="evo-stage"><canvas id="capsuleCanvas"></canvas>
@@ -71,7 +64,7 @@ export function treeView(i){
    ${[0,1,2,3].map(k=>`
     <div class="evo-step"><b>${ROMAN[k]}</b><span class="${S.native[i]<PATH_GATE[k]?'red':''}">${T('уровень','рівень','level')} ${PATH_GATE[k]}</span>${steps>k?`<span class="green">${T('есть','є','done')}</span>`:costRow(PATH_COST[k])}</div>
     ${paths.map(p=>`<div class="evo-cell ${e.p&&e.p!==p.id?'dim':''}" style="--pc:${p.color}">
-     ${k?links(p,k,e):''}<div class="evo-pair">${p.steps[k].map(n=>nodeBtn(i,p.id+'.'+n.id,n,k===3)).join('')}</div></div>`).join('')}`).join('')}
+     ${k?links(i,p,k,e):''}<div class="evo-pair">${p.steps[k].map(n=>nodeBtn(i,p.id+'.'+n.id,n,k===3)).join('')}</div></div>`).join('')}`).join('')}
   </div>
  </div>
  ${BODY.map((b,pi)=>`<div class="card evo-card">
@@ -149,8 +142,7 @@ export function openNode(ref){
 function mountSheet(ref){
  const st=$('sheetStage');if(!st)return;
  if(mountCapsule(st))return;
- const pic=st.querySelector('.evo-pic'),k=ORDER[ref]??0;      /* без 3D показываем картинку */
- pic.style.display='block';pic.style.backgroundPosition=`${(k%8)/7*100}% ${Math.floor(k/8)/4*100}%`;
+ st.querySelector('.evo-pic').style=picStyle(S.selected,ref);      /* без 3D показываем картинку */
 }
 export function mountTreeStage(){const st=$('evoStage');return !!st&&mountCapsule(st)}
 
@@ -192,7 +184,7 @@ function labPanel(i){
  return `<div class="card evo-lab"><div class="between"><b class="gold">${T('Песочница','Пісочниця','Sandbox')}</b><span class="tiny muted">${T('настоящий прогресс не тронут','справжній прогрес не зачеплено','real progress untouched')}</span></div>
  <p class="note mt-1">${T('Готовые формы одним нажатием','Готові форми одним натисканням','Finished forms in one tap')}</p>
  <div class="evo-chips">${TREES[i].paths.flatMap(p=>p.steps[3].map((n,k)=>btn(T(...n.n),'labForm',p.id+':'+(k?'bbb':'aaa'),'ghost'))).join('')}</div>
- <div class="evo-chips mt-2">${btn(T('Голова и спина LV.10','Голова і спина LV.10','Head and back LV.10'),'labBody','a','ghost')}${btn(T('Другой набор','Інший набір','Other set'),'labBody','b','ghost')}${btn(T('Чистый гусь','Чистий гусак','Plain goose'),'labClear','','ghost')}</div>
+ <div class="evo-chips mt-2">${btn(T('Голова и спина LV.10','Голова і спина LV.10','Head and back LV.10'),'labBody','a','ghost')}${btn(T('Другой набор','Інший набір','Other set'),'labBody','b','ghost')}${btn(T('Без мутаций','Без мутацій','No mutations'),'labClear','','ghost')}</div>
  <p class="note mt-2">${T('Соперники как в лиге','Суперники як у лізі','Opponents as in league')}: <b>${leagueName(league())}</b></p>
  <div class="evo-chips">${LEAGUES.map((l,k)=>btn(leagueName(k),'labLeague',k,league()===k?'active':'ghost')).join('')}</div></div>`;
 }

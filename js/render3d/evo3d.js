@@ -14,8 +14,10 @@ import * as THREE from '../vendor/three.module.min.js';
 import { ASSETS } from './models.js';
 import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
 import { clone as skeletonClone } from '../vendor/addons/SkeletonUtils.js';
+import { TINT, GLOWS, MEAN } from './evotint.js';
 
-const FILE={goose:'models/goose_evo.glb'};
+const FILE={};
+for(const k of ['goose','capy','owl','wolverine','raccoon','badger','opossum','hamster'])FILE[k]='models/'+k+'_evo.glb';
 const KIT={},WAIT={};
 export function evoAsset(k){
  if(!FILE[k])return Promise.resolve(false);
@@ -25,10 +27,23 @@ export function evoAsset(k){
   for(const o of g.scene.children){
    if(o.userData.meta)meta=JSON.parse(o.userData.meta);
    else if(/^hhead\d_rig$/.test(o.name))heads[o.name.slice(0,6)]=o;
-   else if(o.isMesh){const [mut,bone,mat,tag]=o.name.split('__');meshes.push({mut,bone,mat,tag:tag||'',geo:o.geometry})}
+   else if(o.isMesh){const [mut,bone,mat,tag]=o.name.split('__');meshes.push({mut,bone,mat:mat.replace(/_?\d+$/,''),tag:(tag||'').replace(/_\d+$/,''),geo:unpack(o)})}
   }
   KIT[k]={meshes,heads,meta};ASSETS.rev++;res(true);
  },undefined,()=>res(false))));
+}
+
+/* новые файлы хранят координаты короткими числами: место и масштаб лежат в узле */
+function unpack(o){
+ const g=o.geometry,P=g.attributes.position;
+ if(P.array instanceof Float32Array)return g;
+ const a=new Float32Array(P.count*3),s=o.scale,t=o.position;
+ for(let i=0;i<P.count;i++){a[i*3]=P.getX(i)*s.x+t.x;a[i*3+1]=P.getY(i)*s.y+t.y;a[i*3+2]=P.getZ(i)*s.z+t.z}
+ g.setAttribute('position',new THREE.BufferAttribute(a,3));
+ const U=g.attributes.uv;
+ if(U){const u=new Float32Array(U.count*2);for(let i=0;i<U.count;i++){u[i*2]=U.getX(i)*8;u[i*2+1]=U.getY(i)*8}g.setAttribute('uv',new THREE.BufferAttribute(u,2))}
+ g.boundingBox=g.boundingSphere=null;g.computeBoundingSphere();
+ return g;
 }
 
 /* ---------- разбор вида ---------- */
@@ -38,8 +53,34 @@ const parse=look=>{
  return o;
 };
 /* железо из лаборатории, которое снимается, если на его месте выросла мутация */
-export function evoSkip(look){
+const GEAR={             /* слот железа: какие мутации занимают его место */
+ capy:{shoulder:/stone_I$|_IVa|garden_III|spring_IIb/,collar:/stone_IVa/,sign0:/stone_II|garden_II|spring_II|_III|_IV|^b[1-4]/,sign1:/stone_II|garden_II|spring_II|_III|_IV|^b[1-4]/,crest:/spring_III|_IV|^h[1246]/},
+ owl:{shoulder:/_II|_IV/,collar:/_IVb|storm_IV/,sign0:/shadow_III|shadow_IV|moon_|^h[24]/,sign1:/shadow_IIb/,crest:/storm_IIb|moon_II|_IV|^h[124]/},
+ wolverine:{shoulder:/ice_|flesh_|blood_II|blood_IV/,collar:/ice_II|_IV|blood_IIb/,sign0:/blood_|ice_III/,sign1:/_II|_IV/,crest:/ice_IV|flesh_IV|blood_IIb|^h[124]/},
+ raccoon:{shoulder:/_III|_IV/,collar:/thief_III|_IV/,sign0:/thief_III|_IV|^h/,sign1:/_III|_IV|^b/,crest:/_IV|^h[124]/},
+ badger:{shoulder:/hive_|digger_|rage_III|_IV/,collar:/_IV|digger_II/,sign0:/_IV|digger_III|^h/,sign1:/_II|_IV|^b/,crest:/rage_II|hive_IVb|digger_III|_IV|^h[124]/},
+ opossum:{shoulder:/_II|_IV/,collar:/trick_|_IVb/,sign0:/undead_II|plague_IIb|trick_IIb/,sign1:/undead_IV|plague_|trick_|^h[34]/,crest:/undead_IV|plague_IV|^h[124]/},
+ hamster:{shoulder:/_I/,collar:/titan_|hoard_II|_IV/,sign0:/reactor_II|titan_IV|hoard_|^b/,sign1:/reactor_I|hoard_I/,crest:/titan_IV|reactor_IV|^h[124]/}
+};
+const BULK={             /* насколько мутация делает героя крупнее */
+ capy:{stone_IVa:.10},owl:{moon_IVa:.06},wolverine:{blood_IVa:.12,ice_IVa:.14,flesh_IVb:.05},raccoon:{tech_IVa:.13},
+ badger:{hive_IVa:.10,digger_IVa:.14,rage_IVb:.06},opossum:{undead_IVb:.08},hamster:{titan_I:.06,titan_IVa:.18,reactor_IVa:.06}
+};
+/* поздняя мутация вырастает на месте ранней: прежняя деталь убирается */
+const REPLACED={
+ capy:{spring_IVa:['spring_IIa'],garden_IVa:['garden_IIa']},
+ owl:{moon_IVa:['moon_IIa'],moon_IVb:['moon_IIb0'],storm_IVa:['storm_IIa','storm_IIIa'],shadow_IVb:[]},
+ wolverine:{ice_IVb:['ice_IIIb0']},raccoon:{},badger:{hive_IVa:['hive_IIa'],rage_IVb:['rage_IIa'],digger_IVb:[]},
+ opossum:{trick_IVa:['trick_IIa']},hamster:{hoard_IVa:['hoard_IIa'],hoard_I:[]}
+};
+export function evoSkip(look,key='goose'){
  const L=parse(look),s=new Set();
+ if(L.b2b){s.add('shoulder');s.add('collar')}
+ if(key!=='goose'){
+  if(L.h3b||L.h3a)s.add('sign0');
+  for(const [slot,re] of Object.entries(GEAR[key]||{}))if(Object.keys(L).some(m=>re.test(m)))s.add(slot);
+  return s;
+ }
  if(L.armor_I||L.b2b)s.add('shoulder');
  if(L.armor_IVa||L.hydra_IIIa||L.hydra_IVb||L.b2b)s.add('collar');
  if(L.h3b||L.h3a||L.armor_IIb)s.add('sign0');           /* стальной клюв */
@@ -83,6 +124,15 @@ const DEF={
  heart:()=>phys({roughness:.35,clearcoat:.6,vc:.9}),
  crystal:()=>phys({roughness:.08,clearcoat:1,flatShading:true,transparent:true,opacity:.93,vc:.42}),
  eye:()=>phys({roughness:.06,clearcoat:1,clearcoatRoughness:.03,vc:.18}),
+ metal:()=>phys({roughness:.34,clearcoat:.35,clearcoatRoughness:.3,metalness:.72,side:D}),gold:()=>phys({roughness:.24,metalness:.8,clearcoat:.4,vc:.12,side:D}),
+ paint:()=>phys({roughness:.42,clearcoat:.35,metalness:.25,side:D}),cloth:()=>std({roughness:.95,side:D}),bark:()=>std({roughness:.95}),
+ honey:()=>phys({roughness:.06,clearcoat:1,transparent:true,opacity:.92,vc:.45,side:D}),amber:()=>phys({roughness:.08,clearcoat:1,vc:.75}),wax:()=>phys({roughness:.5,clearcoat:.2,side:D,vc:.10}),
+ fuzz:()=>std({roughness:1}),wing:()=>phys({roughness:.12,clearcoat:.8,transparent:true,opacity:.42,side:D,depthWrite:false,vc:.12}),
+ water:()=>phys({roughness:.05,clearcoat:1,transparent:true,opacity:.78,side:D,vc:.18}),ice:()=>phys({roughness:.06,clearcoat:1,flatShading:true,transparent:true,opacity:.84,vc:.16,side:D}),
+ snow:()=>std({roughness:.9,flatShading:true,vc:.10}),ghost:()=>std({roughness:.6,transparent:true,opacity:.55,vc:.8,side:D,depthWrite:false}),
+ moon:()=>std({roughness:.8,vc:1.0,side:D}),fruit:()=>phys({roughness:.42,clearcoat:.4,vc:.12}),leafg:()=>std({roughness:.7,side:D,vc:.55}),petal:()=>std({roughness:.6,side:D,vc:.30}),
+ feath:()=>std({roughness:.72,side:D}),halo:()=>{const m=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:D,fog:false});m.userData={shared:true,evo:1,vc:0};return m},
+ bolt:()=>std({roughness:.4,vc:2.6}),glass:()=>phys({roughness:.03,clearcoat:1,transparent:true,opacity:.30,side:D,depthWrite:false}),dark:()=>std({roughness:.9,side:D}),
  lid:()=>phys({roughness:.6,side:D}),lidc:()=>phys({roughness:.6}),
  fur:()=>std({roughness:1,side:D}),leaf:()=>std({roughness:.85,side:D}),
  vine:()=>std({roughness:.8}),reed:()=>std({roughness:1}),
@@ -157,20 +207,31 @@ export function attachEvo(rig,key){
  const L=parse(rig.look),E=rig.evo={L,fx:[],sprites:[],heads:[],wings:[],pre:[],pulse:0,geo:[]};
  let skin=null;rig.scene.traverse(o=>{if(o.isSkinnedMesh&&!skin)skin=o});
  if(!skin){rig.evo=null;return}
- const bone={},inv={};
+ const bone={root:rig.scene},inv={root:new THREE.Matrix4()};
  skin.skeleton.bones.forEach((b,i)=>{bone[b.name]=b;inv[b.name]=skin.skeleton.boneInverses[i]});
+ E.key=key;E.tags={};
  E.bone=bone;E.inv=inv;
  /* держатель на кости: внутри него координаты те же, что у гуся в позе покоя */
  const holders={};
  const hold=n=>{if(holders[n])return holders[n];const g=new THREE.Group();inv[n].decompose(g.position,g.quaternion,g.scale);bone[n].add(g);return holders[n]=g};
  const want=new Set(Object.keys(L).map(id=>L.b1b&&BACK_ON_SHELL.test(id)?id+'_s':id));
+ for(const m in REPLACED[key]||{})if(L[m])for(const x of REPLACED[key][m])want.delete(x);
  const stageOf=m=>L[m]||L[m.replace(/_s$/,'')]||4;
  for(const e of kit.meshes){
   if(!want.has(e.mut))continue;
-  const m=new THREE.Mesh(stageGeo(e,stageOf(e.mut)),evoMat(e.mat));
-  m.castShadow=!m.material.transparent;m.receiveShadow=true;m.frustumCulled=false;
+  const m=new THREE.Mesh(stageGeo(e,stageOf(e.mut)),e.mat==='skin'?skin.material:e.mat==='skinghost'?ghostMat(skin.material):evoMat(e.mat));
+  m.castShadow=!m.material.transparent&&(m.geometry.index?.count||0)>600;m.receiveShadow=true;m.frustumCulled=false;
   const h=hold(e.bone);
-  if(e.tag==='wL'||e.tag==='wR'){
+  const pv=kit.meta.piv?.[e.mut+'|'+e.tag];
+  if(e.tag&&key!=='goose'){                            /* подвижная часть: своя группа в точке опоры */
+   const id=e.mut+'|'+e.tag+'|'+e.bone;let T=E.tags[id];
+   if(!T){
+    const g=new THREE.Group();T=E.tags[id]={g,tag:e.tag,o:pv||{},base:V(pv?.p||[0,0,0])};
+    g.position.copy(T.base);h.add(g);
+   }
+   if(pv){m.position.copy(T.base).negate()}
+   T.g.add(m);
+  }else if(e.tag==='wL'||e.tag==='wR'){
    const i=e.tag==='wL'?0:1;let w=E.wings[i];
    if(!w){w=E.wings[i]=new THREE.Group();w.position.copy(V(kit.meta.wing[i]));h.add(w)}
    m.position.copy(w.position).negate();w.add(m);
@@ -198,10 +259,65 @@ export function attachEvo(rig,key){
  }
  /* шея-змея длиннее на треть и извивается */
  if(L.hydra_IIb)for(const [n,ph] of [['neck1',0],['neck2',1.4],['head',2.6]])if(bone[n])E.pre.push({b:bone[n],q:bone[n].quaternion.clone(),p:bone[n].position.clone(),k:n==='neck1'?1:1.36,ph});
+ if(key!=='goose'){
+  let up=L.b2b?.05*SIZE[L.b2b]:0;for(const m in L)up+=BULK[key]?.[m]||0;
+  if(up)rig.scene.scale.multiplyScalar(1+up);
+  if(L.shadow_IIIa&&key==='owl')E.lift=.10;
+  effectsAll(rig,kit.meta,hold,want,stageOf);
+  return;
+ }
  /* размер тела */
  const up=(L.dragon_IVa?.12:0)+(L.armor_IVa?.13:0)+(L.b2b?.06*SIZE[L.b2b]:0)+(L.hydra_IVa?.05:0);
  if(up)rig.scene.scale.multiplyScalar(1+up);
  effects(rig,kit.meta,hold);
+}
+function ghostMat(src){           /* полупрозрачный двойник в цветах самого героя */
+ const m=src.clone();m.transparent=true;m.opacity=.40;m.depthWrite=false;m.color.set('#a9d8ff');m.emissive=new THREE.Color('#16323f');m.name='ghostcopy';
+ m.userData={shared:false,evo:1,vc:0};return m;
+}
+/* эффекты остальных героев описаны в самом файле деталей: вид, кость, точка, цвет */
+function effectsAll(rig,meta,hold,want,stageOf){
+ const E=rig.evo;
+ for(const f of meta.fx||[]){
+  if(!want.has(f.m))continue;
+  const B=hold(f.b),sz=/^[hb]\d/.test(f.m)?SIZE[stageOf(f.m)]:1,i=f.i||0,P=V(f.p);
+  if(f.t==='glow'){const s=sprite(rig,B,'glow',f.c);s.position.copy(P);s.scale.setScalar(f.s*sz);E.fx.push((t,st)=>{s.material.opacity=((f.a||.2)+(f.w||0)*Math.sin(t*(f.f||2)+P.z*5+P.x*3)+(f.pw||.2)*st.power+(f.bar||0)*st.bar+(f.hurt||0)*(1-rig.hp))*st.a})}
+  else if(f.t==='heart'){const s=sprite(rig,B,'glow',f.c||'#ff4a35');s.position.copy(P);s.scale.setScalar(f.s);E.heartGlow=s}
+  else if(f.t==='flame')emitter(rig,B,P,f.n||6,'flame',f.c||'#ff7a22',true,flameFn(f.s,f.h,f.sp||.05),1.4);
+  else if(f.t==='puff'){const d=f.d,k0=f.sz||1;emitter(rig,B,P,f.n||3,'smoke',f.c||'#e8f1f2',false,(s,k,o,t,st)=>{
+    const w=Math.max(st.dash,f.on?f.on*(f.adr?.25+.75*st.adr:.55+.25*Math.sin(t*1.3+i)):Math.sin(t*1.7+i*1.9)>.86?.5:0),l=(.18+.42*w)*k0;
+    s.position.set(d[0]*k*l*1.4,d[1]*k*l,d[2]*k*l);s.scale.setScalar((.07+.30*k*(.5+w))*k0);s.material.opacity=.6*w*(1-k)*st.a},1.3)}
+  else if(f.t==='volcano'){const k0=f.s||1,c0=f.c||'#ff7a22';
+   emitter(rig,B,P,5,'smoke','#5b5552',false,(s,k,o,t,st)=>{s.position.set(-.35*k*k+Math.sin(t+o.o*9)*.03,.10+k*.62,(o.r-.5)*.10*k).multiplyScalar(k0);s.scale.setScalar((.12+.42*k)*k0);s.material.opacity=.40*Math.sin(Math.min(1,k*1.1)*Math.PI)*st.a},.35);
+   emitter(rig,B,P,8,'glow',c0,true,(s,k,o,t,st)=>{const a=o.o*6.28+o.r*3;s.position.set(Math.cos(a)*.26*k,(1.35*k-1.7*k*k)*(.35+.25*o.q),Math.sin(a)*.26*k).multiplyScalar(k0);s.scale.setScalar(.05*(1-k*.4)*k0);s.material.opacity=(1-k)*st.a*(o.r>.3||st.power?1:.2)},.8);
+   const s=sprite(rig,B,'glow',c0);s.position.copy(P);s.scale.setScalar(.42*k0);E.fx.push((t,st)=>{s.material.opacity=(.5+.14*Math.sin(t*5)+.2*st.power)*st.a})}
+  else if(f.t==='drip')emitter(rig,B,P,2,'glow',f.c||'#8dff4a',true,(p,k,o,t,st)=>{const q=Math.max(0,(k-.45)/.55);p.position.set(0,-q*q*(f.h||.5),0);p.scale.setScalar((.035+.03*Math.min(1,k*2.2)*(1-q*.5))*(f.s||1));p.material.opacity=(k<.45?k*2:1-q)*st.a},.5+.13*((P.x*7.3+9)%1));
+  else if(f.t==='motes'){const r=f.r||.6,H=f.h||.6;emitter(rig,B,P,f.n||8,'glow',f.c||'#ffffff',true,(p,k,o,t,st)=>{const a=o.o*6.28+t*.25,q=r*(.45+.55*o.r);p.position.set(Math.cos(a)*q,H*k,Math.sin(a)*q*.8);p.scale.setScalar(f.s||.05);p.material.opacity=.8*Math.sin(k*Math.PI)*st.a},f.sp||.2)}
+  else if(f.t==='mist')emitter(rig,B,P,f.n||8,'smoke',f.c||'#9fb4b8',false,(p,k,o,t,st)=>{const a=o.o*6.28+t*.18,r=f.r||.8;p.position.set(Math.cos(a)*r*(.45+.55*o.r),.03+(f.h||.16)*k,Math.sin(a)*r*.8*(.45+.55*o.q));const z=(f.s||.75)*(1+.6*k);p.scale.set(z,z*.45,1);p.material.opacity=(f.a||.4)*Math.sin(k*Math.PI)*st.a*(1+st.power*.6)},f.sp||.22);
+  else if(f.t==='spark')emitter(rig,B,P,f.n||4,'glow',f.c||'#8fdcff',true,(p,k,o,t,st)=>{const a=o.r*6.28+Math.floor(t*1.3+o.o*4)*2.4,q=(f.r||.2)*k;p.position.set(Math.cos(a)*q,Math.sin(a*1.7)*q-.10*k*k,Math.sin(a)*q);p.scale.setScalar((f.s||.045)*(1-k*.5));p.material.opacity=(1-k)*st.a*(Math.sin(t*(f.f||3)+o.o*9+i)>.2||st.power?1:.05)},1.6);
+ }
+}
+/* движение частей: s качается, sp крутится, orb летает вокруг, fl мигает разрядом, hb бьётся, wL/wR машет, bz дрожит */
+const AX={x:[1,0,0],y:[0,1,0],z:[0,0,1]};
+function moveTags(rig,E,t,st,act,hit){
+ for(const id in E.tags){
+  const T=E.tags[id],g=T.g,o=T.o,sp=o.sp||1,ph=o.ph||0;
+  switch(T.tag.replace(/\d+$/,'')){
+   case 'sw':g.rotation.set(Math.sin(t*1.7*sp+ph)*.10*(o.k||1),Math.sin(t*1.3*sp+ph)*.20*(o.k||1)-act*.45*(o.k||1),Math.sin(t*1.1*sp+ph)*.07*(o.k||1)+act*.30*(o.hit||0));break;
+   case 'sp':g.quaternion.setFromAxisAngle(_ax.set(...(AX[o.ax]||o.ax||AX.y)),t*sp*(1+2*st.power)+ph);break;
+   case 'orb':g.rotation.y=t*sp+ph;g.position.y=T.base.y+Math.sin(t*2.1+ph*3)*.05;break;
+   case 'fl':{const k=Math.sin(t*23+ph*7)+Math.sin(t*37+ph*3)*.8;g.visible=k>(st.power?-.9:.15)&&st.a>0;g.scale.set(1,1+.06*Math.sin(t*61+ph),1);break}
+   case 'hb':{const b=Math.pow(Math.max(0,Math.sin(t*(4.4+(rig.hp<.35?4:0)))),6);g.scale.setScalar(1+.20*b);if(E.heartGlow)E.heartGlow.material.opacity=(.18+.42*b)*st.a;break}
+   case 'wL':case 'wR':{const k=T.tag[1]==='R'?-1:1,f=Math.sin(t*(o.f||1.9)+ph)*(o.k||.10)+act*.55+E.pow*.4*Math.sin(t*13)-hit*.25;g.rotation.set(k*(-.05-f),k*(.10-act*.35),0);break}
+   case 'bz':g.rotation.set(Math.sin(t*61+ph)*(o.k||.35),0,0);break;
+   case 'hv':g.position.y=T.base.y+Math.sin(t*1.5+ph)*.04;g.rotation.y=Math.sin(t*.7+ph)*.10;break;
+   case 'bb':{                                       /* диск за спиной поворачивается лицом к зрителю */
+    let a=-Math.PI/2-rig.root.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));
+    g.rotation.y=a*(o.k||.8);g.position.y=T.base.y+Math.sin(t*1.1+ph)*.03;break}
+   case 'pu':g.scale.setScalar(1+.05*Math.sin(t*3+ph)+.10*st.power);break;
+   case 'jw':g.rotation.z=(o.k||-.5)*(.18+.12*Math.sin(t*2.3)+.9*Math.max(act,E.pulse));break;
+  }
+ }
 }
 function effects(rig,meta,hold){
  const E=rig.evo,L=E.L,sh=!!L.b1b;
@@ -285,51 +401,61 @@ function tintAt(L,x,y,z,o){
  o[0]=r;o[1]=g;o[2]=b;o[3]=e;
 }
 const GLOW={fire:'#ff5a14',gold:'#ff8a1e',venom:'#4dff1e'};
-const TINTED=new Map(),_o=[1,1,1,0];
-function tinted(geo,mat,look,L,key){
+const TINTED=new Map(),_o=[1,1,1,0],_d=[0,0,0,0];
+const PEN={mul(R,G,B,k){_o[0]*=1+(R-1)*k;_o[1]*=1+(G-1)*k;_o[2]*=1+(B-1)*k},dye(R,G,B,k){if(k<=0)return;k=Math.min(1,k);_d[0]=_d[0]*(1-k)+R*k;_d[1]=_d[1]*(1-k)+G*k;_d[2]=_d[2]*(1-k)+B*k;_d[3]=1-(1-_d[3])*(1-k)},lit(k){if(k>_o[3])_o[3]=k}};
+function tinted(geo,mat,look,L,key,hero){
  const k=geo.uuid+'|'+look+'|'+key;
  if(TINTED.has(k))return TINTED.get(k);
  const g=new THREE.BufferGeometry();
  for(const [n,a] of Object.entries(geo.attributes))g.setAttribute(n,a);
  g.setIndex(geo.index);g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;
- const P=geo.attributes.position,arr=new Uint8Array(P.count*4);
+ const P=geo.attributes.position,arr=new Uint8Array(P.count*4),fn=TINT[hero],dye=fn?new Uint8Array(P.count*4):null;
  for(let i=0;i<P.count;i++){
   _v.fromBufferAttribute(P,i);if(mat)_v.applyMatrix4(mat);
-  tintAt(L,_v.x,_v.y,_v.z,_o);
+  if(fn){
+   const {x,y,z}=_v;_o[0]=_o[1]=_o[2]=1;_o[3]=0;_d.fill(0);
+   fn(L,x,y,z,Math.sin(x*14+Math.sin(y*11+z*5)*1.6)*Math.sin(y*13+z*15+x*3),Math.sin(x*43+z*31)*Math.sin(y*39-z*37+x*11),PEN);
+   for(let c=0;c<4;c++)dye[i*4+c]=Math.min(255,Math.max(0,(c<3?Math.sqrt(_d[c]):_d[c])*255));
+  }else tintAt(L,_v.x,_v.y,_v.z,_o);
   for(let c=0;c<3;c++)arr[i*4+c]=Math.min(255,Math.max(0,_o[c]*170));     /* запас до ×1.5 */
   arr[i*4+3]=Math.min(255,Math.max(0,_o[3]*255));
  }
  g.setAttribute('aTint',new THREE.BufferAttribute(arr,4,true));
+ if(dye)g.setAttribute('aDye',new THREE.BufferAttribute(dye,4,true));
  TINTED.set(k,g);return g;
 }
 /* вызывается после того, как у модели появились свои копии материалов */
 export function evoTint(rig){
  const L=rig.evo.L,look=Object.keys(L).filter(k=>/_/.test(k)||/^(h3b|b2b|b4b)$/.test(k)).join(),done=new Set();
- const glow=L.dragon_IVb?GLOW.gold:L.hydra_I?GLOW.venom:GLOW.fire;
+ const key=rig.evo.key,path=Object.keys(L).find(k=>/_/.test(k))?.split('_')[0];
+ const glow=key!=='goose'?GLOWS[key]?.[path]||GLOW.fire:L.dragon_IVb?GLOW.gold:L.hydra_I?GLOW.venom:GLOW.fire;
  rig.scene.updateMatrixWorld(true);
  const inv=new THREE.Matrix4();
  rig.scene.traverse(o=>{
   if(!o.isMesh)return;
   const m=o.material;
   if(m.userData.vc&&!done.has(m)){done.add(m);selfLit(m,m.userData.vc)}
-  if(m.name!=='goose_meshy'||!look)return;
+  if(!/_(meshy|trellis|rodin)$/.test(m.name)||!look)return;
   let M=null;
   if(o.userData.T)M=inv.copy(CONV).multiply(o.userData.T).multiply(CONV_I).invert();
   else if(!o.isSkinnedMesh)M=inv.copy(rig.scene.matrixWorld).invert().multiply(o.matrixWorld);
-  o.geometry=tinted(o.geometry,M,look,L,o.name);
-  if(!done.has(m)){done.add(m);bodyTint(m,glow)}
+  o.geometry=tinted(o.geometry,M,look,L,o.name,key==='goose'?'':key);
+  if(!done.has(m)){done.add(m);const u=bodyTint(m,glow,key==='goose'?0:MEAN[key]||.15);if(L.blood_IIIb||L.flesh_IIIb){u.base=u.value.clone();(rig.evo.hurt||(rig.evo.hurt=[])).push(u)}if(L.shadow_IVa&&key==='owl'){m.transparent=true;m.opacity=.42;m.side=THREE.FrontSide}}
  });
 }
 /* матрицы голов посчитаны в осях Blender (z вверх) */
 const CONV=new THREE.Matrix4().set(1,0,0,0, 0,0,1,0, 0,-1,0,0, 0,0,0,1),CONV_I=CONV.clone().invert();
-function bodyTint(m,color){
- const c={value:new THREE.Color(color)};m.userData.glow=c;
+function bodyTint(m,color,mean){
+ const c={value:new THREE.Color(color)};m.userData.glow=c;return tintProgram(m,c,mean);
+}
+function tintProgram(m,c,mean){
  m.onBeforeCompile=sh=>{
   sh.uniforms.uEvoGlow=c;
-  sh.vertexShader='attribute vec4 aTint;varying vec4 vTint;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vTint=vec4(aTint.rgb*1.5,aTint.a);');
-  sh.fragmentShader='varying vec4 vTint;uniform vec3 uEvoGlow;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=vTint.rgb;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=uEvoGlow*vTint.a;');
+  sh.vertexShader='attribute vec4 aTint;varying vec4 vTint;\n'+(mean?'attribute vec4 aDye;varying vec4 vDye;\n':'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vTint=vec4(aTint.rgb*1.5,aTint.a);'+(mean?'vDye=vec4(aDye.rgb*aDye.rgb,aDye.a);':''));
+  const dye=mean?`\n { float lu=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=diffuseColor.rgb*(1.-vDye.a)+vDye.rgb*clamp(.35+.65*lu/${mean.toFixed(3)},.35,1.7); }`:'';
+  sh.fragmentShader='varying vec4 vTint;uniform vec3 uEvoGlow;\n'+(mean?'varying vec4 vDye;\n':'')+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+dye+'\n diffuseColor.rgb*=vTint.rgb;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=uEvoGlow*vTint.a;');
  };
- m.customProgramCacheKey=()=>'evo-body';m.needsUpdate=true;
+ m.customProgramCacheKey=()=>'evo-body'+mean;m.needsUpdate=true;return c;
 }
 function selfLit(m,k){
  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor.rgb*${k.toFixed(2)};`)};
@@ -347,8 +473,14 @@ export function evoFrame(rig,t,dt,s){
  const E=rig.evo,act=Math.sin(Math.min(1,Math.abs(s.action||0))*Math.PI),hit=s.hit||0;
  E.pulse=Math.max(0,E.pulse-dt*2.6);if(s.echo)E.pulse=1;
  E.pow=Math.max(0,(E.pow||0)-dt*.9);if(s.ultFx)E.pow=1;
- const st={a:s.dead?0:1,power:Math.max(E.pow,s.wind?s.wind*.6:0),dash:Math.max(act,E.pow),bar:s.bar?1:0};
+ const st={a:s.dead?0:1,power:Math.max(E.pow,s.wind?s.wind*.6:0),dash:Math.max(act,E.pow),bar:s.bar?1:0,adr:Math.min(1,(s.adr??40)/100)};
  for(const f of E.fx)f(t,st);
+ if(E.key!=='goose'){
+  moveTags(rig,E,t,st,act,hit);
+  if(E.lift){if(E.y0==null)E.y0=rig.scene.position.y;rig.scene.position.y=E.y0+(s.dead?0:E.lift+.035*Math.sin(t*1.9))}
+  if(E.hurt)for(const c of E.hurt)c.value.copy(c.base).multiplyScalar(.45+1.3*(1-rig.hp)+.3*st.power);
+  return;
+ }
  E.wings.forEach((w,i)=>{
   const k=i?-1:1,flap=Math.sin(t*1.9)*.10+act*.55+E.pow*.4*Math.sin(t*13)-hit*.25;
   w.rotation.set(k*(-.05-flap),k*(.10-act*.35),0);
@@ -376,3 +508,4 @@ export function evoFrame(rig,t,dt,s){
  }
 }
 export function evoDispose(rig){for(const s of rig.evo.sprites)s.material.dispose()}
+export const kitOf=k=>KIT[k];

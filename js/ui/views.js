@@ -85,7 +85,7 @@ export function capsuleView(){
  ${stats(i,true)}
  <div class="small muted mt-3">${passive(i)}</div>
  ${ult?`<div class="small gold mt-2">${icon('bolt',16)} ${T(...ult.n)}: ${T(...ult.d)}</div>`:''}
- ${hasTree(i)?`<button class="evo-open mt-3" data-a="evoOpen">${icon('dna',18,G)}<span class="grow">${evoCount(i)?T(`Древо эволюции: мутаций ${evoCount(i)}`,`Древо еволюції: мутацій ${evoCount(i)}`,`Evolution tree: ${evoCount(i)} mutations`):T('Выбери, кем станет гусь: три направления','Обери, ким стане гусак: три напрямки','Choose what the goose becomes: three directions')}</span>${icon('arrow',16)}</button>`:''}
+ ${hasTree(i)?`<button class="evo-open mt-3" data-a="evoOpen">${icon('dna',18,G)}<span class="grow">${evoCount(i)?T(`Древо эволюции: мутаций ${evoCount(i)}`,`Древо еволюції: мутацій ${evoCount(i)}`,`Evolution tree: ${evoCount(i)} mutations`):T('Выбери, кем стать: три направления','Обери, ким стати: три напрямки','Choose what to become: three directions')}</span>${icon('arrow',16)}</button>`:''}
  <button class="evo-open gen-open mt-2" data-a="evoTab" data-v="1">${icon('claw',18,C)}<span class="grow">${on.length?T(`Геном: чужих генов ${on.length} из 8`,`Геном: чужих генів ${on.length} з 8`,`Genome: ${on.length} of 8 foreign genes`):allBits()?T(`Геном: частей зверей ${allBits()}, попробуй забрать ДНК`,`Геном: частин звірів ${allBits()}, спробуй забрати ДНК`,`Genome: ${allBits()} animal parts, try to take the DNA`):T('Геном: побеждай зверей и забирай их ДНК','Геном: перемагай звірів і забирай їхню ДНК','Genome: beat animals and take their DNA')}</span>${icon('arrow',16)}</button>
  ${kin?`<div class="small cyan mt-2">${icon('dna',16)} ${short(+kin[0])} ${Math.round(kin[1]*100)}% · ${passive(+kin[0])}</div>`:''}
  </div>

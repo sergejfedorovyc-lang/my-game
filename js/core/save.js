@@ -25,6 +25,9 @@ export const fresh = () => ({
  messages:[]
 });
 export const SAVE_VERSION=6;
+/* Пробные ссылки (?all=1, ?hero=N, ?mut=N, ?vs=N, ?goose=…, ?debug=1, #debug) — только посмотреть:
+   в этом режиме ничего не записывается ни в телефон, ни в облако Telegram, настоящий прогресс не меняется. */
+export const TEST_MODE = typeof location!=='undefined' && (/[?&](all|hero|mut|vs|goose|debug)=/.test(location.search) || location.hash==='#debug');
 export function normalizeSave(raw){
  const base=fresh();
  if(!raw||typeof raw!=='object')return base;
@@ -112,6 +115,7 @@ export function loadSave(){
  if(!local&&legacy){try{localStorage.removeItem(STORAGE+'_backup')}catch{}}
 }
 export function save(){
+ if(TEST_MODE)return;
  try{
   S.version=SAVE_VERSION;
   if(S.messages.length>6)S.messages=S.messages.slice(-6);
@@ -132,7 +136,7 @@ export let cloudTimer=null;
 let cloudReady=false;
 export function enableCloud(){cloudReady=true;cloudPush()}
 export function cloudPush(){
- if(!cloudReady)return;
+ if(!cloudReady||TEST_MODE)return;
  const cs=tgAtLeast('6.9')?TG?.CloudStorage:null;
  if(!cs?.setItem)return;
  clearTimeout(cloudTimer);

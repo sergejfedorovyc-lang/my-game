@@ -5,7 +5,7 @@ import { skinOf, mutationCount } from './game/rules.js';
 import { acResume, audioSuspend, audioUnlocked } from './audio/audio.js';
 import { arenaDraw } from './battle/arena.js';
 import { battleHUD, updateBattle } from './battle/engine.js';
-import { S, S_LOADED, cloudPull, enableCloud, loadSave, save, setS } from './core/save.js';
+import { S, S_LOADED, TEST_MODE, cloudPull, enableCloud, loadSave, save, setS } from './core/save.js';
 import { initTelegram, syncBackButton } from './core/telegram.js';
 import { initEvents } from './events.js';
 import { $ } from './core/utils.js';
@@ -27,6 +27,9 @@ loadSave();
  if(Number.isInteger(hn)&&hn>=0&&hn<8){S.selected=hn;if(!S.unlocked.includes(hn))S.unlocked.push(hn)}
  /* ?all=1 — открыть всех восьми героев в пробной версии */
  if(new URLSearchParams(location.search).get('all')==='1')for(let i=0;i<8;i++)if(!S.unlocked.includes(i))S.unlocked.push(i)}
+if(TEST_MODE){const b=document.createElement('div');b.textContent='Пробный режим · прогресс не сохраняется';
+ b.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:50;padding:3px 10px;border-radius:10px;background:rgba(10,14,18,.78);color:#9fb3c2;font:12px/1.4 sans-serif;pointer-events:none';
+ document.body.appendChild(b)}
 refreshDay();recoverEnergy();auctionTick();save();
 setInterval(adTick,250);
 initEvents();
@@ -126,5 +129,6 @@ window.addEventListener('pagehide',()=>{save();audioSuspend()});
 })();
 render(true);
 requestAnimationFrame(frame);
+window.__booted=true;
 /* гусь из Blender подгружается в фоне; когда готов — перерисовываем экран */
 if(use3D())loadAssets([S.selected]).then(ok=>{if(ok&&!battle&&!overlayOpen)render(true)});

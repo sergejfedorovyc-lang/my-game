@@ -84,7 +84,7 @@ export function bodyCost(tier,lvl){
 }
 export const RESET_REFUND=.8,RESET_REFUND_AD=.9,SWITCH_COST=.25;
 /* ---------- лестница соперников: во сколько раз враг сильнее базового героя ---------- */
-export const FOE_LADDER=[[0,1.2],[150,1.9],[300,2.4],[600,3.2],[1000,4.4],[1500,6],[2100,8.2],[2800,11],[3600,15],[4600,20]];
+export const FOE_LADDER=[[0,1.2],[150,1.9],[300,2.4],[600,3.2],[1000,4.4],[1500,6],[2100,8.2],[2800,11],[3600,15],[4600,20],[6500,30],[9000,45],[13000,70]];
 export function foeK(mmr){
  const L=FOE_LADDER;
  for(let i=1;i<L.length;i++){

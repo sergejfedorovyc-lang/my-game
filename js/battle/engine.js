@@ -412,16 +412,16 @@ export function resolveFatal(f,other){
   floating(f,T('ИЗ ОГНЯ!','З ВОГНЮ!','FROM THE FLAMES!'),Y,1.5);battle.flash=Math.max(battle.flash||0,.25);
   return false;
  }
- if(f.once)return true;
+ /* ярость и воскрешение срабатывают каждое по разу: ген медоеда не отнимает у опоссума его вторую жизнь */
  const badger=affinity(f,5),opossum=affinity(f,6);
- if(badger){
-  f.once=true;f.hp=1;
+ if(badger&&!f.raged){
+  f.raged=true;f.hp=1;
   f.immortal=2.5*badger;
   f.inv=Math.max(f.inv,f.immortal);
   floating(f,T('ЯРОСТЬ','ЛЮТЬ','RAGE'),Y);
   return false;
  }
- if(opossum){
+ if(opossum&&!f.once){
   f.once=true;f.hp=f.max*(.35*opossum+(f.E?.reviveUp||0));
   other.poison=5;other.poisonPower=f.atk*.23;
   f.inv=.8;

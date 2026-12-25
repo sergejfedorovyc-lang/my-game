@@ -13,14 +13,17 @@ import { DROP, PARTS } from '../data/parts.js';
 import { RUNE_BY_ID, SYNERGIES } from '../data/runes.js';
 import { showAd } from '../game/ads.js';
 import { recoverEnergy, refreshDay, spendEnergy } from '../game/progress.js';
-import { applyEvoStats, evoEffects, evoLook, evoUlt, hasTree, lookName } from '../game/evo.js';
-import { NO_TREE_CAP, botEvo } from '../game/bots.js';
+import { applyEvoStats, evoUlt, fullLook, heroEffects, lookName } from '../game/evo.js';
+import { kinship, lookHybrid, mutationsIn } from '../game/genome.js';
+import { huntList, seedRnd } from '../game/hunt.js';
+import { botEvo } from '../game/bots.js';
 import { currentStats, getItem, hasSlot, league, mutationCount, partEffectMult, partName } from '../game/rules.js';
 import { btn, modal, toast } from '../ui/dom.js';
 import { updateHeader } from '../ui/header.js';
 import { battle, setBattle } from '../ui/state.js';
 
-export function startFight(){
+export function startFight(k=0){
+ chosen=k;
  refreshDay();recoverEnergy();updateHeader();
  if(S.energy<=0){
   modal(T('Нет энергии','Немає енергії','No energy'),`
@@ -80,16 +83,16 @@ export function buildMods(runes){
 export function playerMods(){return buildMods(S.runes)}
 /* evo: {E:эффекты древа, look:вид мутаций, ult:имя ульты}; у игрока берётся из сохранения.
    Сила соперника приходит в E.hp и E.atk: см. js/game/bots.js */
-export function combatant(id,player,level=0,graft=null,evo=null){
+export function combatant(id,player,level=0,evo=null){
  const star=player?(S.ascend[id]||0):0;
- const E=evo?.E||(player?evoEffects(id):{});
+ const E=evo?.E||(player?heroEffects(id):{});
  const raw=applyEvoStats(player?currentStats(id,undefined,star):{...HEROES[id]},E);
- const g=graft||{donor:-1,level:0};
+ const aff=evo?evo.aff||{}:player?kinship(id):{},kin=Object.entries(aff).sort((a,b)=>b[1]-a[1])[0];
  const mods=player?playerMods():neutralMods();
  return {
-  id,player,...raw,max:raw.hp,donor:g.donor,graftLevel:g.level,
+  id,player,...raw,max:raw.hp,donor:kin?+kin[0]:-1,aff,   /* aff — родство с другими зверями: доля их врождённой силы */
   lvl:player?(S.native[id]||0):level,star:player?star:0,
-  mut:player?mutationCount():(g.level>=2?2:0),   /* видимые мутации на модели (второй хвост у енота) */
+  mut:player?mutationCount():0,   /* видимые мутации на модели (второй хвост у енота) */
   x:player?77:283,home:player?77:283,vx:0,
   cd:0,stun:0,inv:0,immortal:0,slow:0,speed:0,skin:0,shield:0,
   evasion:0,regen:0,bleed:0,poison:0,suppress:0,
@@ -100,62 +103,38 @@ export function combatant(id,player,level=0,graft=null,evo=null){
   adr:0,combo:0,comboT:0,defCD:0,
   move:0,power:1,eva:raw.eva+(mods.evade||0),
   /* древо эволюции: E — эффекты, bar — костяной щит, burn/ePo/eBl — огонь, яд и кровь от мутаций */
-  E,look:evo?evo.look||'':player?evoLook(id):'',ult:evo?evo.ult||null:player?evoUlt(id):null,
+  E,look:evo?evo.look||'':player?fullLook(id):'',ult:evo?evo.ult||null:player?evoUlt(id):null,
   bar:raw.hp*(E.barrier0||0),barT:E.barrier?E.barrier.t*.5:0,stingT:E.sting?E.sting.t*.6:0,
   burn:0,burnP:0,ePo:0,ePoP:0,eBl:0,eBlP:0,ccT:0,eHits:0,risen:false,firstE:!!E.first,fx:[]
  };
 }
 export function affinity(f,id){
  if(f.id===id)return 1;
- return f.donor===id?.25+f.graftLevel*.15:0;
+ return f.aff?.[id]||0;
 }
 export function effectiveSpeed(f){
  const cdr=f.mods?.cdr||1;
  return f.spd*(f.speed>0?1.15:1)*(f.slow>0?.68:1)*cdr;
 }
+/* какой из трёх соперников выбран на экране охоты */
+let chosen=0;
 export function beginBattle(paid=false){
  if(!paid&&!spendEnergy())return;
- const rank=league();
- const playerIds=[S.selected];        /* only 1v1 duels for now; 3v3 was removed in v3.2 */
- const enemyIds=[];
- const seen=new Set();
- const enemyPool=HEROES.map((_,i)=>i).filter(i=>HEROES[i].league<=rank+1);
- let pool=enemyPool.filter(i=>!playerIds.includes(i));
- if(pool.length<playerIds.length)pool=enemyPool.slice();
- if(!pool.length)pool=[0,1,2].filter(i=>!playerIds.includes(i));
- const openBounty=S.contracts.filter(x=>!x.claimed&&x.done<x.need);
- if(openBounty.length&&Math.random()<.38){
-  const target=pick(openBounty).hero;
-  if(!pool.includes(target)&&!playerIds.includes(target))pool.push(target);
-  if(!playerIds.includes(target)&&!seen.has(target)){enemyIds.push(target);seen.add(target)}
- }
- if(!enemyIds.length&&!pool.length)pool=enemyPool.slice();
- while(enemyIds.length<playerIds.length&&pool.length){
-  const choices=pool.filter(x=>!seen.has(x));
-  if(!choices.length)pool=[...pool];
-  const chosen=pick(choices);
-  if(chosen==null)break;
-  if(!seen.has(chosen)){enemyIds.push(chosen);seen.add(chosen)}
- }
- if(!enemyIds.length)enemyIds.push(pick(enemyPool));
+ const rank=league(),playerIds=[S.selected];        /* only 1v1 duels for now; 3v3 was removed in v3.2 */
+ const foe=huntList()[chosen]||huntList()[0];
  /* пробная ссылка: ?vs=N в адресе — соперником всегда выходит герой N (чтобы сразу увидеть новую модель) */
  const vsRaw=typeof location!=='undefined'?new URLSearchParams(location.search).get('vs'):null,vs=vsRaw==null||vsRaw===''?NaN:Number(vsRaw);
- if(Number.isInteger(vs)&&vs>=0&&vs<HEROES.length&&!playerIds.includes(vs))enemyIds.splice(0,enemyIds.length,vs);
- const allies=playerIds.map(i=>combatant(i,true,0,S.graft[i]));
- const enemies=enemyIds.map(i=>{
-  let graft={donor:-1,level:0};
-  if(Math.random()<.12+rank*.12){
-   graft={donor:pick(HEROES.map((_,k)=>k).filter(k=>k!==i)),level:1+rank};
-  }
-  return combatant(i,false,Math.min(5,rank+Math.floor(Math.random()*2)),graft,botEvo(i,hasTree(S.selected)?S.mmr[0]:Math.min(S.mmr[0],NO_TREE_CAP)));
- });
+ const foeId=Number.isInteger(vs)&&vs>=0&&vs<HEROES.length&&!playerIds.includes(vs)?vs:foe.id;
+ const allies=playerIds.map(i=>combatant(i,true));
+ const enemies=[combatant(foeId,false,Math.min(5,rank+foe.seed%2),botEvo(foeId,foe.mmr,seedRnd(foe.seed)))];
+ S.hunt=null;                                       /* после боя подойдут новые соперники */
  setBattle({
   allies,enemies,pi:0,ei:0,p:allies[0],e:enemies[0],
   time:0,ai:1.4,telegraph:0,strong:false,
   parryCD:0,mutCD:0,slot:0,shake:0,flash:0,
   particles:[],texts:[],kills:[],log:'',
   rank,mode:0,ended:false,transition:0,
-  goldBonus:playerIds.includes(4)?1.2:1,
+  goldBonus:(playerIds.includes(4)?1.2:1)*(1+(allies[0].E.gold||0)),
   award:null,af:S.autofight,afT:0
  });
  if(!getItem(S.slots[0])&&hasSlot(1))battle.slot=1;
@@ -316,8 +295,8 @@ export function statusChips(f){
 export function battleHUD(force=false){
  const b=battle;if(!b||!$('pHealth'))return;
  const p=b.p,e=b.e;
- setText('pName',(lookName(p.id,p.look)||short(p.id))+(p.donor>=0?' + '+short(p.donor):''));
- setText('eName',(lookName(e.id,e.look)||short(e.id))+(e.donor>=0?' + '+short(e.donor):''));
+ setText('pName',lookName(p.id,p.look)||lookHybrid(p.id,p.look)||short(p.id));
+ setText('eName',lookName(e.id,e.look)||lookHybrid(e.id,e.look)||short(e.id));
  const pPct=clamp(p.hp/p.max*100,0,100);
  const ePct=clamp(e.hp/e.max*100,0,100);
  /* ghost bar: lags behind real HP */
@@ -539,7 +518,7 @@ export function strike(a,d,mult=1,opts={}){
   a.hp-=value;floating(a,'−'+value,C);
  }
  if(affinity(a,4)&&a.stealCD<=0){
-  steal(a,d);a.stealCD=5;
+  steal(a,d);a.stealCD=5/affinity(a,4);
  }
  /* core synergy: every 3rd hit echoes */
  if(am.chain&&(a.hits||0)%3===0&&d.hp>0){
@@ -614,7 +593,7 @@ export function combatAttack(charge=0){
   e.guard=Math.max(e.guard,.3);e.defCD=3.4;
  }
  if(charge>0)floating(p,T('УСИЛЕННЫЙ','ПІДСИЛЕНИЙ','HEAVY'),Y,1.3);
- if(affinity(p,7)&&p.attacks%3===0){
+ if(p.attacks%3===0&&Math.random()<affinity(p,7)){
   queueBurst(p,e,3+Math.floor(Math.random()*3),.54,.7);
   b.log=T('Серия ударов!','Серія ударів!','Burst combo!');
  }else{
@@ -850,7 +829,7 @@ export function updateBattle(dt){
 
  if(p.hp<=0||e.hp<=0){
   if(e.hp<=0){
-   b.kills.push({id:e.id,donor:e.donor});
+   b.kills.push({id:e.id,mut:mutationsIn(e.look)});
    b.ei++;
   }
   if(p.hp<=0)b.pi++;
@@ -901,7 +880,7 @@ export function updateBattle(dt){
     }else{
      SFX.whoosh(-1);
      dash(e,p);
-     if(affinity(e,7)&&e.attacks%2===0){
+     if(e.attacks%2===0&&Math.random()<affinity(e,7)){
       queueBurst(e,p,3+Math.floor(Math.random()*3),.49,.48);
      }else strike(e,p,1.02);
      b.ai=1.13/effectiveSpeed(e);

@@ -1,6 +1,7 @@
 import { TG, tgAtLeast, uid } from './telegram.js';
 import { clamp, dayKey, unique } from './utils.js';
 import { BODY, BODY_MAX, TREES } from '../data/evolution.js';
+import { DONORS, GENE_MAX, ZONES } from '../data/genes.js';
 import { HEROES } from '../data/heroes.js';
 import { ENERGY_CAP, MAX_CHARGES, PARTS } from '../data/parts.js';
 import { RUNE_BY_ID } from '../data/runes.js';
@@ -16,7 +17,7 @@ export const fresh = () => ({
  native:Array(8).fill(0),
  ascend:Array(8).fill(0),
  skin:Array(8).fill(0),skinOwned:Array(8).fill(1),
- graft:Array.from({length:8},()=>({donor:-1,level:0,pity:0})),
+ gen:Array.from({length:8},(_,i)=>cleanGen(null,i)),bits:Array(64).fill(0),bitsM:Array(64).fill(0),dry:0,hunt:null,
  evo:Array.from({length:8},()=>cleanEvo(null,-1)),
  inventory:[],
  chest:{queue:[],cap:80},
@@ -28,7 +29,23 @@ export const fresh = () => ({
  lots:[],auctionNext:0,
  messages:[]
 });
-export const SAVE_VERSION=7;
+export const SAVE_VERSION=8;
+/* геном: запись одного героя (формат в js/game/genome.js); graft — прежнее скрещивание, переводим в гены */
+const OLD_GRAFT=['','hjn','hjnec','hjnecta','hjnectag'];
+export function cleanGen(raw,i,graft=null){
+ const n=64,ok=raw&&typeof raw==='object';
+ let l='';for(let k=0;k<n;k++){const v=ok?+String(raw.l||'')[k]:0;l+=(k>>3)!==i&&v>=1?Math.min(GENE_MAX,Math.floor(v)):0}
+ let on='';for(let z=0;z<8;z++){const c=ok?String(raw.on||'')[z]:'-',d=+c;on+=/^[0-7]$/.test(c||'')&&d!==i&&+l[d*8+z]?c:'-'}
+ const f={};
+ if(ok&&raw.f&&typeof raw.f==='object')for(const [k,v] of Object.entries(raw.f)){const z=ZONES.findIndex(x=>x.id===k[1]);if(/^[0-7]$/.test(k[0])&&z>=0&&k.length===2&&!+l[+k[0]*8+z]&&v>0)f[k]=Math.min(5,Math.floor(v))}
+ const out={l,on,f};
+ if(!ok&&graft&&DONORS[graft.donor]&&graft.donor!==i&&graft.level>0){
+  const set=OLD_GRAFT[Math.min(4,Math.round(graft.level))];
+  out.l=[...l].map((c,k)=>(k>>3)===graft.donor&&set.includes(ZONES[k&7].id)?'1':c).join('');
+  out.on=ZONES.map(z=>set.includes(z.id)?String(graft.donor):'-').join('');
+ }
+ return out;
+}
 /* древо эволюции: чинит запись одного героя, лишнее и невозможное отбрасывает (формат в js/game/evo.js) */
 export function cleanEvo(raw,i){
  const out={p:'',s:'',b:BODY.map(p=>'--'.repeat(p.tiers.length)),free:raw&&Number(raw.free)===0?0:1};
@@ -66,12 +83,12 @@ export function normalizeSave(raw){
  d.mode=0;                          /* 3v3 removed: everyone plays 1v1 */
  d.native=arr(d.native,HEROES.length).map(v=>Math.min(5,Math.max(0,Math.round(num(v,0)))));
  const g=Array.isArray(d.graft)?d.graft:[];
- d.graft=Array.from({length:HEROES.length},(_,i)=>{
-  const it=g[i]||{};
-  return {donor:Number.isInteger(it.donor)&&it.donor>=0&&it.donor<HEROES.length?it.donor:-1,
-   level:Math.min(4,Math.max(0,Math.round(num(it.level,0)))),
-   pity:Math.min(100,Math.max(0,num(it.pity,0)))};
- });
+ /* прежнее скрещивание (graft) становится генами того же зверя и больше не хранится */
+ d.gen=Array.from({length:HEROES.length},(_,i)=>cleanGen(Array.isArray(raw.gen)?raw.gen[i]:null,i,g[i]));
+ delete d.graft;
+ const cnt=a=>arr(a,64).map(v=>Math.min(999,Math.max(0,Math.floor(num(v,0)))));
+ d.bits=cnt(d.bits);d.bitsM=cnt(d.bitsM);d.dry=Math.min(9,Math.max(0,Math.floor(num(d.dry,0))));
+ d.hunt=Array.isArray(d.hunt)&&d.hunt.length&&d.hunt.every(h=>h&&HEROES[h.id]&&Number.isFinite(h.seed))?d.hunt.slice(0,3).map(h=>({id:h.id,seed:h.seed,mmr:num(h.mmr,0)})):null;
  d.evo=Array.from({length:HEROES.length},(_,i)=>cleanEvo(Array.isArray(d.evo)?d.evo[i]:null,i));
  d.unlocked=Array.isArray(d.unlocked)?[...new Set(d.unlocked.filter(i=>Number.isInteger(i)&&i>=0&&i<HEROES.length))]:[];
  d.selected=clamp(Math.round(num(d.selected,0)),0,HEROES.length-1);

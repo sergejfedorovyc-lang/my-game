@@ -7,7 +7,10 @@
    ветками древа, и их видно на модели; остальным пока даём небольшой общий набор.
    ============================================================ */
 import { BODY, TREES, foeK } from '../data/evolution.js';
+import { ZONES, geneF } from '../data/genes.js';
 import { evoEffects, evoLook, evoUlt, writeBody } from './evo.js';
+import { mergeEff } from './effects.js';
+import { blankGen, geneEffects, geneLook, kinship, ref, setLv, wear } from './genome.js';
 import { league } from './rules.js';
 
 /* насколько герой как соперник сильнее среднего при одинаковых числах (посчитано боями) */
@@ -33,6 +36,20 @@ export function randomEvo(id,rank,rnd=Math.random){
  })));
  return{e,power};
 }
+/* чужие гены соперника по лигам: сколько и какого уровня; два зверя-донора, чтобы складывалось родство */
+const GENES=[0,0,1,2,4,6,8],GENE_LVL=[1,1,1,2,3,4,5],GENE_K=[.03,.04,.058,.078];
+export function randomGen(id,rank,rnd=Math.random){
+ const g=blankGen(),others=[0,1,2,3,4,5,6,7].filter(d=>d!==id),take=a=>a.splice(Math.floor(rnd()*a.length),1)[0];
+ const ds=[take(others),take(others)],zs=ZONES.slice();let power=0;
+ for(let k=0;k<GENES[rank];k++){
+  /* глаза и лапы — редкость: только у тех, у кого генов уже много */
+  const pool=zs.filter(z=>z.tier<2||GENES[rank]>=6),z=pool[Math.floor(rnd()*pool.length)];zs.splice(zs.indexOf(z),1);
+  const r=ref(ds[rnd()<.65?0:1],z.id);setLv(g,r,GENE_LVL[rank]);wear(g,r);power+=GENE_K[z.tier]*geneF(GENE_LVL[rank]);
+ }
+ /* врождённая сила зверя-донора: сколько она добавляет, посчитано боями */
+ for(const v of Object.values(kinship(id,g)))power+=.04+.12*v;
+ return{g,power};
+}
 export function botEvo(id,mmr,rnd=Math.random){
  const rank=league(mmr);
  let k=foeK(mmr)/FOE_HERO[id],E={},look='',ult=null;
@@ -43,5 +60,7 @@ export function botEvo(id,mmr,rnd=Math.random){
    k/=Math.exp(r.power);                 /* мутации уже дают силу, числа берём чуть меньше */
   }else E={...FOE_EVO};
  }
- return{k,look,ult,E:{...E,hp:(1+(E.hp||0))*Math.pow(k,1.4)-1,atk:(1+(E.atk||0))*Math.pow(k,.6)-1}};
+ const gn=randomGen(id,rank,rnd);
+ if(gn.power){E=mergeEff([E,geneEffects(id,gn.g)]);look=[look,geneLook(id,gn.g)].filter(Boolean).join(',');k/=Math.exp(gn.power)}
+ return{k,look,ult,aff:kinship(id,gn.g),E:{...E,hp:(1+(E.hp||0))*Math.pow(k,1.4)-1,atk:(1+(E.atk||0))*Math.pow(k,.6)-1}};
 }

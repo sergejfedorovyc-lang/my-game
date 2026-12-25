@@ -4,16 +4,17 @@ import { hudCache } from './engine.js';
 import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S, save } from '../core/save.js';
-import { $, clamp, fmt, pick } from '../core/utils.js';
+import { $, clamp, fmt } from '../core/utils.js';
 import { R, Y } from '../data/colors.js';
+import { LOOT_PITY } from '../data/genes.js';
 import { HEROES } from '../data/heroes.js';
-import { DROP } from '../data/parts.js';
-import { storeTrophy } from '../game/progress.js';
-import { LEAGUES, LOSS_DNA, dropChance, league, leagueName, maxLeague, newPart } from '../game/rules.js';
+import { addBit, rollLoot } from '../game/genome.js';
+import { LEAGUES, LOSS_DNA, league, leagueName, maxLeague } from '../game/rules.js';
 import { btn, closeModal, modal } from '../ui/dom.js';
 import { snapshotResources, updateHeader } from '../ui/header.js';
 import { battle, setBattle, setPage } from '../ui/state.js';
-import { commit, itemCard } from '../ui/views.js';
+import { bitCard } from '../ui/genome.js';
+import { commit } from '../ui/views.js';
 
 /* ------------------ END BATTLE / REWARDS ------------------ */
 export function computeAward(win){
@@ -27,9 +28,8 @@ export function computeAward(win){
  if(!win)return award;
  award.gold=award.goldBase;award.dna=award.dnaBase;
  for(const k of b.kills){
-  if(Math.random()<dropChance(rank)+(mods?.drop||0)){
-   award.loot.push(newPart(pick(DROP[k.id]),k.donor));
-  }
+  const bit=rollLoot(k.id,rank,k.mut,(mods?.drop||0)+(b.allies[0]?.E?.loot||0));
+  if(bit)award.loot.push(bit);
  }
  return award;
 }
@@ -40,7 +40,7 @@ export function endBattle(win){
  const before=snapshotResources();
  S.mmr[b.mode]=Math.max(0,S.mmr[b.mode]+award.delta);
  S.gold+=award.gold;S.dna+=award.dna;
- for(const part of award.loot)storeTrophy(part);
+ for(const x of award.loot)addBit(x.r,x.mutant);
  if(win){
   S.wins++;
   for(const k of b.kills){
@@ -86,13 +86,14 @@ export function showResult(){
  <b class="green">${icon('dna',21)} +<span class="counter" id="resDna" data-v="${a.dnaBase}">${fmt(a.dna)}</span></b></div>`:
  `<p class="green text-xl my-3">${icon('dna',21)} +${a.dna} <span class="small muted">${T('ДНК за бой','ДНК за бій','DNA for the fight')}</span></p>`}
  </div>
- ${a.loot.map(p=>`<div class="mt-3">${itemCard(p,'',true)}</div>`).join('')}
- ${a.win&&!a.loot.length?`<p class="small muted text-center my-3">${T('Трофей не выпал','Трофей не випав','No trophy dropped')}</p>`:''}
+ ${a.loot.map(x=>bitCard(x.r,x.mutant)).join('')}
+ ${a.win&&!a.loot.length?`<p class="small muted text-center my-3">${dryNote()}</p>`:''}
  ${a.win&&!a.doubled?`<div class="row my-3">
  ${btn(`×2 ${T('золото','золото','gold')} ${icon('gold',15,Y)}`,'double','gold','cyanbtn grow')}
  ${btn(`×2 ${T('ДНК','ДНК','DNA')} ${icon('dna',15,'#45e36a')}`,'double','dna','cyanbtn grow')}</div>`:''}
  ${bonusNote?`<p class="note text-center mb-3">${bonusNote}</p>`:''}
- <div class="mt-3">${btn(T('В капсулу','До капсули','Back to capsule'),'finish','','greenbtn full')}</div>
+ <div class="row mt-3">${btn(T('В капсулу','До капсули','Capsule'),'finish','','ghost grow')}
+ ${btn(`${icon('sword',16)} ${T('Следующий','Наступний','Next foe')}`,'finish','hunt','greenbtn grow')}</div>
  <div class="between mt-3" style="padding:0 4px">
   <span class="small muted">${T('Авто-бой ×2 (быстрее)','Авто-бій ×2 (швидше)','Auto-battle ×2 (faster)')}</span>
   <button class="toggle ${S.autofight?'on':''}" role="switch" aria-checked="${S.autofight}"
@@ -100,6 +101,8 @@ export function showResult(){
  </div>`,false);
  if(a.win)countResult();
 }
+const dryNote=()=>S.dry>=LOOT_PITY?T('Добыча не выпала. Со следующей победы выпадет точно','Здобич не випала. З наступної перемоги випаде точно','No loot. The next win is guaranteed to drop')
+ :T(`Добыча не выпала. Без неё не бывает больше ${LOOT_PITY} побед подряд`,`Здобич не випала. Без неї не буває більше ${LOOT_PITY} перемог поспіль`,`No loot. Never more than ${LOOT_PITY} dry wins in a row`);
 /* 0.7 s slow-motion finisher card */
 export function cutIn(a){
  const old=document.querySelector('.cutin');

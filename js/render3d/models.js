@@ -14,6 +14,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { addGear, gearList } from './gear.js';
 import { attachEvo, evoAsset, evoDispose, evoFrame, evoPre, evoSkip, evoTint } from './evo3d.js';
+import { attachGenes, geneAsset, geneDispose, geneFrame, geneTint, hasGenes, onlyEvo } from './gene3d.js';
 import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
 import { clone as skeletonClone } from '../vendor/addons/SkeletonUtils.js';
 export { gearList };
@@ -337,7 +338,8 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look
  CUR=rig;
  const gk=HERO_GLB[id];
  if(gk&&!code&&!ASSETS[gk])ensureAsset(gk);
- if(look&&gk&&!code)evoAsset(gk);                       /* детали мутаций лежат в отдельном файле и грузятся, только когда нужны */
+ const own=onlyEvo(look);                               /* свои мутации отдельно, чужие гены отдельно */
+ if(own&&gk&&!code)evoAsset(gk);                       /* детали мутаций лежат в отдельном файле и грузятся, только когда нужны */
  if(gk&&ASSETS[gk]&&!code)buildGLB(rig,gk);
  else if(d.kind==='goose')buildGoose(rig,d,accent);
  else if(d.kind==='owl')buildOwl(rig,d,accent);
@@ -345,7 +347,8 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look
  CUR=null;
  addGear(rig,d,accent,lvl,star);
  seat(root);
- if(look&&rig.glb)attachEvo(rig,gk);
+ if(own&&rig.glb)attachEvo(rig,gk);
+ if(hasGenes(look)&&!code){geneAsset();if(rig.glb)attachGenes(rig)}
  /* свои копии материалов у каждой модели: вспышка удара не красит соперника того же вида */
  const copies=new Map();
  root.traverse(o=>{
@@ -359,6 +362,7 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look
   if(star>=3&&m.metalness>.5)m.color.lerp(new THREE.Color('#d9b45c'),.75);
  }
  if(rig.evo)evoTint(rig);
+ if(rig.gen)geneTint(rig);
  if(!rig.glb){bake(root);addShells(rig)}
  root.userData.rig=rig;
  return root;
@@ -588,6 +592,7 @@ export function disposeHero(root){
  root.traverse(o=>{if(o.isMesh&&!o.userData.shell){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}else if(o.isMesh)mats.add(o.material)});
  const rig=root.userData.rig;
  if(rig?.evo)evoDispose(rig);
+ if(rig?.gen)geneDispose(rig);
  for(const p of rig?.parts||[])p.obj.traverse(o=>{if(o.isMesh){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}});
  for(const m of mats)if(!m.userData.shared)m.dispose();
 }
@@ -690,6 +695,7 @@ function animateGLB(rig,root,s){
  if(rig.evo)evoPre(rig);
  rig.mixer.update(dt);
  if(rig.evo)evoFrame(rig,t,dt,s);
+ if(rig.gen)geneFrame(rig,t,dt,s);
  if(s.dead)root.rotation.x=Math.min(1.45,(root.rotation.x||0)+.08);else root.rotation.x=0;
  const bl=((t+rig.seed)*.31)%1;
  for(const e of rig.eyes)e.scale.y=bl<.035?.15:1;

@@ -11,6 +11,8 @@
 import { S } from '../core/save.js';
 import { T } from '../core/i18n.js';
 import { BODY, BODY_GATE, BODY_MAX, PATH_COST, PATH_GATE, RESET_REFUND, RESET_REFUND_AD, SWITCH_COST, TREES, bodyCost } from '../data/evolution.js';
+import { levelEff, mergeEff } from './effects.js';
+import { allBits, cheapest, geneEffects, geneLook, takeBits } from './genome.js';
 import { currentStats, partPrice } from './rules.js';
 
 export const hasTree=i=>!!TREES[i];
@@ -34,29 +36,7 @@ export function pathNodes(i,e=evoOf(i)){
 export const evoSteps=(i,e=evoOf(i))=>e.p?1+e.s.length:0;
 
 /* ---------- числа для боя ---------- */
-const MAIN={burn:'p',poison:'p',bleed:'p',stunHit:'c',slowHit:'c',barrier:'v',sting:'m',echo:'m',counter:'c'};
-export function levelEff(eff,lv){
- const f=.5+.05*lv,o={};
- for(const [k,v] of Object.entries(eff))o[k]=typeof v==='number'?v*f:{...v,[MAIN[k]]:v[MAIN[k]]*f};
- return o;
-}
-/* одинаковые эффекты складываются; доли «слабее на N%» перемножаются, чтобы не дойти до 100% */
-export function mergeEff(list){
- const o={};
- for(const e of list)for(const [k,v] of Object.entries(e||{})){
-  if(k==='ultFx'){o[k]=v;continue}
-  if(k==='echo'){o.echo=[...(o.echo||[]),v];continue}
-  if(!(k in o)){o[k]=typeof v==='object'?{...v}:v;continue}
-  const q=o[k];
-  if(typeof v==='number'){o[k]=['taken','ccRes','dotRes','pen','antiheal'].includes(k)?1-(1-q)*(1-v):q+v;continue}
-  if('p' in v){q.p+=v.p;q.t=Math.max(q.t,v.t)}
-  else if(k==='stunHit'||k==='slowHit'){q.c+=v.c;q.t=Math.max(q.t,v.t)}
-  else if(k==='barrier')q.v+=v.v*q.t/v.t;
-  else if(k==='sting')q.m+=v.m*q.t/v.t;
-  else if(k==='counter')q.c+=v.c*v.m/q.m;
- }
- return o;
-}
+export { levelEff, mergeEff };
 export function evoEffects(i,e=evoOf(i)){
  if(!TREES[i]||!e)return{};
  const list=pathNodes(i,e).map(n=>n.eff);
@@ -120,17 +100,20 @@ export function swapCost(t,lv){
  let g=0,d=0;for(let l=1;l<=lv;l++){const c=bodyCost(t,l);g+=c.gold;d+=c.dna}
  return{gold:Math.round(g*SWITCH_COST/10)*10,dna:Math.round(d*SWITCH_COST/5)*5,tr:0};
 }
-/* какие трофеи уйдут: самые дешёвые из тех, что не стоят в слотах */
+/* чем платим за ступени II–IV: любые части соперников (сначала обычные), а если их мало — сыворотки не из слотов */
 export function trophiesFor(n){
- return S.inventory.filter(p=>!S.slots.includes(p.id)).sort((a,b)=>partPrice(a)-partPrice(b)).slice(0,n);
+ const b=cheapest(n);
+ return b.concat(S.inventory.filter(p=>!S.slots.includes(p.id)).sort((a,b)=>partPrice(a)-partPrice(b)).slice(0,n-b.length));
 }
+/* сколько всего есть */
+export const trophyStock=()=>allBits()+S.inventory.filter(p=>!S.slots.includes(p.id)).length;
 export function missing(cost){
  return{gold:Math.max(0,cost.gold-S.gold),dna:Math.max(0,cost.dna-S.dna),tr:Math.max(0,(cost.tr||0)-trophiesFor(cost.tr||0).length)};
 }
 export const canPay=cost=>{const m=missing(cost);return !m.gold&&!m.dna&&!m.tr};
 function pay(cost,takeItem){
  S.gold-=cost.gold;S.dna-=cost.dna;
- for(const p of trophiesFor(cost.tr||0))takeItem(p.id);
+ for(const p of trophiesFor(cost.tr||0))p.r?takeBits([p]):takeItem(p.id);
 }
 /* вырастить мутацию или поднять её уровень; true — получилось */
 export function growNode(i,ref,takeItem){
@@ -212,11 +195,18 @@ export const EFF_TEXT={
  combo:v=>T(`длинная серия ударов сильнее ещё на ${pc(v,0)}`,`довга серія ударів сильніша ще на ${pc(v,0)}`,`long combos up to ${pc(v,0)} stronger`),
  ccRes:v=>T(`оглушение и замедление короче на ${pc(v,0)}`,`оглушення й сповільнення коротші на ${pc(v,0)}`,`stuns and slows ${pc(v,0)} shorter`),
  dotRes:v=>T(`яд, огонь и кровь слабее на ${pc(v,0)}`,`отрута, вогонь і кров слабші на ${pc(v,0)}`,`venom, fire and bleeding ${pc(v,0)} weaker`),
+ adrSteal:v=>T(`каждый удар забирает ${nf(v)}% ульты врага`,`кожен удар забирає ${nf(v)}% ульти ворога`,`each hit steals ${nf(v)}% of the enemy ultimate`),
+ healParry:v=>T(`парирование лечит ${pc(v)} здоровья`,`парирування лікує ${pc(v)} здоровʼя`,`a parry heals ${pc(v)} health`),
+ gold:v=>T(`золото за победу +${pc(v,0)}`,`золото за перемогу +${pc(v,0)}`,`gold per win +${pc(v,0)}`),
+ loot:v=>T(`шанс добычи +${pc(v,0)}`,`шанс здобичі +${pc(v,0)}`,`loot chance +${pc(v,0)}`),
  antiheal:v=>T(`враг лечится на ${pc(v,0)} слабее`,`ворог лікується на ${pc(v,0)} слабше`,`enemy heals ${pc(v,0)} less`)
 };
 export const effLines=eff=>Object.entries(eff).filter(([k])=>EFF_TEXT[k]).flatMap(([k,v])=>[].concat(v).map(x=>EFF_TEXT[k](x)));
 /* характеристики героя на экране: уровень, звёзды и древо вместе */
-export const heroStats=(i,lv)=>applyEvoStats(currentStats(i,lv),evoEffects(i));
+export const heroStats=(i,lv)=>applyEvoStats(currentStats(i,lv),heroEffects(i));
+/* древо мутаций и древо генома вместе */
+export const heroEffects=i=>mergeEff([evoEffects(i),geneEffects(i)]);
+export const fullLook=(i,evo=evoLook(i),gen=geneLook(i))=>[evo,gen].filter(Boolean).join(',');
 /* имя героя: с направлением «Дракогусь», с финальной формой «Гусь-Феникс» */
 export function evoName(i,e=evoOf(i)){
  const p=e&&pathOf(i,e);if(!p)return null;

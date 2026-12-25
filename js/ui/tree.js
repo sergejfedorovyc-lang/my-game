@@ -13,9 +13,10 @@ import { $, fmt } from '../core/utils.js';
 import { C, G, Y } from '../data/colors.js';
 import { BODY, BODY_GATE, BODY_MAX, PATH_COST, PATH_GATE, TREES } from '../data/evolution.js';
 import { nameOf, short } from '../data/heroes.js';
-import { blankEvo, canPay, effLines, evoCount, evoEffects, evoLook, evoName, evoOf, evoSteps, findNode, growNode, hasTree, levelEff, missing, nodeState, readBody, resetEvo, resetRefund, swapNode, trophiesFor, writeBody } from '../game/evo.js';
+import { blankEvo, canPay, effLines, evoCount, evoEffects, evoLook, evoName, evoOf, evoSteps, findNode, fullLook, growNode, hasTree, levelEff, missing, nodeState, readBody, resetEvo, resetRefund, swapNode, trophiesFor, writeBody } from '../game/evo.js';
+import { partName } from '../game/genome.js';
 import { removeItem } from '../game/progress.js';
-import { leagueName, LEAGUES, league, newPart, partName } from '../game/rules.js';
+import { leagueName, LEAGUES, league, newPart, partName as serumName } from '../game/rules.js';
 import { btn, closeModal, error, modal, toast } from './dom.js';
 import { evoSheet, setEvoSheet } from './state.js';
 
@@ -28,9 +29,9 @@ function thumb(ref){
  const k=ORDER[ref]??0;
  return `<i class="evo-pic" style="background-position:${(k%8)/7*100}% ${Math.floor(k/8)/4*100}%"></i>`;
 }
-const costRow=c=>`<span class="evo-cost">${icon('gold',14,Y)} ${fmt(c.gold)} ${icon('dna',14,G)} ${fmt(c.dna)}${c.tr?` ${icon('trophy',14,C)} ${c.tr}`:''}</span>`;
-const trWord=n=>T(n+' '+(n%10===1&&n%100!==11?'трофей':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'трофея':'трофеев'),
- n+' '+(n%10===1&&n%100!==11?'трофей':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'трофеї':'трофеїв'),n+(n===1?' trophy':' trophies'));
+const costRow=c=>`<span class="evo-cost">${icon('gold',14,Y)} ${fmt(c.gold)} ${icon('dna',14,G)} ${fmt(c.dna)}${c.tr?` ${icon('claw',14,C)} ${c.tr}`:''}</span>`;
+const trWord=n=>T(n+' '+(n%10===1&&n%100!==11?'часть зверя':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'части зверей':'частей зверей'),
+ n+' '+(n%10===1&&n%100!==11?'частина звіра':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'частини звірів':'частин звірів'),n+(n===1?' animal part':' animal parts'));
 
 function nodeBtn(i,ref,n,big=false){
  const s=nodeState(i,ref),ready=s.st==='open'&&!s.gated&&canPay(s.cost);
@@ -68,7 +69,7 @@ export function treeView(i){
   <div class="evo-grid">
    ${paths.map(p=>`<div class="evo-head ${e.p&&e.p!==p.id?'dim':''}" style="--pc:${p.color}"><b>${T(...p.n)}</b><span>${T(...p.role)}</span></div>`).join('')}
    ${[0,1,2,3].map(k=>`
-    <div class="evo-step"><b>${ROMAN[k]}</b><span class="${S.native[i]<PATH_GATE[k]?'red':''}">${T('геном','геном','genome')} LV.${PATH_GATE[k]}</span>${steps>k?`<span class="green">${T('есть','є','done')}</span>`:costRow(PATH_COST[k])}</div>
+    <div class="evo-step"><b>${ROMAN[k]}</b><span class="${S.native[i]<PATH_GATE[k]?'red':''}">${T('уровень','рівень','level')} ${PATH_GATE[k]}</span>${steps>k?`<span class="green">${T('есть','є','done')}</span>`:costRow(PATH_COST[k])}</div>
     ${paths.map(p=>`<div class="evo-cell ${e.p&&e.p!==p.id?'dim':''}" style="--pc:${p.color}">
      ${k?links(p,k,e):''}<div class="evo-pair">${p.steps[k].map(n=>nodeBtn(i,p.id+'.'+n.id,n,k===3)).join('')}</div></div>`).join('')}`).join('')}
   </div>
@@ -104,7 +105,7 @@ function previewEvo(i,ref){
  }
  return e;
 }
-export const sheetLook=()=>evoSheet?evoLook(S.selected,previewEvo(S.selected,evoSheet)):null;
+export const sheetLook=()=>evoSheet&&!/^g\d/.test(evoSheet)?fullLook(S.selected,evoLook(S.selected,previewEvo(S.selected,evoSheet))):null;
 export function openNode(ref){
  const i=S.selected,s=nodeState(i,ref),f=s.f;if(!f)return;
  setEvoSheet(ref);
@@ -122,11 +123,11 @@ export function openNode(ref){
  }else if(s.st==='owned')act=`<p class="green text-center">${icon('check',16,G)} ${T('Уже выращена','Уже вирощена','Already grown')}</p>`;
  else if(s.st==='open'){
   if(s.gated){
-   act=btn(`${T('Нужен геном','Потрібен геном','Genome')} LV.${s.gate}`,'evoGrow',ref,'greenbtn full',true)
-    +`<div class="mt-2">${btn(T('Улучшить геном','Покращити геном','Upgrade the genome'),'evoTab',1,'cyanbtn full')}</div>`;
+   act=btn(`${T('Нужен уровень героя','Потрібен рівень героя','Hero level')} LV.${s.gate}`,'evoGrow',ref,'greenbtn full',true)
+    +`<div class="mt-2">${btn(T('Поднять уровень','Підняти рівень','Level up'),'evoTab',2,'cyanbtn full')}</div>`;
   }else{
    act=btn(`${T('Вырастить','Виростити','Grow')} ${costRow(s.cost)}`,'evoGrow',ref,'greenbtn full',!canPay(s.cost))+miss(s.cost);
-   if(s.cost.tr&&!missing(s.cost).tr)note+=`<p class="note mt-2">${T('Уйдут трофеи: ','Підуть трофеї: ','Trophies spent: ')}${trophiesFor(s.cost.tr).map(partName).join(', ')}</p>`;
+   if(s.cost.tr&&!missing(s.cost).tr)note+=`<p class="note mt-2">${T('Уйдут: ','Підуть: ','Spent: ')}${trophiesFor(s.cost.tr).map(p=>p.r?partName(p.r):serumName(p)).join(', ')}</p>`;
   }
   if(path&&f.step===0)note+=`<p class="note mt-2">${T('Направление одно на героя: два других закроются до сброса.','Напрямок один на героя: два інші закриються до скидання.','One direction per hero: the other two close until a reset.')}</p>`;
   else note+=`<p class="note mt-2">${T(`«${T(...f.other.n)}» закроется`,`«${T(...f.other.n)}» закриється`,`“${T(...f.other.n)}” will close`)}${path?T(' до сброса.',' до скидання.',' until a reset.'):T(', но сторону можно сменить.',', але бік можна змінити.',', but you can switch sides.')}</p>`;
@@ -171,7 +172,7 @@ export function resetModal(){
  modal(T('Сбросить древо?','Скинути древо?','Reset the tree?'),`
   <p class="small mb-3">${r.free?T('Первый сброс бесплатный: вернётся всё золото и вся ДНК.','Перше скидання безкоштовне: повернеться все золото й уся ДНК.','The first reset is free: all gold and DNA come back.')
    :T(`Вернётся ${Math.round(r.k*100)}% золота и ДНК.`,`Повернеться ${Math.round(r.k*100)}% золота й ДНК.`,`${Math.round(r.k*100)}% of gold and DNA comes back.`)}
-   ${T('Потраченные трофеи не возвращаются.','Витрачені трофеї не повертаються.','Spent trophies do not come back.')}</p>
+   ${T('Потраченные части не возвращаются.','Витрачені частини не повертаються.','Spent parts do not come back.')}</p>
   ${btn(`${T('Сбросить и вернуть','Скинути й повернути','Reset and get back')} ${costRow(r)}`,'evoResetDo','','redbtn full')}
   ${!r.free&&!S.premium?`<div class="mt-2">${btn(`${T('За рекламу','За рекламу','With an ad')} ${costRow(ad)}`,'evoResetDo','ad','cyanbtn full')}</div>`:''}`);
 }
@@ -184,6 +185,7 @@ export function labStart(){
  S.gold=Math.max(S.gold,900000);S.dna=Math.max(S.dna,90000);S.gems=Math.max(S.gems,900);S.energy=Math.max(S.energy,99);
  S.native=S.native.map(()=>5);S.unlocked=[0,1,2,3,4,5,6,7];S.tutorialDone=true;S.second=true;S.premium=true;   /* в песочнице без рекламных пауз */
  while(S.inventory.length<24)S.inventory.push(newPart(S.inventory.length%16));
+ S.bits=S.bits.map(v=>Math.max(v,9));S.bitsM=S.bitsM.map(v=>Math.max(v,1));
  save();
 }
 function labPanel(i){

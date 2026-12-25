@@ -442,3 +442,54 @@ tr:last-child td{border-bottom:0}
 .evo-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .evo-chips .btn{min-height:40px;padding:7px 11px;font-size:12.5px}
 @media(max-width:370px){.evo-ring{width:44px;height:44px}.evo-node.big .evo-ring{width:48px;height:48px}.evo-name{font-size:10px}}
+/* ---------- геном: чужие гены, части зверей, охота ---------- */
+.gen-pic{display:block;width:100%;height:100%;border-radius:inherit;background:url(../img/genes.webp) 0 0/800% 800% no-repeat}
+.gen-node .evo-ring,.gen-frame,.hunt-bit,.gen-slot .gen-pic,.gen-empty,.gen-huge{background-color:#2b3a43}
+.gen-node .evo-ring{background:radial-gradient(circle at 50% 38%,#4b606b,#1d2931)}
+.gen-node.locked .gen-pic{filter:grayscale(.7) brightness(.6)}
+.gen-node.open .gen-pic{filter:brightness(.86)}
+.gen-node.owned.off .evo-ring{box-shadow:0 0 0 2px color-mix(in srgb,var(--pc) 45%,#33424e)}
+.gen-node.owned.off .evo-name{color:#a9b6c2;font-weight:600}
+.gen-cnt{position:absolute;left:-6px;top:-5px;min-width:19px;height:19px;padding:0 4px;border-radius:999px;display:grid;place-items:center;background:#6fe3ff;color:#04141a;font:700 11px Oswald,sans-serif;box-shadow:0 0 0 2px #10151c}
+.gen-branch{display:block}
+.gen-branch .evo-step{justify-content:flex-start;margin:13px 2px 4px;flex-wrap:wrap}
+.gen-row{display:flex;justify-content:center;gap:4px}
+.gen-row .evo-node{max-width:118px}
+.gen-row .evo-ring{width:60px;height:60px}
+.gen-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
+.gen-slot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 3px;border-radius:12px;background:#10161e;box-shadow:0 0 0 1px color-mix(in srgb,var(--pc) 55%,transparent) inset;min-height:92px}
+.gen-slot .gen-pic,.gen-empty{width:44px;height:44px;border-radius:11px;flex:none}
+.gen-empty{display:grid;place-items:center;background:#151e26}
+.gen-slot b{font-size:11.5px;line-height:1.15;color:#e9eff5}
+.gen-slot>span:last-child{font-size:10px;line-height:1.15;color:#8fa0ae;text-align:center;overflow:hidden;max-width:100%}
+.gen-slot.on>span:last-child{color:#c9f3ff}
+.gen-donors{display:flex;gap:7px;overflow-x:auto;margin:10px -9px 0;padding:0 9px 4px;scrollbar-width:none}
+.gen-donors::-webkit-scrollbar{display:none}
+.gen-donor{flex:0 0 72px;padding:5px 3px 6px;border-radius:12px;background:#10161e;box-shadow:0 0 0 1px #26323d inset;text-align:center}
+.gen-donor.on{box-shadow:0 0 0 2px var(--pc) inset;background:color-mix(in srgb,var(--pc) 12%,#10161e)}
+.gen-donor canvas{display:block;width:58px;height:54px;margin:0 auto}
+.gen-donor b{display:block;font-size:11px;overflow:hidden;white-space:nowrap}
+.gen-donor span{font-size:10px;color:#8fa0ae}
+.gen-frame{position:relative;display:block;flex:none;width:62px;height:62px;border-radius:14px;background:radial-gradient(circle at 50% 38%,#4b606b,#1d2931);box-shadow:0 0 0 2px var(--rc),0 0 14px color-mix(in srgb,var(--rc) 35%,transparent)}
+.gen-frame.sm{width:44px;height:44px;border-radius:11px}
+.gen-frame.big{width:120px;height:120px;border-radius:24px;margin:6px auto 0}
+.gen-mut{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:#9dff3a;color:#0b1a04;font:700 9.5px Oswald,sans-serif;white-space:nowrap}
+.gen-loot{border-color:color-mix(in srgb,var(--rc) 55%,transparent)}
+.gen-have{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:12px;background:#10161e}
+.gen-more{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.gen-more .btn{font-size:12.5px;padding:9px 6px}
+.gen-huge{width:170px;height:170px;border-radius:24px}
+.gen-roll .gen-helix{margin:14px auto 6px;animation:genSpin .9s linear infinite}
+@keyframes genSpin{to{transform:rotateY(360deg)}}
+.gen-got{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px;text-align:center}
+.gen-got .gen-frame{margin:0 auto 9px}
+.gen-open{background:#4fd6ff12;box-shadow:0 0 0 1px #4fd6ff44 inset;color:#d8f3fb}
+.hunt{padding:10px}
+.hunt-face{width:84px;height:79px;flex:none;border-radius:12px;background:radial-gradient(circle at 50% 42%,#31434d,#10171d)}
+.hunt-go{min-width:54px;min-height:54px}
+.hunt-drops{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin-top:9px}
+.hunt-bit{position:relative;display:block;aspect-ratio:1;border-radius:9px;background:radial-gradient(circle at 50% 38%,#4b606b,#1d2931);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--rc) 70%,transparent)}
+.hunt-bit.none .gen-pic{filter:saturate(.85) brightness(.9)}
+.hunt-bit b{position:absolute;right:-3px;bottom:-3px;min-width:15px;height:15px;padding:0 3px;border-radius:99px;display:grid;place-items:center;background:#6fe3ff;color:#04141a;font:700 9.5px Oswald,sans-serif}
+.hunt-bit>i:not(.gen-pic){position:absolute;left:-3px;top:-3px;width:15px;height:15px;border-radius:99px;display:grid;place-items:center;background:var(--green)}
+@media(prefers-reduced-motion:reduce){.gen-roll .gen-helix{animation:none}}

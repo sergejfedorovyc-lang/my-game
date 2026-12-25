@@ -2,16 +2,15 @@ import { haptic, sound } from '../audio/audio.js';
 import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S, save } from '../core/save.js';
-import { $, fmt } from '../core/utils.js';
-import { G, R, Y } from '../data/colors.js';
-import { HEROES, nameOf, passive, short } from '../data/heroes.js';
-import { DNA_COST, NATIVE_COST, PARTS, PART_LVL_COST, PART_MAX_LEVEL, SYN_CHANCE, SYN_COST } from '../data/parts.js';
+import { fmt } from '../core/utils.js';
+import { Y } from '../data/colors.js';
+import { HEROES, nameOf, passive } from '../data/heroes.js';
+import { DNA_COST, NATIVE_COST, PART_LVL_COST, PART_MAX_LEVEL } from '../data/parts.js';
 import { addEnergy, removeItem } from './progress.js';
 import { available, getItem, hasSlot, leagueName } from './rules.js';
 import { btn, error, modal, toast } from '../ui/dom.js';
 import { floatDelta, snapshotResources, updateHeader } from '../ui/header.js';
-import { donor, setDonor } from '../ui/state.js';
-import { commit, heroRoster, itemCard, stats, updateView } from '../ui/views.js';
+import { commit, itemCard, stats, updateView } from '../ui/views.js';
 
 export function chestHas(id){return S.chest.queue.includes(id)}
 export function chestAdd(id){
@@ -38,19 +37,18 @@ export function inventoryModal(mode=null){
    ${btn(p.lvl>=PART_MAX_LEVEL?`${T('Улучшить','Покращити','Upgrade')} MAX`:`${T('Улучшить','Покращити','Upgrade')} <span class="cost">${icon('gold',13,Y)} ${PART_LVL_COST[p.lvl||0]}</span>`,'partUp',p.id,'grow cyanbtn nowrap',p.lvl>=PART_MAX_LEVEL)}
    ${btn(T('В сундук','У скриню','To chest'),'chestIn',p.id,'grow ghost',fromChest)}
   </div>`);
- modal(slotMode?T('Выбери мутацию','Вибери мутацію','Pick a mutation'):T('Сундук','Скриня','Chest'),`
- ${!slotMode?`<p class="note mb-3">${T('Трофеи из аукциона и боя попадают в сундук. Вместимость: ','Трофеї з аукціону й бою потрапляють у скриню. Місткість: ','Auction and battle trophies go to your chest. Capacity: ')}${inChest.length}/${S.chest.cap}</p>`:''}
+ modal(slotMode?T('Выбери сыворотку','Вибери сироватку','Pick a serum'):T('Сундук','Скриня','Chest'),`
+ ${!slotMode?`<p class="note mb-3">${T('Сыворотки с аукциона попадают в сундук. Вместимость: ','Сироватки з аукціону потрапляють у скриню. Місткість: ','Serums from the auction go to your chest. Capacity: ')}${inChest.length}/${S.chest.cap}</p>`:''}
  ${!slotMode&&inChest.length?`<div class="label mb-2">${T('В сундуке','У скрині','In chest')} · ${inChest.length}</div>
   <div class="stack">${inChest.map(p=>renderIt(p,true)).join('')}</div>`:''}
  ${!slotMode?`<div class="label mt-4 mb-2">${T('Сумка','Сумка','Bag')} · ${bag.length}</div>`:''}
  ${bag.length?`<div class="stack">${bag.map(p=>renderIt(p,false)).join('')}</div>`:
-  `<div class="card small muted">${T('Побеждайте противников или покупайте трофеи на аукционе.','Перемагайте противників або купуйте трофеї на аукціоні.','Defeat enemies or purchase trophies at auction.')}</div>`}
+  `<div class="card small muted">${T('Сварите сыворотку из части зверя на экране «Геном» или купите на аукционе.','Зваріть сироватку з частини звіра на екрані «Геном» або купіть на аукціоні.','Brew a serum from an animal part on the Genome screen or buy one at auction.')}</div>`}
  ${slotMode?`<div class="mt-3">${btn(T('Очистить слот','Очистити слот','Clear slot'),'unequip',mode,'ghost full')}</div>`:''}`);
 }
 export function heroSelect(i){
  if(available(i)){
   S.selected=i;
-  setDonor(S.graft[i].donor>=0?S.graft[i].donor:(i===3?1:3));
   commit();
  }else{
   const h=HEROES[i];
@@ -75,45 +73,9 @@ export function upgrade(){
  const before=snapshotResources();
  S.gold-=NATIVE_COST[n];S.dna-=DNA_COST[n];S.native[i]++;
  haptic('success');sound(850,.2);
- toast(T('Геном улучшен','Геном покращено','Genome upgraded'));
+ toast(T('Уровень героя вырос','Рівень героя зріс','Hero level up'));
  save();updateView();updateHeader();
  floatDelta(before,'#ffb379');
-}
-export function synthesis(){
- const i=S.selected,g=S.graft[i];
- if(g.level>=4||donor===i)return;
- const catEl=$('catalyst');
- const p=catEl?getItem(catEl.value):null;
- if(!p||PARTS[p.type].donor!==donor||!p.q){
-  return error(T('Нет катализатора','Немає каталізатора','Catalyst required'));
- }
- const price=SYN_COST[g.level];
- if(S.gems<price){
-  const need=fmt(price-S.gems);
-  return error(T(`Не хватает ${need} алмазов`,`Не вистачає ${need} діамантів`,`Missing ${need} gems`));
- }
- const chance=Math.min(100,SYN_CHANCE[g.level]+g.pity+S.boost);
- S.gems-=price;
- removeItem(p.id);
- S.boost=0;
- const ok=Math.random()*100<chance;
- if(ok){
-  g.donor=donor;g.level++;g.pity=0;
-  haptic('success');sound(990,.32);
- }else{
-  g.pity=Math.min(100,g.pity+20);haptic('error');sound(130,.35,'triangle');
- }
- commit();
- modal(ok?T('Слияние успешно','Злиття успішне','Fusion successful'):
- T('Слияние не удалось','Злиття не вдалося','Fusion failed'),`
- <div class="card text-center">
- ${icon('dna',55,ok?G:R)}
- <h3 class="text-xl mt-3">${short(i)} + ${short(donor)}</h3>
- <p class="small my-3 ${ok?'green':'red'}">${ok?
- `${T('Гибридный геном','Гібридний геном','Hybrid genome')} LV.${g.level}`:
- T('Катализатор сгорел. Стабилизация +20%.','Каталізатор згорів. Стабілізація +20%.','Catalyst consumed. Stabilization +20%.')}</p>
- ${ok?`<div class="mt-2">${heroRoster()}</div>`:''}
- ${btn('OK','close','','full greenbtn')}</div>`);
 }
 export function buyConsumable(i){
  const price=[150,450,220][i];
@@ -122,7 +84,7 @@ export function buyConsumable(i){
   return error(T(`Не хватает ${need} золота`,`Не вистачає ${need} золота`,`Missing ${need} gold`));
  }
  if(i===2){
-  if(!S.inventory.length)return error(T('Нет мутаций','Немає мутацій','No mutations'));
+  if(!S.inventory.length)return error(T('Нет сывороток','Немає сироваток','No serums'));
   modal(T('Ремнабор','Ремкомплект','Repair kit'),S.inventory.map(p=>
    itemCard(p,btn('+2 · '+icon('gold',14,Y)+' 220','repair',p.id,'greenbtn full'))
   ).join(''));

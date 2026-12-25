@@ -7,16 +7,19 @@ import { uid, user, username } from '../core/telegram.js';
 import { $, esc, fmt, DEBUG } from '../core/utils.js';
 import { C, G, R, Y } from '../data/colors.js';
 import { HEROES, LEAGUE_COLORS, nameOf, passive, short } from '../data/heroes.js';
-import { ASCEND_COST, ASCEND_DNA, DNA_COST, NATIVE_COST, PARTS, SYN_CHANCE, SYN_COST } from '../data/parts.js';
+import { ASCEND_COST, ASCEND_DNA, DNA_COST, NATIVE_COST, PARTS } from '../data/parts.js';
 import { RUNES, RUNE_BY_ID, SKIN_NAMES, SKIN_PRICE, SYNERGIES } from '../data/runes.js';
 import { BOT_NAMES } from '../game/progress.js';
-import { LEAGUES, available, dropChance, getItem, hasSlot, league, leagueName, partName, partPrice, skinOwned } from '../game/rules.js';
+import { LEAGUES, available, getItem, hasSlot, league, leagueName, partName, partPrice, skinOwned } from '../game/rules.js';
 import { evoCount, evoName, evoUlt, hasTree, heroStats, pathOf } from '../game/evo.js';
 import { btn, modal, segment, statBar } from './dom.js';
 import { gearList } from '../render3d/gear.js';
 import { footer, header, updateHeader } from './header.js';
-import { battle, donor, evoTab, marketTab, metaLeague, page, rankTab, setDonor } from './state.js';
+import { battle, evoTab, marketTab, metaLeague, page, rankTab } from './state.js';
 import { treeView } from './tree.js';
+import { genomeTab } from './genome.js';
+import { active, allBits, hybridName, kinship } from '../game/genome.js';
+import { LOOT_CHANCE } from '../data/genes.js';
 
 export function heroRoster(){
  return `<div class="roster" id="roster">
@@ -55,12 +58,12 @@ export function mutationSlots(){
  <span class="grow">${!open?
  `${T('Второй слот','Другий слот','Second slot')}<br><span class="cyan">20 ${icon('gem',12)}</span>`:
  p?`${partName(p)}<br><b class="green">${p.q} ${T('зар.','зар.','uses')}</b>`:
- `${T('Мутация','Мутація','Mutation')} 0${i+1}<br><span class="muted tiny">${T('Выбрать','Вибрати','Choose')}</span>`}
+ `${T('Сыворотка','Сироватка','Serum')} ${i+1}<br><span class="muted tiny">${T('Выбрать','Вибрати','Choose')}</span>`}
  </span></button>`;
  }).join('')}</div>`;
 }
 export function capsuleView(){
- const i=S.selected,g=S.graft[i],tree=hasTree(i)?pathOf(i):null,ult=evoUlt(i);
+ const i=S.selected,on=active(i),kin=Object.entries(kinship(i)).sort((a,b)=>b[1]-a[1])[0],tree=hasTree(i)?pathOf(i):null,ult=evoUlt(i);
  return `
  <div class="hero-wrap">
  <div class="fx-layer"></div>
@@ -68,14 +71,14 @@ export function capsuleView(){
  <canvas id="capsuleCanvas"></canvas>
  <div class="stage-hud">
  <span class="badge green" style="background:#07140fbb"><i class="live"></i> CRYO / ${String(i+1).padStart(2,'0')}</span>
- <span class="badge" style="background:#07140fbb;color:${tree?tree.color:g.donor>=0?C:G}">${tree?T(...tree.role):g.donor>=0?'HYBRID':'STABLE'}</span>
+ <span class="badge" style="background:#07140fbb;color:${tree?tree.color:on.length?C:G}">${tree?T(...tree.role):on.length?'HYBRID':'STABLE'}</span>
  </div>
  <div class="stage-bottom">
- <div><div class="label green">GENOME // LV.${S.native[i]}</div>
- <h1 class="hero-name">${evoName(i)||nameOf(i)}</h1></div>
+ <div><div class="label green">LV.${S.native[i]}</div>
+ <h1 class="hero-name">${evoName(i)||hybridName(i)||nameOf(i)}</h1></div>
  <div class="badge" style="background:#07140fdd;color:${HEROES[i].color}">
- ${icon(g.donor>=0?'dna':'claw',16)}
- ${g.donor>=0?short(g.donor)+' +'+g.level:'BIO-X'}
+ ${icon(on.length?'dna':'claw',16)}
+ ${on.length?T('Гены','Гени','Genes')+' '+on.length+'/8':'BIO-X'}
  </div></div></div>
  ${heroRoster()}
  <div class="card">
@@ -83,10 +86,11 @@ export function capsuleView(){
  <div class="small muted mt-3">${passive(i)}</div>
  ${ult?`<div class="small gold mt-2">${icon('bolt',16)} ${T(...ult.n)}: ${T(...ult.d)}</div>`:''}
  ${hasTree(i)?`<button class="evo-open mt-3" data-a="evoOpen">${icon('dna',18,G)}<span class="grow">${evoCount(i)?T(`Древо эволюции: мутаций ${evoCount(i)}`,`Древо еволюції: мутацій ${evoCount(i)}`,`Evolution tree: ${evoCount(i)} mutations`):T('Выбери, кем станет гусь: три направления','Обери, ким стане гусак: три напрямки','Choose what the goose becomes: three directions')}</span>${icon('arrow',16)}</button>`:''}
- ${g.donor>=0?`<div class="small cyan mt-2">${icon('dna',16)} ${short(g.donor)} · ${passive(g.donor)}</div>`:''}
+ <button class="evo-open gen-open mt-2" data-a="evoTab" data-v="1">${icon('claw',18,C)}<span class="grow">${on.length?T(`Геном: чужих генов ${on.length} из 8`,`Геном: чужих генів ${on.length} з 8`,`Genome: ${on.length} of 8 foreign genes`):allBits()?T(`Геном: частей зверей ${allBits()}, попробуй забрать ДНК`,`Геном: частин звірів ${allBits()}, спробуй забрати ДНК`,`Genome: ${allBits()} animal parts, try to take the DNA`):T('Геном: побеждай зверей и забирай их ДНК','Геном: перемагай звірів і забирай їхню ДНК','Genome: beat animals and take their DNA')}</span>${icon('arrow',16)}</button>
+ ${kin?`<div class="small cyan mt-2">${icon('dna',16)} ${short(+kin[0])} ${Math.round(kin[1]*100)}% · ${passive(+kin[0])}</div>`:''}
  </div>
  <div class="section-title mt-4">
- <span class="label">${T('Боевые мутации','Бойові мутації','Combat mutations')}</span>
+ <span class="label">${T('Сыворотки для боя','Сироватки для бою','Battle serums')}</span>
  </div>
  <div class="meta-grid">
   <button class="btn ghost" data-a="ascend" data-v="${i}">${icon('star',13,Y)} ${T('Звёзды','Зірки','Stars')} ${S.ascend[i]}/3</button>
@@ -94,7 +98,7 @@ export function capsuleView(){
   <button class="btn ghost" data-a="runes">${icon('capsule',13,G)} ${T('Руны','Руни','Runes')}</button>
  </div>
  <div class="chest-links">
-  <button class="tiny green inv-link" data-a="inventory">${T('Трофеи','Трофеї','Trophies')} (${S.inventory.length}) ›</button>
+  <button class="tiny green inv-link" data-a="inventory">${T('Сыворотки','Сироватки','Serums')} (${S.inventory.length}) ›</button>
   <button class="tiny inv-link" style="color:${S.chest.queue.length?Y:'#8fa2b1'}" data-a="chest">${icon('chest',14,S.chest.queue.length?Y:'#8fa2b1')} ${T('Сундук','Скриня','Chest')} · ${S.chest.queue.length}/${S.chest.cap} ›</button>
  </div>
  ${mutationSlots()}
@@ -105,7 +109,7 @@ export function capsuleView(){
  </button>
  <div class="between tiny muted" style="margin-top:8px">
  <span>${T('Победа','Перемога','Victory')}: +30 MMR</span>
- <span>${T('Шанс трофея','Шанс трофея','Drop rate')}: ${Math.round(dropChance(league())*100)}%</span></div>
+ <span>${T('Шанс добычи','Шанс здобичі','Loot chance')}: ${Math.round(LOOT_CHANCE[league()]*100)}%</span></div>
  </div>
  </div>`;
 }
@@ -113,16 +117,12 @@ export function evolutionView(){
  return `
  <div class="section-title"><h2>${T('Эволюция','Еволюція','Evolution')}</h2>
  <span class="badge green">GENE LAB / 02</span></div>
- ${segment([T('Древо','Древо','Tree'),T('Геном и синтез','Геном і синтез','Genome and synthesis')],evoTab,'evoTab')}
+ ${segment([T('Мутации','Мутації','Mutations'),T('Геном','Геном','Genome'),T('Уровень','Рівень','Level')],evoTab,'evoTab')}
  <div class="mt-3">${heroRoster()}</div>
- ${evoTab?genomeView():treeView(S.selected)}`;
+ ${evoTab===2?levelView():evoTab?genomeTab():treeView(S.selected)}`;
 }
-export function genomeView(){
- const i=S.selected,lv=S.native[i],g=S.graft[i];
- if(g.donor>=0)setDonor(g.donor);
- if(donor===i)setDonor((i+1)%8);
- const chance=Math.min(100,(SYN_CHANCE[g.level]||0)+g.pity+S.boost);
- const cats=S.inventory.filter(p=>PARTS[p.type].donor===donor&&p.q>0);
+export function levelView(){
+ const i=S.selected,lv=S.native[i];
  const nextHero=HEROES.findIndex((h,j)=>!available(j)&&j!==i);
  const curL=league();
  const needMmr=curL>=3?0:LEAGUES[curL+1].mmr-Math.max(...S.mmr);
@@ -147,32 +147,8 @@ export function genomeView(){
   <div class="gear-list">${gearList(i).map(g=>`<div class="gear-row ${g.lvl<=lv?'on':g.lvl===lv+1?'next':''}"><b>LV.${g.lvl}</b><span>${T(...g.name)}</span>${g.lvl<=lv?icon('check',13,G):icon('lock',12,'#6b7785')}</div>`).join('')}</div>
  </div>
  ${stats(i,true)}
- <p class="small green mt-3">${T('Родная ветка · Шанс 100%','Рідна гілка · Шанс 100%','Native branch · 100% chance')}</p>
+ <p class="small green mt-3">${T('Уровень растёт всегда, без риска','Рівень зростає завжди, без ризику','Levels always succeed')}</p>
  ${btn(lv>=5?'MAX LEVEL':`${T('Улучшить','Покращити','Upgrade')} ${icon('gold',15)} ${NATIVE_COST[lv]} ${icon('dna',15)} ${DNA_COST[lv]}`,'native','','greenbtn full',lv>=5)}
- </div>
- <div class="card" style="border-color:#4fd6ff40">
- <div class="between"><h3 class="cyan text-lg">${icon('dna',21)} ${T('Генный синтез','Генний синтез','Gene synthesis')}</h3>
- <span class="badge cyan">LV.${g.level}/4</span></div>
- <div class="row my-3">${Array.from({length:4},(_,j)=>`<div class="node ${j<g.level?'foreign':''}">${j+1}</div>`).join('')}</div>
- <label class="label">${T('Геном донора','Геном донора','Donor genome')}</label>
- <select class="mt-2" id="donor" ${g.level?'disabled':''}>
- ${HEROES.map((h,j)=>j===i?'':`<option value="${j}" ${donor===j?'selected':''}>${nameOf(j)}</option>`).join('')}</select>
- <p class="small cyan my-3">${passive(donor)}</p>
- <p class="small muted">${T('Катализатор расходуется целиком.','Каталізатор витрачається повністю.','The entire catalyst is consumed.')}</p>
- <select class="mt-2" id="catalyst">
- ${cats.length?cats.map(p=>`<option value="${p.id}">${partName(p)} · ${p.q}</option>`).join(''):
- `<option value="">${T('Нужен трофей донора','Потрібен трофей донора','Donor trophy required')}</option>`}
- </select>
- ${g.level<4?`
- <div class="between small my-3"><span>${T('Шанс слияния','Шанс злиття','Fusion chance')}</span><b class="cyan">${chance}%</b></div>
- ${statBar(chance,C)}
- <div class="between tiny muted my-3">
- <span>${T('Стабилизация','Стабілізація','Stabilization')}: +${g.pity}%</span>
- <span>${T('Бонус','Бонус','Boost')}: +${S.boost}%</span></div>
- ${btn(`${T('Синтезировать','Синтезувати','Synthesize')} ${icon('gem',16)} ${SYN_COST[g.level]}`,'synth','','cyanbtn full')}
- `:`<div class="green mt-3">MAX HYBRID</div>`}
- ${g.level?`<div class="mt-3">${btn(T('Удалить чужую ветку','Видалити чужу гілку','Remove graft'),'resetGraft','','ghost full')}</div>`:''}
- <p class="tiny muted mt-3">${T('Неудача: +20% к следующей попытке.','Невдача: +20% до наступної спроби.','Failure: +20% to the next attempt.')}</p>
  </div>`;
 }
 export function itemCard(p,actions='',highlight=false){
@@ -192,8 +168,8 @@ export function itemCard(p,actions='',highlight=false){
 export function shopView(){
  const goods=[
  ['energy',T('Энергетик','Енергетик','Energy drink'),T('+5 энергии','+5 енергії','+5 energy'),150,'#ffad37'],
- ['dna',T('Стабилизатор генома','Стабілізатор геному','Genome stabilizer'),T('+15% к следующему синтезу','+15% до наступного синтезу','+15% next synthesis chance'),450,C],
- ['flask',T('Ремнабор','Ремкомплект','Repair kit'),T('+2 заряда мутации','+2 заряди мутації','+2 mutation charges'),220,G]
+ ['dna',T('Стабилизатор ДНК','Стабілізатор ДНК','DNA stabilizer'),T('+15% к следующей попытке взять ген','+15% до наступної спроби взяти ген','+15% to the next gene attempt'),450,C],
+ ['flask',T('Ремнабор','Ремкомплект','Repair kit'),T('+2 заряда сыворотке','+2 заряди сироватці','+2 serum charges'),220,G]
  ];
  return `<div class="stack">
  ${goods.map(([ic,n,d,price,color],i)=>`
@@ -416,8 +392,8 @@ export function profileView(){
  </div>
  <div class="card" style="border-color:#ffcb4755">
  <div class="between"><h3 class="gold text-lg">GENESIS PREMIUM</h3>${icon('gem',22,Y)}</div>
- <p class="small muted my-3">${T('Без рекламы · второй слот мутации · демо-режим',
- 'Без реклами · другий слот мутації · деморежим','No ads · Second mutation slot · Demo mode')}</p>
+ <p class="small muted my-3">${T('Без рекламы · второй слот сыворотки · демо-режим',
+ 'Без реклами · другий слот сироватки · деморежим','No ads · Second serum slot · Demo mode')}</p>
  ${btn(S.premium?T('Отключить Premium','Вимкнути Premium','Disable Premium'):
  T('Активировать демо-Premium','Активувати демо-Premium','Activate demo Premium'),'premium','','full '+(S.premium?'ghost':'greenbtn'))}
  </div>

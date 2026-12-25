@@ -25,7 +25,6 @@ export function league(m=S.mmr[0]){
  let n=0;while(n<LEAGUES.length-1&&m>=LEAGUES[n+1].mmr)n++;
  return n;
 }
-export const dropChance=n=>Math.min(.45,.15+.1*n);
 export function maxLeague(){return league(S.mmr[0])}
 export function available(i){return S.unlocked.includes(i)||HEROES[i].league<=maxLeague()}
 export function hasSlot(i){return i===0||S.second||S.premium}

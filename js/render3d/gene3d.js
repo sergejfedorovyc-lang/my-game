@@ -12,7 +12,7 @@ import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
 import { ANCHORS } from './geneAnchors.js';
 import { ASSETS } from './models.js';
 
-let KIT=null,WAIT=null;
+export let KIT=null;let WAIT=null;
 export const geneAsset=()=>WAIT||(WAIT=new Promise(res=>new GLTFLoader().load('models/genes.glb',g=>{
  KIT={};let map=null;
  g.scene.traverse(o=>{if(!o.isMesh)return;const [id,part,mat]=o.name.split('__');if(o.material.map)map=o.material.map;(KIT[id]||(KIT[id]=[])).push({part,mat,geo:o.geometry})});
@@ -39,7 +39,7 @@ function lit(m,k){
  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n totalEmissiveRadiance+=vColor.rgb*${k.toFixed(2)};`)};
  m.customProgramCacheKey=()=>'gene-lit';m.userData.lit=k;return m;
 }
-const matOf=n=>MATS[n]||(MATS[n]=Object.assign(DEF[n](),{name:'gene_'+n}));
+export const matOf=n=>MATS[n]||(MATS[n]=Object.assign(DEF[n](),{name:'gene_'+n}));
 
 /* ---------- размеры ---------- */
 const SIZE=lv=>.74+.065*Math.min(5,lv);                                   /* уровень 5 — почти во всю величину и чуть больше */
@@ -117,7 +117,7 @@ function jaws(put,A,id,d,k,yaw,fwd,right){
 }
 
 /* ---------- глаза ---------- */
-const EYE=[
+export const EYE=[
  {r:1.35,ring:[[0,'#050505'],[.46,'#050505'],[.50,'#2b1206'],[.62,'#ff8a14'],[1.0,'#ff7a08'],[1.15,'#7a2a04'],[3.2,'#3a1808']]},
  {r:1.30,ring:[[0,'#0a0503'],[.70,'#120805'],[.95,'#3a1c0c'],[1.15,'#1a0c06'],[3.2,'#120805']]},
  {r:1.85,lit:.9,ring:[[0,'#020202'],[.42,'#020202'],[.48,'#ff9d10'],[.95,'#ffc21e'],[1.12,'#a85404'],[3.2,'#1a0e05']]},
@@ -128,7 +128,7 @@ const EYE=[
  {r:1.60,ring:[[0,'#060302'],[.9,'#0a0503'],[1.2,'#1c0e06'],[3.2,'#0a0503']]}
 ];
 const EGEO={};
-function eyeGeo(d){
+export function eyeGeo(d){
  if(EGEO[d])return EGEO[d];
  const g=new THREE.SphereGeometry(1,22,18).rotateZ(-Math.PI/2),P=g.attributes.position,c=new Float32Array(P.count*3),R=EYE[d].ring,a=new THREE.Color(),b=new THREE.Color();
  /* полюс сферы смотрит вперёд: кольца радужки ложатся ровно */
@@ -156,7 +156,7 @@ function glowTex(){
 }
 
 /* ---------- холка и воротник: пучки по шее и спине, гнутся вместе с телом ---------- */
-const MANE=[ /* пучок, цвета, длина, ширина, насколько торчит, полоска на пере */
+export const MANE=[ /* пучок, цвета, длина, ширина, насколько торчит, полоска на пере */
  {t:'tuftf',c:['#fbf8f1','#efece4','#d9dce0'],l:.20,w:1.25,lift:.35},
  {t:'tuftu',c:['#8a4f26','#a8642f','#5e3418'],l:.22,w:1.25,lift:.30},
  {t:'tuftf',c:['#a8712f','#6b4218','#d0a358','#2a1c12'],l:.21,w:1.1,lift:.45},
@@ -200,8 +200,8 @@ const nz=(x,y,z)=>.5+.25*Math.sin(x*2.1+Math.sin(y*2.7+1.3)*1.4+z*.6)+.25*Math.s
 const LUM=[.80,.045,.075,.075,.30,.10,.36,.38];
 const mixc=(o,a,b,t)=>{o[1]=a[0]+(b[0]-a[0])*t;o[2]=a[1]+(b[1]-a[1])*t;o[3]=a[2]+(b[2]-a[2])*t};
 const lin=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]};
-const HC=[['#f7f4ec','#b9bfc6'],['#a5622c','#5a3014'],['#b07a34','#1d130c'],['#3a2115','#c9a878'],['#8c9499','#15181b'],['#efece2','#0e0f11'],['#cfc8bd','#7d766f'],['#e79a3c','#fdf0da']].map(p=>p.map(lin));
-function hideAt(d,cov,u,v,w,x,y,z,o){
+export const HC=[['#f7f4ec','#b9bfc6'],['#a5622c','#5a3014'],['#b07a34','#1d130c'],['#3a2115','#c9a878'],['#8c9499','#15181b'],['#efece2','#0e0f11'],['#cfc8bd','#7d766f'],['#e79a3c','#fdf0da']].map(p=>p.map(lin));
+export function hideAt(d,cov,u,v,w,x,y,z,o){
  /* u — вдоль тела 0 хвост … 1 грудь, v — высота на туловище 0 живот … 1 спина, w — вес туловища (без головы и лап) */
  const [a,b]=HC[d];let m=0;
  const blot=nz(x*3.1+d*3,y*3.3,z*3.3),fine=nz(x*17,y*19,z*18);

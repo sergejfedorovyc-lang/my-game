@@ -54,9 +54,11 @@ export function arenaDraw(c,t){
  c.save();
  if(b.shake)c.translate(rand(-b.shake,b.shake),rand(-b.shake,b.shake));
 
- c.drawImage(getArenaBg(),0,0);
+ /* in 3D mode the room and the heroes are drawn by the WebGL layer underneath;
+    this canvas only adds effects, numbers and warnings on top */
+ if(!b.gl)c.drawImage(getArenaBg(),0,0);
 
- for(let i=0;i<15;i++){
+ if(!b.gl)for(let i=0;i<15;i++){
   const x=(i*77+t*7)%370,y=34+((i*37-t*11)%178+178)%178;
   c.fillStyle='#80d6c458';c.fillRect(x,y,1.2,1.2);
  }
@@ -66,15 +68,15 @@ export function arenaDraw(c,t){
  for(const f of [p,e]){
   const action=f.action/.24;
   const y=218+Math.sin(t*3+f.id)*1.6-Math.sin(action*Math.PI)*10;
-  ellipse(c,f.x,220,52,9,'#0009');
-  if(f.guard>0||f.inv>0||f.shield>0||f.mirror>0){
-   const col=f.mirror>0?'#c9a2ff':C;
+  if(!b.gl)ellipse(c,f.x,220,52,9,'#0009');
+  if(!b.gl&&(f.guard>0||f.inv>0||f.shield>0||f.mirror>0)){
+   const col=f.mirror>0?'#d8e6ec':C;
    glow(c,f.x,168,67,col);
    c.beginPath();c.ellipse(f.x,165,55,68,0,0,TAU);
    c.strokeStyle=col+'99';c.lineWidth=f.shield>0?2.6:1.6;c.stroke();
    if(f.mirror>0){
     c.beginPath();c.ellipse(f.x,165,47,60,0,0,TAU);
-    c.strokeStyle='#e6d2ffaa';c.lineWidth=1;c.stroke();
+    c.strokeStyle='#f4f8faaa';c.lineWidth=1;c.stroke();
    }
   }
   if(action>.1){
@@ -82,13 +84,13 @@ export function arenaDraw(c,t){
     const dir=f.player?-1:1;
     const x=f.x+dir*35,y1=140+j*13;
     curve(c,[x,y1,x+dir*15,y1-4,x+dir*28,y1+3,x+dir*45,y1],
-     f.player?'#39ff1477':'#ff1e4277',1.2);
+     f.player?'#45e36a77':'#ff475777',1.2);
    }
   }
   const other=f===p?e:p;
   const focus=clamp((other.x-f.x)/180,-1,1);
   const wind=f.pre>0?f.pre:0;
-  fighter(c,f.id,f.x,y,.585,t+f.id*.5,{
+  if(!b.gl)fighter(c,f.id,f.x,y,.585,t+f.id*.5,{
    flip:!f.player,donor:f.donor,power:f.mutated>0||(f.charged&&f.player),
    hit:f.hit/.24,action:f.player?action:-action,dead:f.hp<=0,
    focus,wind,vel:f.vx,skin:S.skin[f.id]||0
@@ -154,7 +156,7 @@ export function arenaDraw(c,t){
  if(b.telegraph>0){
   const x=e.x;
   glow(c,x,114,75,R);
-  c.fillStyle='#ff1e4228';c.fillRect(0,0,360,285);
+  c.fillStyle='#ff475728';c.fillRect(0,0,360,285);
   /* pulsing heavy-strike ring around the enemy */
   const prog=clamp(b.telegraph/.82,0,1);
   c.save();c.globalAlpha=.5+.5*(1-prog);

@@ -1,3 +1,4 @@
+import { mountArena } from '../render3d/scenes.js';
 import { makeCanvas, portraitRO, setPortraitContexts, setStageCtx } from '../art/capsule.js';
 
 import { SFX, haptic, sound, musicBattle } from '../audio/audio.js';
@@ -12,7 +13,7 @@ import { DROP, PARTS } from '../data/parts.js';
 import { RUNE_BY_ID, SYNERGIES } from '../data/runes.js';
 import { showAd } from '../game/ads.js';
 import { recoverEnergy, refreshDay, spendEnergy } from '../game/progress.js';
-import { currentStats, getItem, hasSlot, league, partEffectMult, partName } from '../game/rules.js';
+import { currentStats, getItem, hasSlot, league, mutationCount, partEffectMult, partName } from '../game/rules.js';
 import { btn, modal, toast } from '../ui/dom.js';
 import { updateHeader } from '../ui/header.js';
 import { battle, setBattle } from '../ui/state.js';
@@ -86,6 +87,8 @@ export function combatant(id,player,level=0,graft=null){
  const mods=player?playerMods():neutralMods();
  return {
   id,player,...raw,max:raw.hp,donor:g.donor,graftLevel:g.level,
+  lvl:player?(S.native[id]||0):level,star:player?star:0,
+  mut:player?mutationCount():(g.level>=2?2:0),   /* видимые мутации на модели (второй хвост у енота) */
   x:player?77:283,home:player?77:283,vx:0,
   cd:0,stun:0,inv:0,immortal:0,slow:0,speed:0,skin:0,shield:0,
   evasion:0,regen:0,bleed:0,poison:0,suppress:0,
@@ -93,6 +96,7 @@ export function combatant(id,player,level=0,graft=null){
   once:false,stealCD:0,attacks:0,hits:0,
   burst:[],bleedPower:0,poisonPower:0,
   mods,windupT:0,charged:false,firstStrike:true,
+  adr:0,combo:0,comboT:0,defCD:0,
   move:0,power:1,eva:raw.eva+(mods.evade||0)
  };
 }
@@ -107,7 +111,7 @@ export function effectiveSpeed(f){
 export function beginBattle(paid=false){
  if(!paid&&!spendEnergy())return;
  const rank=league();
- const playerIds=S.mode?[...S.team]:[S.selected];
+ const playerIds=[S.selected];        /* only 1v1 duels for now; 3v3 was removed in v3.2 */
  const enemyIds=[];
  const seen=new Set();
  const enemyPool=HEROES.map((_,i)=>i).filter(i=>HEROES[i].league<=rank+1);
@@ -129,6 +133,9 @@ export function beginBattle(paid=false){
   if(!seen.has(chosen)){enemyIds.push(chosen);seen.add(chosen)}
  }
  if(!enemyIds.length)enemyIds.push(pick(enemyPool));
+ /* пробная ссылка: ?vs=N в адресе — соперником всегда выходит герой N (чтобы сразу увидеть новую модель) */
+ const vsRaw=typeof location!=='undefined'?new URLSearchParams(location.search).get('vs'):null,vs=vsRaw==null||vsRaw===''?NaN:Number(vsRaw);
+ if(Number.isInteger(vs)&&vs>=0&&vs<HEROES.length&&!playerIds.includes(vs))enemyIds.splice(0,enemyIds.length,vs);
  const allies=playerIds.map(i=>combatant(i,true,0,S.graft[i]));
  const enemies=enemyIds.map(i=>{
   let graft={donor:-1,level:0};
@@ -142,7 +149,7 @@ export function beginBattle(paid=false){
   time:0,ai:1.4,telegraph:0,strong:false,
   parryCD:0,mutCD:0,slot:0,shake:0,flash:0,
   particles:[],texts:[],kills:[],log:'',
-  rank,mode:S.mode,ended:false,transition:0,
+  rank,mode:0,ended:false,transition:0,
   goldBonus:playerIds.includes(4)?1.2:1,
   award:null,af:S.autofight,afT:0
  });
@@ -162,7 +169,7 @@ export function beginBattle(paid=false){
  <div class="between">
  ${btn(icon('back',17),'retreat','','ghost')}
  <div class="text-center">
- <span class="label red">BIO ARENA // ${S.mode?'3V3':'1V1'}</span>
+ <span class="label red">BIO ARENA // 1V1</span>
  <h2 id="battleClock" class="text-xl">00:00</h2>
  </div>
  <span class="badge green">LIVE</span></div>
@@ -189,14 +196,58 @@ export function beginBattle(paid=false){
  </div>
  <div class="controls v3 duo">
   ${combatButton('mutate','flask',T('Мутация','Мутація','Mutation'))}
+  ${combatButton('ultimate','bolt',T(...ULTS[battle.p.id].n))}
   ${combatButton('autofight',S.autofight?'pause':'sword',T('Авто-бой','Авто-бій','Auto-battle'),'','auto')}
  </div>
  </div>`;
  battle.ctx=makeCanvas($('arena'),360,285);
+ battle.gl=mountArena($('arenaWrap'),$('arena'));
  battle.log=T('Арена активирована','Арену активано','Arena online');
  combatSlots();
  battleHUD(true);
  haptic('heavy');sound(120,.25,'triangle');
+}
+/* ---------- ульта: копится от нанесённого и полученного урона ---------- */
+export const ULTS=[
+ {n:['Гусиный шторм','Гусячий шторм','Goose Storm']},
+ {n:['Дзен капибары','Дзен капібари','Capy Zen']},
+ {n:['Ночной пикирующий','Нічний пікірувальний','Night Dive']},
+ {n:['Ярость россомахи','Лють росомахи','Wolverine Fury']},
+ {n:['Ловкие лапы','Спритні лапи','Sticky Paws']},
+ {n:['Каменная шкура','Кам\'яна шкура','Stone Hide']},
+ {n:['Ложная смерть','Удавана смерть','Play Dead']},
+ {n:['Щёчный залп','Щічний залп','Cheek Barrage']}
+];
+export function gainAdr(f,v){
+ if(!f||f.hp<=0)return;
+ const was=f.adr;
+ f.adr=Math.min(100,f.adr+v);
+ if(f.player&&was<100&&f.adr>=100){floating(f,T('УЛЬТА!','УЛЬТА!','ULT!'),Y,1.4);haptic('light')}
+}
+function useUltimate(a,d){
+ a.adr=0;
+ const id=a.id;
+ if(id===1){heal(a,a.max*.2);a.regen=4}
+ if(id===5)a.skin=4;
+ if(id===6){a.inv=1.6;heal(a,a.max*.1)}
+ if(id===7){queueBurst(a,d,6,.55,.9);return}
+ dash(a,d);
+ strike(a,d,2.4,{sure:true,sureCrit:id===2});
+ a.adr=0;                                   /* удар ульты сам себя не заряжает */
+ if(id===0)d.stun=Math.max(d.stun,1.2);
+ if(id===3){d.bleed=5;d.bleedPower=Math.max(d.bleedPower,a.atk*.3)}
+ if(id===4)steal(a,d);
+}
+export function combatUltimate(){
+ const b=battle;if(!b||b.ended||b.transition)return;
+ const p=b.p,e=b.e;
+ if(p.stun>0||p.hp<=0)return;
+ if(p.adr<100)return toast(T('Ульта копится от ударов и полученного урона','Ульта накопичується від ударів і отриманої шкоди','Ultimate charges as you hit and get hit'));
+ b.log=T(...ULTS[p.id].n)+'!';
+ floating(p,T(...ULTS[p.id].n).toUpperCase(),Y,1.6);
+ b.flash=Math.max(b.flash||0,.2);b.shake=Math.max(b.shake||0,6);b.hitstop=Math.max(b.hitstop||0,.1);
+ SFX.perfect();haptic('heavy');
+ useUltimate(p,e);
 }
 export function combatButton(action,ic,label,extra='',cls=''){
  return `<button data-a="${action}" class="combat-btn ${action} ${cls}">
@@ -226,8 +277,8 @@ export function setWidth(id,percent){
 }
 export const BATTLE_STATUS=[
  ['bleed','BLEED',R],['poison','TOXIC','#a3ff44'],['stun','STUN',Y],
- ['regen','REGEN',G],['skin','ARMOR',C],['evasion','EVA+','#c29aff'],
- ['inv','IMMUNE',C],['speed','SPD+',Y],['slow','SLOW','#9aa8ff'],
+ ['regen','REGEN',G],['skin','ARMOR',C],['evasion','EVA+','#ffc95a'],
+ ['inv','IMMUNE',C],['speed','SPD+',Y],['slow','SLOW','#7fd4ff'],
  ['suppress','HEAL−','#ff8f6b'],['guard','GUARD',C],['mutated','MUT',G]
 ];
 export function statusChips(f){
@@ -275,7 +326,8 @@ export function battleHUD(force=false){
   ['parry',clamp(b.parryCD/1.45,0,1)],
   ['mutate',clamp(b.mutCD/4.5,0,1)],
   ['jump',clamp(p.cd*effectiveSpeed(p)/.95,0,1)],
-  ['block',clamp((b.blockCD||0)/BLOCK_CD,0,1)]
+  ['block',clamp((b.blockCD||0)/BLOCK_CD,0,1)],
+  ['ultimate',clamp(1-p.adr/100,0,1)]
  ];
  for(const [key,value] of cds){
   const cd=$('cd-'+key);
@@ -419,6 +471,8 @@ export function strike(a,d,mult=1,opts={}){
  damage=Math.max(1,Math.round(damage));
  d.hp-=damage;
  a.hits=(a.hits||0)+1;
+ gainAdr(a,damage/d.max*55);gainAdr(d,damage/d.max*80);
+ if(d.player){d.combo=0;d.comboT=0}
  impact(d,crit||mult>1.45);
  if(crit)SFX.crit();else SFX.hit(mult>1.45);
  floating(d,(crit?'CRIT ':'')+'−'+damage,crit?Y:'#ff6f7e',crit?1.3:1);
@@ -474,16 +528,22 @@ export function combatAttack(charge=0){
  p.pre=.25;
  setTimeout(()=>{if(battle&&battle.p===p)p.pre=0},260);
  p.cd=(.78*(1+charge*.35))/effectiveSpeed(p);
- p.combo=(p.combo||0)+1;
+ /* серия: удары с паузой меньше 1.8 с усиливают друг друга, пропущенный удар сбрасывает */
+ p.combo=p.comboT>0?p.combo+1:1;p.comboT=1.8;
+ const comboBonus=1+Math.min(.35,(p.combo-1)*.07);
  SFX.whoosh(1);
  dash(p,e);p.attacks++;
- if(p.combo>=3)floating(p,'×'+p.combo,G,1.3);
+ if(p.combo>=3)floating(p,'×'+p.combo+' +'+Math.round((comboBonus-1)*100)+'%',G,1.3);
+ /* враг иногда закрывается: чаще против длинной серии и тяжёлого удара */
+ if(e.defCD<=0&&e.stun<=0&&b.telegraph<=0&&e.hp>0&&Math.random()<.1+Math.min(4,p.combo-1)*.05+(charge>0?.15:0)){
+  e.guard=Math.max(e.guard,.3);e.defCD=3.4;
+ }
  if(charge>0)floating(p,T('УСИЛЕННЫЙ','ПІДСИЛЕНИЙ','HEAVY'),Y,1.3);
  if(affinity(p,7)&&p.attacks%3===0){
   queueBurst(p,e,3+Math.floor(Math.random()*3),.54,.7);
   b.log=T('Серия ударов!','Серія ударів!','Burst combo!');
  }else{
-  strike(p,e,mult);
+  strike(p,e,mult*comboBonus);
   b.log=charge>0?T('Тяжёлый удар','Важкий удар','Heavy strike'):T('Рывок и удар','Ривок та удар','Dash strike');
  }
  b.hitstop=Math.max(b.hitstop||0,charge>0?.06:.03);
@@ -519,15 +579,17 @@ export function combatParry(){
  if(b.telegraph>0){
   const perfect=b.telegraph<=.16;
   b.telegraph=0;b.ai=1.5;
+  const brokeUlt=!!b.ultE;b.ultE=false;
   p.guard=.55;e.stun=perfect?1.05:.8;dash(p,e);
   strike(p,e,perfect?3.1:2.15,{sure:true,sureCrit:perfect});
+  if(brokeUlt){e.adr=0;floating(e,T('УЛЬТА СОРВАНА','УЛЬТУ ЗІРВАНО','ULT BROKEN'),C,1.3)}
   b.log=perfect?T('ИДЕАЛЬНОЕ ПАРИРОВАНИЕ!','ІДЕАЛЬНЕ ПАРИРУВАННЯ!','PERFECT PARRY!')
    :T('Парирование!','Парирування!','Parry!');
   floating(p,perfect?'PERFECT!':'PARRY!',perfect?Y:C,perfect?2:1.6);
   if(perfect){
    b.flash=Math.max(b.flash||0,.22);
    b.hitstop=.13;b.shake=Math.max(b.shake||0,6);
-   b.perfectFlash=1;
+   b.perfectFlash=1;gainAdr(p,25);
    SFX.perfect();haptic('parry');
   }else{
    b.flash=Math.max(b.flash||0,.16);
@@ -620,8 +682,9 @@ export function combatMutate(){
 }
 export function updateFighter(f,other,dt){
  const timers=['cd','stun','inv','immortal','slow','speed','skin','shield','evasion','mirror',
- 'regen','bleed','poison','suppress','hit','action','mutated','guard','stealCD'];
- for(const k of timers)f[k]=Math.max(0,f[k]-dt);
+ 'regen','bleed','poison','suppress','hit','action','mutated','guard','stealCD','comboT','defCD'];
+ for(const k of timers)f[k]=Math.max(0,(f[k]||0)-dt);
+ if(f.comboT<=0)f.combo=0;
  /* rune: charged wind-up every 5s */
  if(f.player&&f.mods?.windup>0){
   f.windupT=(f.windupT||0)+dt;
@@ -670,6 +733,7 @@ export function updateBattle(dt){
    if(b.telegraph>0&&b.parryCD<=0&&p.stun<=0)combatParry();
    else if(p.cd<=0&&p.stun<=0){
     if(b.mutCD<=0&&p.hp/p.max<.45&&S.slots.some((id,i)=>hasSlot(i)&&getItem(id)?.q>0)){b.slot=S.slots.findIndex((id,i)=>hasSlot(i)&&getItem(id)?.q>0);combatMutate()}
+    else if(p.adr>=100)combatUltimate();
     else if(e.stun>0)combatAttack(.6);
     else combatAttack(0);
    }
@@ -723,15 +787,27 @@ export function updateBattle(dt){
    e.pre=clamp(b.telegraph/.82,0,1);
    if(b.telegraph<=0){
     e.pre=0;
-    dash(e,p);strike(e,p,2.05);
+    if(b.ultE){
+     b.ultE=false;
+     b.log=T('Ульта врага: ','Ульта ворога: ','Enemy ultimate: ')+T(...ULTS[e.id].n);
+     b.shake=Math.max(b.shake||0,6);
+     useUltimate(e,p);
+    }else{
+     dash(e,p);strike(e,p,2.05);
+     b.log=T('Сильная атака врага','Сильна атака ворога','Heavy enemy attack');
+    }
     b.ai=1.5/effectiveSpeed(e);
-    b.log=T('Сильная атака врага','Сильна атака ворога','Heavy enemy attack');
    }
   }else{
    b.ai-=dt;
    if(b.ai<=0){
     e.attacks++;
-    if(e.attacks%3===0||Math.random()<.23){
+    if(e.adr>=100){
+     /* ульта врага всегда с предупреждением: её можно сорвать парированием */
+     b.ultE=true;b.telegraph=1.0;
+     floating(e,T('УЛЬТА!','УЛЬТА!','ULT!'),R,1.4);
+     SFX.telegraph();haptic('warning');
+    }else if(e.attacks%3===0||Math.random()<.23){
      b.telegraph=.82;
      SFX.telegraph();
      haptic('warning');

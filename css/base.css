@@ -4,10 +4,10 @@
  --bg:#080A0D;
  --panel:#131720;
  --line:#28323e;
- --green:#39ff14;
- --red:#ff1e42;
- --gold:#ffd700;
- --cyan:#00f0ff;
+ --green:#45e36a;
+ --red:#ff4757;
+ --gold:#ffcb47;
+ --cyan:#4fd6ff;
  --muted:#8592a4;
  --safe:env(safe-area-inset-bottom,0px);
  --safeL:env(safe-area-inset-left,0px);
@@ -94,7 +94,7 @@ footer{
  font-weight:600;
  color:#788599;
 }
-.nav button.selected{color:var(--green);background:#39ff1409}
+.nav button.selected{color:var(--green);background:#45e36a09}
 .nav button.selected:before{
  content:'';
  position:absolute;
@@ -104,7 +104,7 @@ footer{
  background:var(--green);
  box-shadow:0 0 15px var(--green);
 }
-.nav button.selected svg{filter:drop-shadow(0 0 5px #39ff1477)}
+.nav button.selected svg{filter:drop-shadow(0 0 5px #45e36a77)}
 .banner{
  height:50px;
  width:min(320px,100%);

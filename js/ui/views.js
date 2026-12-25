@@ -4,7 +4,7 @@ import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S, save } from '../core/save.js';
 import { uid, user, username } from '../core/telegram.js';
-import { $, esc, fmt } from '../core/utils.js';
+import { $, esc, fmt, DEBUG } from '../core/utils.js';
 import { C, G, R, Y } from '../data/colors.js';
 import { HEROES, LEAGUE_COLORS, nameOf, passive, short } from '../data/heroes.js';
 import { ASCEND_COST, ASCEND_DNA, DNA_COST, NATIVE_COST, PARTS, SYN_CHANCE, SYN_COST } from '../data/parts.js';
@@ -12,8 +12,9 @@ import { RUNES, RUNE_BY_ID, SKIN_NAMES, SKIN_PRICE, SYNERGIES } from '../data/ru
 import { BOT_NAMES } from '../game/progress.js';
 import { available, currentStats, getItem, hasSlot, league, leagueName, partName, partPrice, skinOwned } from '../game/rules.js';
 import { btn, modal, segment, statBar } from './dom.js';
+import { gearList } from '../render3d/gear.js';
 import { footer, header, updateHeader } from './header.js';
-import { battle, donor, marketTab, metaLeague, page, rankMode, rankTab, setDonor } from './state.js';
+import { battle, donor, marketTab, metaLeague, page, rankTab, setDonor } from './state.js';
 
 export function heroRoster(){
  return `<div class="roster" id="roster">
@@ -39,7 +40,7 @@ export function stats(i,preview=false){
  ${fmtV('ATK',h.atk,R,x=>fmt(x.atk-h.atk))}
  ${fmtV('ARM',h.arm.toFixed(1)+'%',C,x=>(x.arm-h.arm).toFixed(1))}
  ${fmtV('SPD',h.spd,Y,x=>(x.spd-h.spd).toFixed(2))}
- ${fmtV('EVA',h.eva+'%','#c29aff',x=>fmt(x.eva-h.eva))}
+ ${fmtV('EVA',h.eva+'%','#ffc95a',x=>fmt(x.eva-h.eva))}
  ${fmtV('CRIT',h.crit+'%','#ff7852',x=>fmt(x.crit-h.crit))}
  </div>`;
 }
@@ -61,7 +62,6 @@ export function capsuleView(){
  return `
  <div class="hero-wrap">
  <div class="fx-layer"></div>
- ${segment([T('1 на 1 · Дуэль','1 на 1 · Дуель','1v1 · Duel'),T('3 на 3 · Стая','3 на 3 · Зграя','3v3 · Pack')],S.mode,'mode')}
  <div id="stage">
  <canvas id="capsuleCanvas"></canvas>
  <div class="stage-hud">
@@ -76,11 +76,6 @@ export function capsuleView(){
  ${g.donor>=0?short(g.donor)+' +'+g.level:'BIO-X'}
  </div></div></div>
  ${heroRoster()}
- ${S.mode?`<div class="card mb-3">
- <div class="between"><span class="label">${T('Состав стаи','Склад зграї','Pack lineup')}</span>
- ${btn(T('Изменить','Змінити','Edit'),'team','','ghost')}</div>
- <div class="row mt-2">${S.team.map((id,k)=>`<span class="badge green">${k+1}. ${short(id)}</span>`).join('')}</div>
- </div>`:''}
  <div class="card">
  ${stats(i,true)}
  <div class="small muted mt-3">${passive(i)}</div>
@@ -137,11 +132,16 @@ export function evolutionView(){
  <div class="between"><h3 class="text-lg">${nameOf(i)}</h3><span class="badge green">LV.${lv}/5</span></div>
  <p class="small muted mt-2">${passive(i)}</p>
  <div class="row my-3">${Array.from({length:5},(_,j)=>`<div class="node ${j<lv?'on':''}">${j+1}</div>`).join('')}</div>
+ <div class="gear-box">
+  <div class="gear-view"><canvas id="gearPreview" data-id="${i}" data-lvl="${Math.min(5,lv+1)}"></canvas>
+   <span class="gear-cap">${lv>=5?T('Полная экипировка','Повне спорядження','Full gear'):T(`Так будет на LV.${lv+1}`,`Так буде на LV.${lv+1}`,`At LV.${lv+1}`)}</span></div>
+  <div class="gear-list">${gearList(i).map(g=>`<div class="gear-row ${g.lvl<=lv?'on':g.lvl===lv+1?'next':''}"><b>LV.${g.lvl}</b><span>${T(...g.name)}</span>${g.lvl<=lv?icon('check',13,G):icon('lock',12,'#6b7785')}</div>`).join('')}</div>
+ </div>
  ${stats(i,true)}
  <p class="small green mt-3">${T('Родная ветка · Шанс 100%','Рідна гілка · Шанс 100%','Native branch · 100% chance')}</p>
  ${btn(lv>=5?'MAX LEVEL':`${T('Улучшить','Покращити','Upgrade')} ${icon('gold',15)} ${NATIVE_COST[lv]} ${icon('dna',15)} ${DNA_COST[lv]}`,'native','','greenbtn full',lv>=5)}
  </div>
- <div class="card" style="border-color:#00f0ff40">
+ <div class="card" style="border-color:#4fd6ff40">
  <div class="between"><h3 class="cyan text-lg">${icon('dna',21)} ${T('Генный синтез','Генний синтез','Gene synthesis')}</h3>
  <span class="badge cyan">LV.${g.level}/4</span></div>
  <div class="row my-3">${Array.from({length:4},(_,j)=>`<div class="node ${j<g.level?'foreign':''}">${j+1}</div>`).join('')}</div>
@@ -232,19 +232,18 @@ export function marketView(){
  <div class="mt-3">${marketTab?auctionView():shopView()}</div>`;
 }
 export function ratingsView(){
- const rows=BOT_NAMES.map((n,i)=>({name:n,value:Math.max(12,1460-i*121+rankMode*22)}));
- rows.push({name:username,value:S.mmr[rankMode],me:true});
+ const rows=BOT_NAMES.map((n,i)=>({name:n,value:Math.max(12,1460-i*121)}));
+ rows.push({name:username,value:S.mmr[0],me:true});
  rows.sort((a,b)=>b.value-a.value);
  return `
- ${segment(['1 × 1','3 × 3'],rankMode,'rankMode')}
- <div class="card mt-3">
- <div class="between"><span class="display text-lg">${leagueName(league(S.mmr[rankMode]))}</span>
- <b class="green">${S.mmr[rankMode]} MMR</b></div>
+ <div class="card">
+ <div class="between"><span class="display text-lg">${leagueName(league(S.mmr[0]))}</span>
+ <b class="green">${S.mmr[0]} MMR</b></div>
  <div class="my-3">${statBar(
- league(S.mmr[rankMode])===3?100:
- (S.mmr[rankMode]-[0,300,600][league(S.mmr[rankMode])])/
- [300,300,400][league(S.mmr[rankMode])]*100)}</div>
- ${btn('TEST · +150 MMR','testMmr','','cyanbtn full')}
+ league(S.mmr[0])===3?100:
+ (S.mmr[0]-[0,300,600][league(S.mmr[0])])/
+ [300,300,400][league(S.mmr[0])]*100)}</div>
+ ${DEBUG?btn('TEST · +150 MMR','testMmr','','cyanbtn full'):''}
  </div>
  <div class="card">
  <table><thead><tr><th>#</th><th>${T('Игрок','Гравець','Player')}</th><th>${T('Лига','Ліга','League')}</th><th>MMR</th></tr></thead>
@@ -376,7 +375,7 @@ export function profileView(){
  ${/^https:\/\//.test(user.photo_url||'')?`<img src="${esc(user.photo_url)}" alt="">`:icon('user',35)}
  </div>
  <div class="grow"><h2 class="text-xl ellipsis">${esc(username)}</h2>
- <div style="color:${LEAGUE_COLORS[l]}">${leagueName(l)} · ${S.mmr[S.mode]} MMR</div>
+ <div style="color:${LEAGUE_COLORS[l]}">${leagueName(l)} · ${S.mmr[0]} MMR</div>
  <div class="tiny muted mt-1">TELEGRAM ID: ${esc(uid)}</div></div>
  ${btn(icon('copy'),'copy','','ghost')}</div>
  <div class="divider"></div>
@@ -407,14 +406,14 @@ export function profileView(){
   ${btn(T('Экспорт','Експорт','Export'),'export','','cyanbtn')}
  </div>
  </div>
- <div class="card" style="border-color:#ffd70055">
+ <div class="card" style="border-color:#ffcb4755">
  <div class="between"><h3 class="gold text-lg">GENESIS PREMIUM</h3>${icon('gem',22,Y)}</div>
  <p class="small muted my-3">${T('Без рекламы · второй слот мутации · демо-режим',
  'Без реклами · другий слот мутації · деморежим','No ads · Second mutation slot · Demo mode')}</p>
  ${btn(S.premium?T('Отключить Premium','Вимкнути Premium','Disable Premium'):
  T('Активировать демо-Premium','Активувати демо-Premium','Activate demo Premium'),'premium','','full '+(S.premium?'ghost':'greenbtn'))}
  </div>
- <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v3.1 · LOCAL DEMO</div>`;
+ <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v4.0 · LOCAL DEMO</div>`;
 }
 export function activeInputId(){
  const el=document.activeElement;

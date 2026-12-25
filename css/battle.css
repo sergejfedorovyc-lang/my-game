@@ -35,11 +35,11 @@
 .logline{flex:0 0 auto;min-height:42px;margin:0;padding:8px 12px;display:flex;align-items:center;justify-content:center;text-align:center}
 .hp{position:relative;height:14px;margin:6px 0 5px;background:#161d26;border:1px solid #2b3744;border-radius:7px;overflow:hidden;box-shadow:inset 0 1px 3px #0008}
 .hp:after{content:'';position:absolute;inset:0 0 50% 0;background:linear-gradient(#ffffff22,#ffffff00);pointer-events:none}
-.hp i{position:absolute;left:0;top:0;height:100%;width:100%;background:linear-gradient(90deg,#129a28,#39ff14);transition:width .09s linear}
-.hp i.ghost{background:#ffd700;opacity:.75;transition:width .55s ease-out .22s}
+.hp i{position:absolute;left:0;top:0;height:100%;width:100%;background:linear-gradient(90deg,#129a28,#45e36a);transition:width .09s linear}
+.hp i.ghost{background:#ffcb47;opacity:.75;transition:width .55s ease-out .22s}
 .hp i.instant,.hp i.instant.ghost{transition:none}
-.hp.enemy i{left:auto;right:0;background:linear-gradient(90deg,#ff536d,#ff1e42)}
-.hp.enemy i.ghost{background:#ffd700}
+.hp.enemy i{left:auto;right:0;background:linear-gradient(90deg,#ff536d,#ff4757)}
+.hp.enemy i.ghost{background:#ffcb47}
 .controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;flex:0 0 auto;width:100%}
 .combat-btn{
  min-height:84px;
@@ -50,36 +50,36 @@
  font-size:13px;font-weight:700;gap:5px;
  position:relative;overflow:hidden;
 }
-.combat-btn.attack{border-color:#ff1e4280;color:#ff536d}
-.combat-btn.parry{border-color:#00f0ff80;color:var(--cyan)}
-.combat-btn.mutate{border-color:#39ff1480;color:var(--green)}
-.combat-btn.jump{border-color:#c29aff80;color:#c9a2ff}
+.combat-btn.attack{border-color:#ff475780;color:#ff536d}
+.combat-btn.parry{border-color:#4fd6ff80;color:var(--cyan)}
+.combat-btn.mutate{border-color:#45e36a80;color:var(--green)}
+.combat-btn.jump{border-color:#ffc95a80;color:#d8e6ec}
 .combat-btn.block{border-color:#8fa2b155;color:#b9c8d6}
-.combat-btn.auto{border-color:#39ff1455;color:#9fdfa0}
+.combat-btn.auto{border-color:#45e36a55;color:#9fdfa0}
 .combat-btn.dim{filter:saturate(.55) brightness(.72)}
 .combat-btn.ready{animation:btnReady .38s ease-out}
 @keyframes btnReady{0%{box-shadow:0 0 0 0 #ffffff55,inset 0 0 0 0 #ffffff33;transform:scale(.965)}100%{box-shadow:0 0 0 12px #ffffff00,inset 0 0 0 0 #ffffff00;transform:scale(1)}}
-.combat-btn.hint{box-shadow:0 0 0 2px var(--cyan),0 0 20px #00f0ff77;animation:hintBeat .4s ease-in-out infinite}
+.combat-btn.hint{box-shadow:0 0 0 2px var(--cyan),0 0 20px #4fd6ff77;animation:hintBeat .4s ease-in-out infinite}
 /* perfect-parry window: the last 0.16 s of the telegraph glows gold */
-.combat-btn.parry.perfect{box-shadow:0 0 0 2px var(--gold,#ffd700),0 0 26px #ffd700aa;animation:none}
-.combat-btn.parry.perfect .pring{background:#ffd70033;border-top-color:#ffe066}
-@keyframes hintBeat{50%{box-shadow:0 0 0 3px #00f0ffcc,0 0 28px #00f0ffaa}}
+.combat-btn.parry.perfect{box-shadow:0 0 0 2px var(--gold,#ffcb47),0 0 26px #ffcb47aa;animation:none}
+.combat-btn.parry.perfect .pring{background:#ffcb4733;border-top-color:#ffe066}
+@keyframes hintBeat{50%{box-shadow:0 0 0 3px #4fd6ffcc,0 0 28px #4fd6ffaa}}
 .combat-btn:active:not(:disabled){transform:scale(.95)}
 .cd{position:absolute;bottom:0;left:0;right:0;background:#080a0dbb;pointer-events:none;transition:height .07s linear}
-.pring{position:absolute;left:0;right:0;bottom:0;height:0%;background:#00f0ff26;border-top:2px solid #00f0ffcc;pointer-events:none}
+.pring{position:absolute;left:0;right:0;bottom:0;height:0%;background:#4fd6ff26;border-top:2px solid #4fd6ffcc;pointer-events:none}
 /* ---------- v3.0: finisher cut-in ---------- */
 .cutin{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
  background:radial-gradient(circle at 50% 45%,#0affd92e,#02060ad9 62%);pointer-events:none;
  animation:cutinIn .2s ease-out both}
 .cutin.out{animation:cutinOut .24s ease-in both}
 .cutin-card{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;
- padding:16px 20px;border-top:2px solid #39ff14cc;border-bottom:2px solid #39ff14cc;
+ padding:16px 20px;border-top:2px solid #45e36acc;border-bottom:2px solid #45e36acc;
  background:linear-gradient(90deg,#03101acc,#061a14f2 32%,#061a14f2 68%,#03101acc);
- box-shadow:0 0 44px #39ff1455,inset 0 0 34px #39ff1422;transform:skewY(-4deg)}
+ box-shadow:0 0 44px #45e36a55,inset 0 0 34px #45e36a22;transform:skewY(-4deg)}
 .cutin-card>*{transform:skewY(4deg)}
 .cutin-tag{font-family:Oswald,sans-serif;font-size:9px;letter-spacing:3px;color:#7c9a97}
 .cutin-card b{font-family:Oswald,sans-serif;font-size:44px;line-height:1.02;letter-spacing:6px;color:#eafff4;
- text-shadow:0 0 18px #39ff14bb,0 2px 0 #03231b}
+ text-shadow:0 0 18px #45e36abb,0 2px 0 #03231b}
 .cutin-mmr{font-family:Oswald,sans-serif;font-size:16px;letter-spacing:2px;color:#ffd76a}
 @keyframes cutinIn{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:scale(1)}}
 @keyframes cutinOut{to{opacity:0;transform:scale(.94)}}
@@ -89,13 +89,13 @@
 .controls.v3 .combat-btn{min-height:54px;padding:5px 4px;gap:3px}
 .controls.v3 .combat-btn span{font-size:10px;line-height:1.15}
 .controls.v3 .combat-btn svg{width:22px;height:22px}
-.controls.v3.duo{margin-top:7px;grid-template-columns:1fr 1fr}
+.controls.v3.duo{margin-top:7px;grid-template-columns:1fr 1.15fr 1fr}
 .controls.v3.duo .combat-btn{min-height:44px;flex-direction:row;gap:7px}
 .controls.v3.duo .combat-btn span{font-size:11.5px;letter-spacing:.4px}
-.controls.v3 .combat-btn.auto.active{border-color:#39ff1477;background:#0f2116;color:#c8ffc0}
+.controls.v3 .combat-btn.auto.active{border-color:#45e36a77;background:#0f2116;color:#c8ffc0}
 @media (min-width:520px){
  .controls.v3{grid-template-columns:repeat(4,1fr)}
- .controls.v3.duo{grid-template-columns:1fr 1fr}
+ .controls.v3.duo{grid-template-columns:1fr 1.15fr 1fr}
 }
 
 /* taller combat pad on tall phones: easier to hit with a thumb */
@@ -104,3 +104,12 @@
  .controls.v3 .combat-btn span{font-size:11px}
 }
 #pName,#eName{font-family:Oswald,sans-serif;font-weight:600;font-size:15px;letter-spacing:.4px}
+/* 3D layer: the WebGL canvas sits under the effects canvas */
+.arena-wrap .gl-canvas{z-index:0}
+#arena.over-gl{position:relative;z-index:1;background:transparent;border-color:#2a3a3a}
+
+/* ульта: кнопка заполняется по мере накопления */
+.combat-btn.ultimate{color:#ffd77a;border-color:#ffcb4733;position:relative;overflow:hidden}
+.combat-btn.ultimate .cd{background:#05080bcc}
+.combat-btn.ultimate:not(.dim){border-color:#ffcb47;background:linear-gradient(180deg,#3a2c0e,#21190a);box-shadow:0 0 0 1px #ffcb4755,0 0 18px #ffcb4740;animation:ultpulse 1.1s ease-in-out infinite}
+@keyframes ultpulse{50%{box-shadow:0 0 0 1px #ffcb4799,0 0 26px #ffcb4766}}

@@ -24,7 +24,10 @@ export const fresh = () => ({
  lots:[],auctionNext:0,
  messages:[]
 });
-export const SAVE_VERSION=5;
+export const SAVE_VERSION=6;
+/* Пробные ссылки (?all=1, ?hero=N, ?mut=N, ?vs=N, ?goose=…, ?debug=1, #debug) — только посмотреть:
+   в этом режиме ничего не записывается ни в телефон, ни в облако Telegram, настоящий прогресс не меняется. */
+export const TEST_MODE = typeof location!=='undefined' && (/[?&](all|hero|mut|vs|goose|debug)=/.test(location.search) || location.hash==='#debug');
 export function normalizeSave(raw){
  const base=fresh();
  if(!raw||typeof raw!=='object')return base;
@@ -38,7 +41,7 @@ export function normalizeSave(raw){
  d.energyTime=num(d.energyTime,Date.now());
  d.energyProgress=Math.min(1,Math.max(0,num(d.energyProgress,0)));
  d.mmr=arr(d.mmr,2).map(v=>Math.max(0,num(v,0)));
- d.mode=d.mode===1?1:0;
+ d.mode=0;                          /* 3v3 removed: everyone plays 1v1 */
  d.native=arr(d.native,HEROES.length).map(v=>Math.min(5,Math.max(0,Math.round(num(v,0)))));
  const g=Array.isArray(d.graft)?d.graft:[];
  d.graft=Array.from({length:HEROES.length},(_,i)=>{
@@ -112,6 +115,7 @@ export function loadSave(){
  if(!local&&legacy){try{localStorage.removeItem(STORAGE+'_backup')}catch{}}
 }
 export function save(){
+ if(TEST_MODE)return;
  try{
   S.version=SAVE_VERSION;
   if(S.messages.length>6)S.messages=S.messages.slice(-6);
@@ -132,7 +136,7 @@ export let cloudTimer=null;
 let cloudReady=false;
 export function enableCloud(){cloudReady=true;cloudPush()}
 export function cloudPush(){
- if(!cloudReady)return;
+ if(!cloudReady||TEST_MODE)return;
  const cs=tgAtLeast('6.9')?TG?.CloudStorage:null;
  if(!cs?.setItem)return;
  clearTimeout(cloudTimer);

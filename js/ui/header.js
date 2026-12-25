@@ -19,7 +19,7 @@ export function header(){
  <span class="avatar" style="--league:${LEAGUE_COLORS[l]}">${photo}</span>
  <span class="grow">
  <b class="ellipsis block text-sm">${esc(username)}</b>
- <span class="tiny" style="color:${LEAGUE_COLORS[l]}">${leagueName(l)} · <span id="hdrMmr">${S.mmr[S.mode]}</span> MMR</span>
+ <span class="tiny" style="color:${LEAGUE_COLORS[l]}">${leagueName(l)} · <span id="hdrMmr">${S.mmr[0]}</span> MMR</span>
  </span></button>
  <div class="row">
  ${S.premium?'<span class="badge gold">PREMIUM</span>':'<span class="label">GENESIS<span class="green">.X</span></span>'}
@@ -59,7 +59,7 @@ export function updateHeader(){
  const e=$('hdrEnergy');
  if(e)e.textContent=energyText();
  const m=$('hdrMmr');
- if(m)m.textContent=S.mmr[S.mode];
+ if(m)m.textContent=S.mmr[0];
 }
 /* ---------- floating "+N" feedback near the header ---------- */
 export function floatText(text,color=G){

@@ -50,10 +50,6 @@ export function inventoryModal(mode=null){
 export function heroSelect(i){
  if(available(i)){
   S.selected=i;
-  if(S.mode&&!S.team.includes(i))S.team[0]=i;
-  if(S.mode){
-   S.team=[i,...S.team.filter(x=>x!==i)].slice(0,3);
-  }
   setDonor(S.graft[i].donor>=0?S.graft[i].donor:(i===3?1:3));
   commit();
  }else{
@@ -66,15 +62,6 @@ export function heroSelect(i){
   ${btn(`${T('Открыть за','Відкрити за','Unlock for')} ${icon('gold',16,Y)} ${h.cost}`,'unlock',i,'full greenbtn')}
   </div>`);
  }
-}
-export function teamModal(){
- modal(T('Состав стаи','Склад зграї','Pack lineup'),`
- <div class="stack">${S.team.map((id,i)=>`
- <label class="small">${T('Боец','Боєць','Fighter')} ${i+1}
- <select id="team${i}" class="mt-1">
- ${HEROES.map((h,j)=>available(j)?`<option value="${j}" ${id===j?'selected':''}>${nameOf(j)}</option>`:'').join('')}
- </select></label>`).join('')}
- ${btn(T('Сохранить','Зберегти','Save'),'teamSave','','greenbtn full')}</div>`);
 }
 export function upgrade(){
  const i=S.selected,n=S.native[i];

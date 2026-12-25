@@ -56,4 +56,4 @@ export const passives=[
 export const nameOf=i=>T(...names[i]);
 export const short=i=>T(...shortNames[i]);
 export const passive=i=>T(...passives[i]);
-export const LEAGUE_COLORS=['#d19263','#c0d1e0',Y,C];
+export const LEAGUE_COLORS=['#d19263','#c0d1e0',Y,C,'#ff9a4d','#7be08a','#ff5b5b'];

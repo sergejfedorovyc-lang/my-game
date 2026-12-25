@@ -13,6 +13,8 @@ import { DROP, PARTS } from '../data/parts.js';
 import { RUNE_BY_ID, SYNERGIES } from '../data/runes.js';
 import { showAd } from '../game/ads.js';
 import { recoverEnergy, refreshDay, spendEnergy } from '../game/progress.js';
+import { applyEvoStats, evoEffects, evoLook, evoUlt } from '../game/evo.js';
+import { botEvo } from '../game/bots.js';
 import { currentStats, getItem, hasSlot, league, mutationCount, partEffectMult, partName } from '../game/rules.js';
 import { btn, modal, toast } from '../ui/dom.js';
 import { updateHeader } from '../ui/header.js';
@@ -76,13 +78,12 @@ export function buildMods(runes){
  return m;
 }
 export function playerMods(){return buildMods(S.runes)}
-export function combatant(id,player,level=0,graft=null){
+/* evo: {E:эффекты древа, look:вид мутаций, ult:имя ульты}; у игрока берётся из сохранения.
+   Сила соперника приходит в E.hp и E.atk: см. js/game/bots.js */
+export function combatant(id,player,level=0,graft=null,evo=null){
  const star=player?(S.ascend[id]||0):0;
- const raw=player?currentStats(id,undefined,star):{
-  ...HEROES[id],
-  hp:Math.round(HEROES[id].hp*(1+level*.075)),
-  atk:Math.round(HEROES[id].atk*(1+level*.07))
- };
+ const E=evo?.E||(player?evoEffects(id):{});
+ const raw=applyEvoStats(player?currentStats(id,undefined,star):{...HEROES[id]},E);
  const g=graft||{donor:-1,level:0};
  const mods=player?playerMods():neutralMods();
  return {
@@ -97,7 +98,11 @@ export function combatant(id,player,level=0,graft=null){
   burst:[],bleedPower:0,poisonPower:0,
   mods,windupT:0,charged:false,firstStrike:true,
   adr:0,combo:0,comboT:0,defCD:0,
-  move:0,power:1,eva:raw.eva+(mods.evade||0)
+  move:0,power:1,eva:raw.eva+(mods.evade||0),
+  /* древо эволюции: E — эффекты, bar — костяной щит, burn/ePo/eBl — огонь, яд и кровь от мутаций */
+  E,look:evo?evo.look||'':player?evoLook(id):'',ult:evo?evo.ult||null:player?evoUlt(id):null,
+  bar:raw.hp*(E.barrier0||0),barT:E.barrier?E.barrier.t*.5:0,stingT:E.sting?E.sting.t*.6:0,
+  burn:0,burnP:0,ePo:0,ePoP:0,eBl:0,eBlP:0,ccT:0,eHits:0,risen:false,firstE:!!E.first,fx:[]
  };
 }
 export function affinity(f,id){
@@ -142,7 +147,7 @@ export function beginBattle(paid=false){
   if(Math.random()<.12+rank*.12){
    graft={donor:pick(HEROES.map((_,k)=>k).filter(k=>k!==i)),level:1+rank};
   }
-  return combatant(i,false,Math.min(5,rank+Math.floor(Math.random()*2)),graft);
+  return combatant(i,false,Math.min(5,rank+Math.floor(Math.random()*2)),graft,botEvo(i,S.mmr[0]));
  });
  setBattle({
   allies,enemies,pi:0,ei:0,p:allies[0],e:enemies[0],
@@ -196,7 +201,7 @@ export function beginBattle(paid=false){
  </div>
  <div class="controls v3 duo">
   ${combatButton('mutate','flask',T('Мутация','Мутація','Mutation'))}
-  ${combatButton('ultimate','bolt',T(...ULTS[battle.p.id].n))}
+  ${combatButton('ultimate','bolt',ultName(battle.p))}
   ${combatButton('autofight',S.autofight?'pause':'sword',T('Авто-бой','Авто-бій','Auto-battle'),'','auto')}
  </div>
  </div>`;
@@ -218,9 +223,10 @@ export const ULTS=[
  {n:['Ложная смерть','Удавана смерть','Play Dead']},
  {n:['Щёчный залп','Щічний залп','Cheek Barrage']}
 ];
+export const ultName=f=>T(...(f.ult?.n||ULTS[f.id].n));
 export function gainAdr(f,v){
  if(!f||f.hp<=0)return;
- const was=f.adr;
+ const was=f.adr;v*=1+(f.E?.adr||0);
  f.adr=Math.min(100,f.adr+v);
  if(f.player&&was<100&&f.adr>=100){floating(f,T('УЛЬТА!','УЛЬТА!','ULT!'),Y,1.4);haptic('light')}
 }
@@ -230,9 +236,26 @@ function useUltimate(a,d){
  if(id===1){heal(a,a.max*.2);a.regen=4}
  if(id===5)a.skin=4;
  if(id===6){a.inv=1.6;heal(a,a.max*.1)}
- if(id===7){queueBurst(a,d,6,.55,.9);return}
- dash(a,d);
- strike(a,d,2.4,{sure:true,sureCrit:id===2});
+ /* финальная мутация древа меняет ульту: U — чем именно, um — насколько сильнее */
+ const U=a.E?.ultFx,um=1+(a.E?.ult||0);
+ if(U)a.fx.push(U);
+ if(id===7){queueBurst(a,d,6,.55*um,.9);if(!U)return}
+ if(U==='ult_hits')queueBurst(a,d,6,.65*um,.5);
+ else{
+  dash(a,d);const hp0=d.hp;
+  strike(a,d,2.4*um*(U==='ult_exec'?1+(1-d.hp/d.max):1),{sure:true,sureCrit:id===2||U==='ult_crit',pierce:U==='ult_pierce'?1:0});
+  if(U==='ult_leech')heal(a,Math.max(0,hp0-d.hp)*.12);
+ }
+ if(U==='ult_burn')dot(d,'burn',a,.6,5);
+ if(U==='ult_burnheal'){dot(d,'burn',a,.35,4);heal(a,a.max*.05)}
+ if(U==='ult_poison')dot(d,'ePo',a,.5,6);
+ if(U==='ult_bleed')dot(d,'eBl',a,.6,5);
+ if(U==='ult_barrier')a.bar=Math.max(a.bar,a.max*.08);
+ if(U==='ult_heal')heal(a,a.max*.08);
+ if(U==='ult_vanish')a.inv=Math.max(a.inv,1.6);
+ if(U==='ult_stun'){d.ccT=0;cc(d,'stun',1.3)}
+ if(U==='ult_slow')cc(d,'slow',4);
+ if(U==='ult_steal'){d.adr*=.5;steal(a,d)}
  a.adr=0;                                   /* удар ульты сам себя не заряжает */
  if(id===0)d.stun=Math.max(d.stun,1.2);
  if(id===3){d.bleed=5;d.bleedPower=Math.max(d.bleedPower,a.atk*.3)}
@@ -243,8 +266,8 @@ export function combatUltimate(){
  const p=b.p,e=b.e;
  if(p.stun>0||p.hp<=0)return;
  if(p.adr<100)return toast(T('Ульта копится от ударов и полученного урона','Ульта накопичується від ударів і отриманої шкоди','Ultimate charges as you hit and get hit'));
- b.log=T(...ULTS[p.id].n)+'!';
- floating(p,T(...ULTS[p.id].n).toUpperCase(),Y,1.6);
+ b.log=ultName(p)+'!';
+ floating(p,ultName(p).toUpperCase(),Y,1.6);
  b.flash=Math.max(b.flash||0,.2);b.shake=Math.max(b.shake||0,6);b.hitstop=Math.max(b.hitstop||0,.1);
  SFX.perfect();haptic('heavy');
  useUltimate(p,e);
@@ -279,13 +302,15 @@ export const BATTLE_STATUS=[
  ['bleed','BLEED',R],['poison','TOXIC','#a3ff44'],['stun','STUN',Y],
  ['regen','REGEN',G],['skin','ARMOR',C],['evasion','EVA+','#ffc95a'],
  ['inv','IMMUNE',C],['speed','SPD+',Y],['slow','SLOW','#7fd4ff'],
- ['suppress','HEAL−','#ff8f6b'],['guard','GUARD',C],['mutated','MUT',G]
+ ['suppress','HEAL−','#ff8f6b'],['guard','GUARD',C],['mutated','MUT',G],
+ ['burn',['ОГОНЬ','ВОГОНЬ','FIRE'],'#ff8a3c'],['ePo',['ЯД','ОТРУТА','VENOM'],'#8fe35a'],['eBl',['КРОВЬ','КРОВ','BLOOD'],R]
 ];
 export function statusChips(f){
  let out='';
  for(const [k,label,color] of BATTLE_STATUS){
-  if(f[k]>=.05)out+=`<span class="buff" style="color:${color};border-color:${color}66">${label} ${f[k].toFixed(1)}</span>`;
+  if(f[k]>=.05)out+=`<span class="buff" style="color:${color};border-color:${color}66">${Array.isArray(label)?T(...label):label} ${f[k].toFixed(1)}</span>`;
  }
+ if(f.bar>=1)out+=`<span class="buff" style="color:#e6dcc2;border-color:#e6dcc266">${T('ЩИТ','ЩИТ','SHIELD')} ${Math.round(f.bar)}</span>`;
  return out;
 }
 export function battleHUD(force=false){
@@ -346,7 +371,7 @@ export function battleHUD(force=false){
  if(parryBtn){
   const hint=!!(b.telegraph>0&&b.showHint);
   if(parryBtn.classList.contains('hint')!==hint)parryBtn.classList.toggle('hint',hint);
-  const perfect=!!(b.telegraph>0&&b.telegraph<=.16);
+  const perfect=!!(b.telegraph>0&&b.telegraph<=.16*(1+(p.E?.parryWin||0)));
   if(parryBtn.classList.contains('perfect')!==perfect)parryBtn.classList.toggle('perfect',perfect);
  }
  const pB=$('pBuffs'),eB=$('eBuffs');
@@ -386,6 +411,7 @@ export function heal(f,n){
  if(f.hp<=0)return;
  let cut=f.suppress>0?.15:1;
  if(f.mods?.healCut)cut=Math.min(cut,f.mods.healCut);
+ if(f.eHealCut)cut*=1-f.eHealCut;
  const value=n*cut;
  f.hp=Math.min(f.max,f.hp+value);
 }
@@ -401,6 +427,12 @@ export function steal(a,d){
 export function resolveFatal(f,other){
  if(f.hp>0)return false;
  if(f.immortal>0){f.hp=1;return false}
+ if(f.E?.revive&&!f.risen){
+  f.risen=true;f.hp=f.max*f.E.revive;f.inv=Math.max(f.inv,.8);
+  f.burn=f.ePo=f.eBl=f.bleed=f.poison=0;f.fx.push('revive');
+  floating(f,T('ИЗ ОГНЯ!','З ВОГНЮ!','FROM THE FLAMES!'),Y,1.5);battle.flash=Math.max(battle.flash||0,.25);
+  return false;
+ }
  if(f.once)return true;
  const badger=affinity(f,5),opossum=affinity(f,6);
  if(badger){
@@ -411,7 +443,7 @@ export function resolveFatal(f,other){
   return false;
  }
  if(opossum){
-  f.once=true;f.hp=f.max*.35*opossum;
+  f.once=true;f.hp=f.max*(.35*opossum+(f.E?.reviveUp||0));
   other.poison=5;other.poisonPower=f.atk*.23;
   f.inv=.8;
   floating(f,T('ВОЗРОЖДЕНИЕ','ВОСКРЕСІННЯ','REVIVE'),G);
@@ -423,6 +455,7 @@ export function strike(a,d,mult=1,opts={}){
  const b=battle;
  if(!b||a.hp<=0||d.hp<=0)return;
  const am=a.mods||neutralMods(), dm=d.mods||neutralMods();
+ if(d.E?.counter&&d.stun<=0&&Math.random()<d.E.counter.c&&a.inv<=0)hurt(a,d.atk*d.E.counter.m*(1-Math.min(.72,a.arm/100)));
  if(d.inv>0||d.guard>0||d.shield>0){
   if(d.shield>0)d.shield=0;
   floating(d,T('БЛОК','БЛОК','BLOCK'),C);
@@ -455,21 +488,26 @@ export function strike(a,d,mult=1,opts={}){
  /* rage rune + berserker passive */
  let rageBonus=am.rage||0;
  if(a.hp/a.max<.3)damage*=1+rageBonus;
+ const AE=a.E||{},DE=d.E||{};
+ if(a.firstE&&AE.first){damage*=1+AE.first;a.firstE=false}
+ if(a.hp/a.max<.35)damage*=1+(AE.low||0);
+ if(d.hp/d.max<.3)damage*=1+(AE.exec||0);
  let crit=!opts.noCrit&&Math.random()<a.crit/100;
  if(am.firstCrit&&a.firstStrike){crit=true;a.firstStrike=false}
  if(opts.sureCrit)crit=true;
- if(crit)damage*=1.75+affinity(a,2)*.28;
+ if(crit)damage*=1.75+affinity(a,2)*.28+(AE.critDmg||0);
  if(a.id===2&&d.id===0&&crit)damage*=1.7;
  damage*=1+(1-a.hp/a.max)*affinity(a,5)*.88;
  /* plague synergy: poison ignores healing */
  if(d.poison>0&&dm.poisonNoHeal)d.suppress=Math.max(d.suppress,.05);
- const armor=d.arm/100+affinity(d,1)*(d.id===1?0:.13);
+ const armor=(d.arm/100+affinity(d,1)*(d.id===1?0:.13))*(1-Math.min(1,(AE.pen||0)+(opts.pierce||0)));
  damage*=1-Math.min(.72,armor);
  if(d.skin>0)damage*=.7;
  if(a.id===0&&d.id===1)damage*=1.32;
  if(a.id===1&&d.id===2)damage*=1.15;
+ damage*=1-(DE.taken||0);
  damage=Math.max(1,Math.round(damage));
- d.hp-=damage;
+ {const ab=Math.min(d.bar,damage);d.bar-=ab;d.hp-=damage-ab}      /* сначала тратится костяной щит */
  a.hits=(a.hits||0)+1;
  gainAdr(a,damage/d.max*55);gainAdr(d,damage/d.max*80);
  if(d.player){d.combo=0;d.comboT=0}
@@ -494,7 +532,8 @@ export function strike(a,d,mult=1,opts={}){
   d.bleed=Math.max(d.bleed,3);
   d.bleedPower=Math.max(d.bleedPower,a.atk*.16*affinity(a,3)*am.bleed);
  }
- let reflect=affinity(d,1)*(a.id===2?.38:.12)+(d.skin>0?.15:0)+dm.reflect;
+ evoHit(a,d,damage);
+ let reflect=(DE.reflect||0)+affinity(d,1)*(a.id===2?.38:.12)+(d.skin>0?.15:0)+dm.reflect;
  if(reflect&&a.inv<=0){
   const value=Math.round(damage*reflect);
   a.hp-=value;floating(a,'−'+value,C);
@@ -509,6 +548,42 @@ export function strike(a,d,mult=1,opts={}){
   floating(d,'−'+echo,C,.9);
  }
  resolveFatal(d,a);resolveFatal(a,d);
+}
+/* ---------- эффекты мутаций древа ---------- */
+/* оглушение от мутаций не чаще раза в 3 с, чтобы врага нельзя было держать без хода */
+export function cc(f,kind,t){
+ t*=1-(f.E?.ccRes||0);
+ if(kind==='stun'){
+  if(f.ccT>0)return;
+  f.stun=Math.max(f.stun,t);f.ccT=3;
+  if(!f.player){battle.telegraph=0;battle.ultE=false}
+ }else f.slow=Math.max(f.slow,t);
+}
+/* ch: burn, ePo или eBl; p — доля атаки в секунду, t — сколько секунд */
+export function dot(d,ch,a,p,t){
+ const k=1-(d.E?.dotRes||0);
+ d[ch+'P']=Math.max(d[ch]>0?d[ch+'P']:0,a.atk*p*k);
+ d[ch]=Math.max(d[ch],t);
+}
+export function hurt(d,v){
+ if(d.inv>0)return;
+ const ab=Math.min(d.bar,v);d.bar-=ab;d.hp-=v-ab;
+}
+export function evoHit(a,d,damage){
+ const A=a.E;if(!A)return;
+ if(A.burn)dot(d,'burn',a,A.burn.p,A.burn.t);
+ if(A.poison)dot(d,'ePo',a,A.poison.p,A.poison.t);
+ if(A.bleed)dot(d,'eBl',a,A.bleed.p,A.bleed.t);
+ if(A.stunHit&&Math.random()<A.stunHit.c)cc(d,'stun',A.stunHit.t);
+ if(A.slowHit&&Math.random()<A.slowHit.c)cc(d,'slow',A.slowHit.t);
+ if(A.life)heal(a,damage*A.life);
+ if(A.antiheal)d.eHealCut=A.antiheal;
+ if(A.adrSteal){d.adr=Math.max(0,d.adr-A.adrSteal);a.adr=Math.min(100,a.adr+A.adrSteal)}
+ a.eHits=(a.eHits||0)+1;
+ for(const e of A.echo||[])if(a.eHits%e.n===0){
+  const v=Math.max(1,Math.round(damage*e.m));
+  hurt(d,v);a.fx.push('echo');floating(d,'−'+v,'#8fe35a',.95);
+ }
 }
 export function queueBurst(a,d,count,mult,stun=0){
  for(let i=0;i<count;i++){
@@ -530,7 +605,7 @@ export function combatAttack(charge=0){
  p.cd=(.78*(1+charge*.35))/effectiveSpeed(p);
  /* серия: удары с паузой меньше 1.8 с усиливают друг друга, пропущенный удар сбрасывает */
  p.combo=p.comboT>0?p.combo+1:1;p.comboT=1.8;
- const comboBonus=1+Math.min(.35,(p.combo-1)*.07);
+ const comboBonus=1+Math.min(.35+(p.E?.combo||0),(p.combo-1)*.07);
  SFX.whoosh(1);
  dash(p,e);p.attacks++;
  if(p.combo>=3)floating(p,'×'+p.combo+' +'+Math.round((comboBonus-1)*100)+'%',G,1.3);
@@ -577,11 +652,12 @@ export function combatParry(){
  if(b.parryCD>0||p.stun>0)return;
  b.parryCD=1.45;
  if(b.telegraph>0){
-  const perfect=b.telegraph<=.16;
+  const perfect=b.telegraph<=.16*(1+(p.E?.parryWin||0));
   b.telegraph=0;b.ai=1.5;
   const brokeUlt=!!b.ultE;b.ultE=false;
   p.guard=.55;e.stun=perfect?1.05:.8;dash(p,e);
-  strike(p,e,perfect?3.1:2.15,{sure:true,sureCrit:perfect});
+  strike(p,e,(perfect?3.1:2.15)*(1+(p.E?.parry||0)),{sure:true,sureCrit:perfect});
+  if(p.E?.healParry)heal(p,p.max*p.E.healParry);
   if(brokeUlt){e.adr=0;floating(e,T('УЛЬТА СОРВАНА','УЛЬТУ ЗІРВАНО','ULT BROKEN'),C,1.3)}
   b.log=perfect?T('ИДЕАЛЬНОЕ ПАРИРОВАНИЕ!','ІДЕАЛЬНЕ ПАРИРУВАННЯ!','PERFECT PARRY!')
    :T('Парирование!','Парирування!','Parry!');
@@ -694,6 +770,17 @@ export function updateFighter(f,other,dt){
   if(f.bleed>0)f.hp-=f.bleedPower*dt;
   if(f.poison>0)f.hp-=f.poisonPower*dt;
  }
+ if(f.inv<=0)for(const ch of ['burn','ePo','eBl'])if(f[ch]>0){
+  hurt(f,f[ch+'P']*dt);
+  f[ch]-=dt;if(f[ch]<=0){f[ch]=0;f[ch+'P']=0}
+ }
+ f.ccT=Math.max(0,f.ccT-dt);
+ if(f.E?.regen)heal(f,f.max*f.E.regen*dt);
+ if(f.E?.barrier){f.barT-=dt;if(f.barT<=0){f.barT=f.E.barrier.t;f.bar=Math.max(f.bar,f.max*f.E.barrier.v);f.fx.push('barrier')}}
+ if(f.E?.sting&&f.hp>0){
+  f.stingT-=dt;
+  if(f.stingT<=0){f.stingT=f.E.sting.t;hurt(other,f.atk*f.E.sting.m*(1-Math.min(.72,other.arm/100))*(1-(other.E?.taken||0)));f.fx.push('sting')}
+ }
  if(f.regen>0)heal(f,f.max*.04*dt);
  if(f.mods?.regen)heal(f,f.max*f.mods.regen*dt);
  if(affinity(f,3))heal(f,(f.max-f.hp)*.065*affinity(f,3)*dt);
@@ -789,7 +876,7 @@ export function updateBattle(dt){
     e.pre=0;
     if(b.ultE){
      b.ultE=false;
-     b.log=T('Ульта врага: ','Ульта ворога: ','Enemy ultimate: ')+T(...ULTS[e.id].n);
+     b.log=T('Ульта врага: ','Ульта ворога: ','Enemy ultimate: ')+ultName(e);
      b.shake=Math.max(b.shake||0,6);
      useUltimate(e,p);
     }else{
@@ -804,11 +891,11 @@ export function updateBattle(dt){
     e.attacks++;
     if(e.adr>=100){
      /* ульта врага всегда с предупреждением: её можно сорвать парированием */
-     b.ultE=true;b.telegraph=1.0;
+     b.ultE=true;b.telegraph=1.0*(1+(p.E?.parryWin||0));
      floating(e,T('УЛЬТА!','УЛЬТА!','ULT!'),R,1.4);
      SFX.telegraph();haptic('warning');
     }else if(e.attacks%3===0||Math.random()<.23){
-     b.telegraph=.82;
+     b.telegraph=.82*(1+(p.E?.parryWin||0));
      SFX.telegraph();
      haptic('warning');
     }else{

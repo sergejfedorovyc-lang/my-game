@@ -9,3 +9,7 @@ export const setPage=v=>(page=v);
 export const setMetaLeague=v=>(metaLeague=v);
 export const setMarketTab=v=>(marketTab=v);
 export const setRankTab=v=>(rankTab=v);
+/* экран эволюции: 0 — древо, 1 — геном и синтез; evoSheet — мутация, открытая в окне */
+export let evoTab=0,evoSheet=null;
+export const setEvoTab=v=>(evoTab=v);
+export const setEvoSheet=v=>(evoSheet=v);

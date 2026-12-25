@@ -1,10 +1,13 @@
 import { TG, tgAtLeast, uid } from './telegram.js';
 import { clamp, dayKey, unique } from './utils.js';
+import { BODY, BODY_MAX, TREES } from '../data/evolution.js';
 import { HEROES } from '../data/heroes.js';
 import { ENERGY_CAP, MAX_CHARGES, PARTS } from '../data/parts.js';
 import { RUNE_BY_ID } from '../data/runes.js';
 
-export const STORAGE = 'genesis_arena_v3_' + uid;
+/* ?lab=1 — песочница древа: отдельное сохранение, облако не трогаем, настоящий прогресс не меняется */
+export const LAB=typeof location!=='undefined'&&/[?&]lab=1\b/.test(location.search);
+export const STORAGE = 'genesis_arena_v3_' + uid + (LAB?'_lab':'');
 export const fresh = () => ({
  gold:1200,dna:400,gems:15,energy:15,energyProgress:1,
  energyTime:Date.now(),
@@ -14,6 +17,7 @@ export const fresh = () => ({
  ascend:Array(8).fill(0),
  skin:Array(8).fill(0),skinOwned:Array(8).fill(1),
  graft:Array.from({length:8},()=>({donor:-1,level:0,pity:0})),
+ evo:Array.from({length:8},()=>cleanEvo(null,-1)),
  inventory:[],
  chest:{queue:[],cap:80},
  slots:[null,null],runes:[null,null,null,null],runeOwned:[],second:false,
@@ -24,7 +28,25 @@ export const fresh = () => ({
  lots:[],auctionNext:0,
  messages:[]
 });
-export const SAVE_VERSION=6;
+export const SAVE_VERSION=7;
+/* древо эволюции: чинит запись одного героя, лишнее и невозможное отбрасывает (формат в js/game/evo.js) */
+export function cleanEvo(raw,i){
+ const out={p:'',s:'',b:BODY.map(p=>'--'.repeat(p.tiers.length)),free:raw&&Number(raw.free)===0?0:1};
+ const tree=i>=0?TREES[i]:null;
+ if(!raw||typeof raw!=='object'||!tree)return out;
+ if(tree.paths.some(p=>p.id===raw.p)){out.p=raw.p;out.s=(String(raw.s||'').match(/^[ab]{0,3}/)||[''])[0]}
+ const b=Array.isArray(raw.b)?raw.b:[];
+ out.b=BODY.map((part,pi)=>{
+  let str='',open=true;
+  for(let t=0;t<part.tiers.length;t++){
+   const side=String(b[pi]||'')[t*2],lv=parseInt(String(b[pi]||'')[t*2+1],16);
+   open=open&&(side==='a'||side==='b')&&lv>=1;
+   str+=open?side+Math.min(BODY_MAX,lv).toString(16):'--';
+  }
+  return str;
+ });
+ return out;
+}
 export function normalizeSave(raw){
  const base=fresh();
  if(!raw||typeof raw!=='object')return base;
@@ -47,6 +69,7 @@ export function normalizeSave(raw){
    level:Math.min(4,Math.max(0,Math.round(num(it.level,0)))),
    pity:Math.min(100,Math.max(0,num(it.pity,0)))};
  });
+ d.evo=Array.from({length:HEROES.length},(_,i)=>cleanEvo(Array.isArray(d.evo)?d.evo[i]:null,i));
  d.unlocked=Array.isArray(d.unlocked)?[...new Set(d.unlocked.filter(i=>Number.isInteger(i)&&i>=0&&i<HEROES.length))]:[];
  d.selected=clamp(Math.round(num(d.selected,0)),0,HEROES.length-1);
  d.team=arr(d.team,3).map(v=>clamp(Math.round(num(v,0)),0,HEROES.length-1));
@@ -125,32 +148,57 @@ export function saveSoon(){
  setTimeout(()=>{SAVE_QUEUED=false;save()},500);
 }
 /* ---------- cloud backup / export-import ---------- */
+/* Telegram хранит не больше 4096 знаков в одной ячейке, а с двадцатью трофеями сохранение длиннее.
+   Поэтому копия режется на куски: сначала пишутся куски в свободную половину (a или b), последней — шапка.
+   Если запись оборвалась, шапка всё ещё указывает на прошлую целую копию.
+   Старая ячейка genesis_save_v4 только читается. */
 export const CLOUD_KEY='genesis_save_v4';
+export const CLOUD_HEAD='genesis_save_v7',CLOUD_CHUNK=3000;
+let cloudHalf=null;
+export const checksum=str=>{let h=5381;for(let i=0;i<str.length;i++)h=(h*33^str.charCodeAt(i))>>>0;return h.toString(36)};
+const cloud=()=>tgAtLeast('6.9')?TG?.CloudStorage:null;
+const cloudSet=(cs,k,v)=>new Promise((ok,no)=>cs.setItem(k,v,err=>err?no(err):ok()));
+const cloudGet=(cs,k)=>new Promise(ok=>{try{cs.getItem(k,(err,val)=>ok(err?null:val||null))}catch{ok(null)}});
+export async function cloudWrite(cs,str){
+ if(!cloudHalf){try{cloudHalf=JSON.parse(await cloudGet(cs,CLOUD_HEAD)).half}catch{cloudHalf='b'}}   /* где лежит целая копия */
+ const half=cloudHalf==='a'?'b':'a',n=Math.ceil(str.length/CLOUD_CHUNK);
+ for(let i=0;i<n;i++)await cloudSet(cs,`${CLOUD_HEAD}_${half}${i}`,str.slice(i*CLOUD_CHUNK,(i+1)*CLOUD_CHUNK));
+ await cloudSet(cs,CLOUD_HEAD,JSON.stringify({half,n,sum:checksum(str)}));
+ cloudHalf=half;
+}
+export async function cloudRead(cs){
+ const head=await cloudGet(cs,CLOUD_HEAD);
+ if(head){
+  try{
+   const h=JSON.parse(head);let str='';
+   for(let i=0;i<h.n;i++)str+=await cloudGet(cs,`${CLOUD_HEAD}_${h.half}${i}`)||'';
+   if(checksum(str)===h.sum){cloudHalf=h.half==='b'?'b':'a';return str}
+  }catch{}
+ }
+ return cloudGet(cs,CLOUD_KEY);
+}
 export let cloudTimer=null;
 /* Cloud writes stay off until the first-launch restore has finished,
    otherwise a fresh save could overwrite a real backup from another device. */
 let cloudReady=false;
 export function enableCloud(){cloudReady=true;cloudPush()}
+let cloudBusy=false;
 export function cloudPush(){
- if(!cloudReady)return;
- const cs=tgAtLeast('6.9')?TG?.CloudStorage:null;
+ if(!cloudReady||LAB)return;
+ const cs=cloud();
  if(!cs?.setItem)return;
  clearTimeout(cloudTimer);
- cloudTimer=setTimeout(()=>{
-  try{cs.setItem(CLOUD_KEY,JSON.stringify(S),err=>{})}catch{}
+ cloudTimer=setTimeout(async()=>{
+  if(cloudBusy)return cloudPush();
+  cloudBusy=true;
+  try{await cloudWrite(cs,JSON.stringify(S))}catch{}
+  finally{cloudBusy=false}
  },1500);
 }
-export function cloudPull(){
- return new Promise(resolve=>{
-  const cs=tgAtLeast('6.9')?TG?.CloudStorage:null;
-  if(!cs?.getItem)return resolve(null);
-  try{
-   cs.getItem(CLOUD_KEY,(err,val)=>{
-    if(err||!val)return resolve(null);
-    const parsed=parseSave(val);
-    resolve(parsed&&Number(val.length)>40?parsed:null);
-   });
-  }catch{resolve(null)}
- });
+export async function cloudPull(){
+ const cs=LAB?null:cloud();
+ if(!cs?.getItem)return null;
+ const val=await cloudRead(cs);
+ return val&&val.length>40?parseSave(val):null;
 }
 export const setS=v=>(S=v);

@@ -13,7 +13,9 @@ import { adTick } from './game/ads.js';
 import { auctionTick, energyText, recoverEnergy, refreshDay } from './game/progress.js';
 import { overlayOpen } from './ui/dom.js';
 import { updateHeader } from './ui/header.js';
-import { battle, marketTab, page } from './ui/state.js';
+import { battle, evoSheet, evoTab, marketTab, page } from './ui/state.js';
+import { labStart, mountTreeStage, sheetLook } from './ui/tree.js';
+import { evoLook, hasTree } from './game/evo.js';
 import { render, timerText, updateView } from './ui/views.js';
 
 /* ============================================================
@@ -27,9 +29,12 @@ loadSave();
  if(Number.isInteger(hn)&&hn>=0&&hn<8){S.selected=hn;if(!S.unlocked.includes(hn))S.unlocked.push(hn)}
  /* ?all=1 — открыть всех восьми героев в пробной версии */
  if(new URLSearchParams(location.search).get('all')==='1')for(let i=0;i<8;i++)if(!S.unlocked.includes(i))S.unlocked.push(i)}
+labStart();
 refreshDay();recoverEnergy();auctionTick();save();
 setInterval(adTick,250);
 initEvents();
+/* окно мутации закрылось: 3D-холст возвращается на экран древа */
+document.addEventListener('evo-sheet-closed',()=>{if(page===1&&!evoTab&&!battle)mountTreeStage()});
 
 let last=performance.now();
 let portraitTime=0,hudTime=0,hidden=false;
@@ -53,9 +58,11 @@ function frame(now){
     }
    }
   }else{
-   if(stageCtx&&page===0&&!overlayOpen){
+   /* 3D-герой живёт на главном экране, на экране древа и в окне мутации */
+   const tree=page===1&&!evoTab&&hasTree(S.selected);
+   if(stageCtx&&(tree?!overlayOpen||evoSheet:page===0&&!overlayOpen)){
     const i=S.selected;
-    if(stage3D)drawCapsule(i,t,S.graft[i]?.donor??-1,skinOf(i),S.native[i]||0,S.ascend[i]||0,mutationCount());
+    if(stage3D)drawCapsule(i,t,S.graft[i]?.donor??-1,skinOf(i),S.native[i]||0,S.ascend[i]||0,mutationCount(),(tree&&sheetLook())||evoLook(i));
     else capsule(stageCtx,i,t,S.graft[i]?.donor??-1);
    }
    if(now-portraitTime>120){

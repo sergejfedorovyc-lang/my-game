@@ -3,7 +3,7 @@ import { combatAttack, combatBlock, combatJump, combatMutate, combatParry, comba
 import { applyDoubleReward, endBattle, leaveBattle } from './battle/result.js';
 import { T } from './core/i18n.js';
 import { icon } from './core/icons.js';
-import { S, parseSave, save, setS } from './core/save.js';
+import { LAB, S, parseSave, save, setS } from './core/save.js';
 import { TG, tgAtLeast, uid, username } from './core/telegram.js';
 import { $, clamp, dayKey, fmt, unique, DEBUG } from './core/utils.js';
 import { C, G, Y } from './data/colors.js';
@@ -16,7 +16,8 @@ import { DAILY, addEnergy, bidLot, dailyModal, listModal, removeItem, updateSell
 import { available, getItem, hasSlot, maxLeague, partMaxCharges, partPrice, skinOwned } from './game/rules.js';
 import { btn, closeModal, error, modal, overlayOpen, toast } from './ui/dom.js';
 import { floatDelta, snapshotResources, updateHeader } from './ui/header.js';
-import { adRunning, battle, page, setDonor, setMarketTab, setMetaLeague, setPage, setRankTab } from './ui/state.js';
+import { adRunning, battle, page, setDonor, setEvoSheet, setEvoTab, setMarketTab, setMetaLeague, setPage, setRankTab } from './ui/state.js';
+import { evoGrow, evoSwap, labBody, labClear, labForm, labLeague, openNode, resetDo, resetModal } from './ui/tree.js';
 import { ascendView, commit, exportModal, importModal, render, runesView, skinsView, updateView } from './ui/views.js';
 
 /* ---------- shared action handler ---------- */
@@ -115,6 +116,22 @@ export async function handleAction(action,v){
    S.slots[+slot]=id;chestRemove(id);closeModal();haptic('success');SFX.success();
    save();updateView();updateHeader();break;
   }
+
+  /* ---------- древо эволюции ---------- */
+  case 'evoOpen':setEvoTab(0);setPage(1);render(true);break;
+  case 'evoTab':closeModal();setEvoTab(n?1:0);if(page!==1)setPage(1);render(true);break;
+  case 'evoGoose':heroSelect(0);break;
+  case 'evoNode':openNode(v);break;
+  case 'evoGrow':if(evoGrow(v)){save();updateView();updateHeader();openNode(v)}break;
+  case 'evoSwap':if(evoSwap(v)){save();updateView();updateHeader();openNode(v)}break;
+  case 'evoReset':resetModal();break;
+  case 'evoResetDo':
+   if(v==='ad')showAd(()=>{resetDo(true);commit()},true);
+   else{resetDo(false);commit()}
+   break;
+  case 'labForm':case 'labBody':case 'labClear':case 'labLeague':
+   if(!LAB)return;
+   ({labForm,labBody,labClear,labLeague})[action](action==='labLeague'?n:v);commit();break;
 
   case 'native':upgrade();break;
   case 'synth':synthesis();break;
@@ -379,7 +396,8 @@ export async function handleAction(action,v){
 
   case 'double':{
    if(!battle?.award?.win||battle.award.doubled)return;
-   if(S.premium)applyDoubleReward();else showAd(applyDoubleReward,true);
+   const key=v==='dna'?'dna':'gold';
+   if(S.premium)applyDoubleReward(key);else showAd(()=>applyDoubleReward(key),true);
    break;
   }
 

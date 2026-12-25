@@ -13,6 +13,7 @@
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { addGear, gearList } from './gear.js';
+import { attachEvo, evoAsset, evoFrame, evoSkip, evoTint } from './evo3d.js';
 import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
 import { clone as skeletonClone } from '../vendor/addons/SkeletonUtils.js';
 export { gearList };
@@ -326,16 +327,17 @@ function skinColor(hex,skin){
 }
 
 /* ---------- сборка ---------- */
-export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0}={}){
+export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look=''}={}){
  const d={...HERO3D[id]};
  for(const k of ['fur','fur2','belly','stripe','face'])if(d[k])d[k]=skinColor(d[k],skin);
  const accent=donor>=0?HERO3D[donor].accent:d.accent;
  const root=new THREE.Group();
  const rig={root,id,body:null,head:null,tail:null,tailPart:null,legs:[],arms:[],accent,flash:[],parts:[],wounds:[],skeleton:null,hp:1,
-  eyes:[],shells:[],spin:[],seed:id*1.37,mut};
+  eyes:[],shells:[],spin:[],seed:id*1.37,mut,look,skip:evoSkip(look),evo:null};
  CUR=rig;
  const gk=HERO_GLB[id];
  if(gk&&!code&&!ASSETS[gk])ensureAsset(gk);
+ if(look&&gk&&!code)evoAsset(gk);                       /* детали мутаций лежат в отдельном файле и грузятся, только когда нужны */
  if(gk&&ASSETS[gk]&&!code)buildGLB(rig,gk);
  else if(d.kind==='goose')buildGoose(rig,d,accent);
  else if(d.kind==='owl')buildOwl(rig,d,accent);
@@ -343,6 +345,7 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0}={})
  CUR=null;
  addGear(rig,d,accent,lvl,star);
  seat(root);
+ if(look&&rig.glb)attachEvo(rig,gk);
  /* свои копии материалов у каждой модели: вспышка удара не красит соперника того же вида */
  const copies=new Map();
  root.traverse(o=>{
@@ -355,6 +358,7 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0}={})
   /* три звезды: металл становится золотым */
   if(star>=3&&m.metalness>.5)m.color.lerp(new THREE.Color('#d9b45c'),.75);
  }
+ if(rig.evo)evoTint(rig);
  if(!rig.glb){bake(root);addShells(rig)}
  root.userData.rig=rig;
  return root;
@@ -683,6 +687,7 @@ function animateGLB(rig,root,s){
  if(s.adr!=null&&(rig.prevAdr||0)>=99&&s.adr<5)A.ult?.reset().play();
  rig.prevAct=act;rig.prevHit=hit;rig.prevAdr=s.adr;
  rig.mixer.update(dt);
+ if(rig.evo)evoFrame(rig,t,dt,s);
  if(s.dead)root.rotation.x=Math.min(1.45,(root.rotation.x||0)+.08);else root.rotation.x=0;
  const bl=((t+rig.seed)*.31)%1;
  for(const e of rig.eyes)e.scale.y=bl<.035?.15:1;

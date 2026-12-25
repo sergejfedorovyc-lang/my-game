@@ -10,11 +10,13 @@ import { HEROES, LEAGUE_COLORS, nameOf, passive, short } from '../data/heroes.js
 import { ASCEND_COST, ASCEND_DNA, DNA_COST, NATIVE_COST, PARTS, SYN_CHANCE, SYN_COST } from '../data/parts.js';
 import { RUNES, RUNE_BY_ID, SKIN_NAMES, SKIN_PRICE, SYNERGIES } from '../data/runes.js';
 import { BOT_NAMES } from '../game/progress.js';
-import { available, currentStats, getItem, hasSlot, league, leagueName, partName, partPrice, skinOwned } from '../game/rules.js';
+import { LEAGUES, available, dropChance, getItem, hasSlot, league, leagueName, partName, partPrice, skinOwned } from '../game/rules.js';
+import { evoCount, evoName, evoUlt, hasTree, heroStats, pathOf } from '../game/evo.js';
 import { btn, modal, segment, statBar } from './dom.js';
 import { gearList } from '../render3d/gear.js';
 import { footer, header, updateHeader } from './header.js';
-import { battle, donor, marketTab, metaLeague, page, rankTab, setDonor } from './state.js';
+import { battle, donor, evoTab, marketTab, metaLeague, page, rankTab, setDonor } from './state.js';
+import { treeView } from './tree.js';
 
 export function heroRoster(){
  return `<div class="roster" id="roster">
@@ -29,8 +31,8 @@ export function heroRoster(){
 }
 export function stats(i,preview=false){
  const lv=S.native[i];
- const h=currentStats(i,lv);
- const next=(preview&&lv<5)?currentStats(i,lv+1):null;
+ const h=heroStats(i,lv);
+ const next=(preview&&lv<5)?heroStats(i,lv+1):null;
  const fmtV=(k,v,color,key)=>{
   const up=next&&key?`<span class="up">+${key(next)}</span>`:'';
   return `<div class="stat"><span>${k}</span><b style="color:${color}">${v}</b>${up}</div>`;
@@ -39,9 +41,9 @@ export function stats(i,preview=false){
  ${fmtV('HP',h.hp,G,x=>fmt(x.hp-h.hp))}
  ${fmtV('ATK',h.atk,R,x=>fmt(x.atk-h.atk))}
  ${fmtV('ARM',h.arm.toFixed(1)+'%',C,x=>(x.arm-h.arm).toFixed(1))}
- ${fmtV('SPD',h.spd,Y,x=>(x.spd-h.spd).toFixed(2))}
- ${fmtV('EVA',h.eva+'%','#ffc95a',x=>fmt(x.eva-h.eva))}
- ${fmtV('CRIT',h.crit+'%','#ff7852',x=>fmt(x.crit-h.crit))}
+ ${fmtV('SPD',+h.spd.toFixed(2),Y,x=>(x.spd-h.spd).toFixed(2))}
+ ${fmtV('EVA',+h.eva.toFixed(1)+'%','#ffc95a',x=>fmt(x.eva-h.eva))}
+ ${fmtV('CRIT',+h.crit.toFixed(1)+'%','#ff7852',x=>fmt(x.crit-h.crit))}
  </div>`;
 }
 export function mutationSlots(){
@@ -58,7 +60,7 @@ export function mutationSlots(){
  }).join('')}</div>`;
 }
 export function capsuleView(){
- const i=S.selected,g=S.graft[i];
+ const i=S.selected,g=S.graft[i],tree=hasTree(i)?pathOf(i):null,ult=evoUlt(i);
  return `
  <div class="hero-wrap">
  <div class="fx-layer"></div>
@@ -66,11 +68,11 @@ export function capsuleView(){
  <canvas id="capsuleCanvas"></canvas>
  <div class="stage-hud">
  <span class="badge green" style="background:#07140fbb"><i class="live"></i> CRYO / ${String(i+1).padStart(2,'0')}</span>
- <span class="badge" style="background:#07140fbb;color:${g.donor>=0?C:G}">${g.donor>=0?'HYBRID':'STABLE'}</span>
+ <span class="badge" style="background:#07140fbb;color:${tree?tree.color:g.donor>=0?C:G}">${tree?T(...tree.role):g.donor>=0?'HYBRID':'STABLE'}</span>
  </div>
  <div class="stage-bottom">
  <div><div class="label green">GENOME // LV.${S.native[i]}</div>
- <h1 class="hero-name">${nameOf(i)}</h1></div>
+ <h1 class="hero-name">${evoName(i)||nameOf(i)}</h1></div>
  <div class="badge" style="background:#07140fdd;color:${HEROES[i].color}">
  ${icon(g.donor>=0?'dna':'claw',16)}
  ${g.donor>=0?short(g.donor)+' +'+g.level:'BIO-X'}
@@ -79,6 +81,8 @@ export function capsuleView(){
  <div class="card">
  ${stats(i,true)}
  <div class="small muted mt-3">${passive(i)}</div>
+ ${ult?`<div class="small gold mt-2">${icon('bolt',16)} ${T(...ult.n)}: ${T(...ult.d)}</div>`:''}
+ ${hasTree(i)?`<button class="evo-open mt-3" data-a="evoOpen">${icon('dna',18,G)}<span class="grow">${evoCount(i)?T(`Древо эволюции: мутаций ${evoCount(i)}`,`Древо еволюції: мутацій ${evoCount(i)}`,`Evolution tree: ${evoCount(i)} mutations`):T('Выбери, кем станет гусь: три направления','Обери, ким стане гусак: три напрямки','Choose what the goose becomes: three directions')}</span>${icon('arrow',16)}</button>`:''}
  ${g.donor>=0?`<div class="small cyan mt-2">${icon('dna',16)} ${short(g.donor)} · ${passive(g.donor)}</div>`:''}
  </div>
  <div class="section-title mt-4">
@@ -101,11 +105,19 @@ export function capsuleView(){
  </button>
  <div class="between tiny muted" style="margin-top:8px">
  <span>${T('Победа','Перемога','Victory')}: +30 MMR</span>
- <span>${T('Шанс трофея','Шанс трофея','Drop rate')}: ${[15,25,35,45][league()]}%</span></div>
+ <span>${T('Шанс трофея','Шанс трофея','Drop rate')}: ${Math.round(dropChance(league())*100)}%</span></div>
  </div>
  </div>`;
 }
 export function evolutionView(){
+ return `
+ <div class="section-title"><h2>${T('Эволюция','Еволюція','Evolution')}</h2>
+ <span class="badge green">GENE LAB / 02</span></div>
+ ${segment([T('Древо','Древо','Tree'),T('Геном и синтез','Геном і синтез','Genome and synthesis')],evoTab,'evoTab')}
+ <div class="mt-3">${heroRoster()}</div>
+ ${evoTab?genomeView():treeView(S.selected)}`;
+}
+export function genomeView(){
  const i=S.selected,lv=S.native[i],g=S.graft[i];
  if(g.donor>=0)setDonor(g.donor);
  if(donor===i)setDonor((i+1)%8);
@@ -113,11 +125,8 @@ export function evolutionView(){
  const cats=S.inventory.filter(p=>PARTS[p.type].donor===donor&&p.q>0);
  const nextHero=HEROES.findIndex((h,j)=>!available(j)&&j!==i);
  const curL=league();
- const needMmr=curL>=3?0:[300,600,1000][curL]-Math.max(...S.mmr);
+ const needMmr=curL>=3?0:LEAGUES[curL+1].mmr-Math.max(...S.mmr);
  return `
- <div class="section-title"><h2>${T('Эволюция','Еволюція','Evolution')}</h2>
- <span class="badge green">GENE LAB / 02</span></div>
- ${heroRoster()}
  ${nextHero>=0?`<div class="card next-unlock" style="margin-top:10px">
   <div class="row">
    <div style="width:58px;flex:0 0 58px"><canvas data-hero="${nextHero}" style="width:58px;height:55px"></canvas></div>
@@ -232,7 +241,7 @@ export function marketView(){
  <div class="mt-3">${marketTab?auctionView():shopView()}</div>`;
 }
 export function ratingsView(){
- const rows=BOT_NAMES.map((n,i)=>({name:n,value:Math.max(12,1460-i*121)}));
+ const rows=BOT_NAMES.map((n,i)=>({name:n,value:Math.max(12,3480-i*290)}));
  rows.push({name:username,value:S.mmr[0],me:true});
  rows.sort((a,b)=>b.value-a.value);
  return `
@@ -240,9 +249,8 @@ export function ratingsView(){
  <div class="between"><span class="display text-lg">${leagueName(league(S.mmr[0]))}</span>
  <b class="green">${S.mmr[0]} MMR</b></div>
  <div class="my-3">${statBar(
- league(S.mmr[0])===3?100:
- (S.mmr[0]-[0,300,600][league(S.mmr[0])])/
- [300,300,400][league(S.mmr[0])]*100)}</div>
+ league()>=LEAGUES.length-1?100:
+ (S.mmr[0]-LEAGUES[league()].mmr)/(LEAGUES[league()+1].mmr-LEAGUES[league()].mmr)*100)}</div>
  ${DEBUG?btn('TEST · +150 MMR','testMmr','','cyanbtn full'):''}
  </div>
  <div class="card">
@@ -255,7 +263,7 @@ export function ratingsView(){
 export function metaView(){
  const rng=seeded(900+metaLeague);
  const picks=HEROES.map(()=>rng()+.55),total=picks.reduce((a,b)=>a+b,0);
- return `<select id="metaLeague">${[0,1,2,3].map(i=>
+ return `<select id="metaLeague">${LEAGUES.map((_,i)=>
  `<option value="${i}" ${i===metaLeague?'selected':''}>${leagueName(i)}</option>`).join('')}</select>
  <p class="tiny muted my-3">${T('Демонстрационная статистика','Демонстраційна статистика','Simulated statistics')}</p>
  ${HEROES.map((h,i)=>{

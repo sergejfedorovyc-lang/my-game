@@ -134,16 +134,18 @@ function buildCapsuleScene(){
  const base=new THREE.Mesh(new THREE.CylinderGeometry(R*1.25,R*1.35,.32,48),metalMat('#262d35'));base.position.y=.16;base.receiveShadow=true;base.castShadow=true;s.add(base);
  const top=new THREE.Mesh(new THREE.CylinderGeometry(R*1.2,R*1.12,.3,48),metalMat('#262d35'));top.position.y=H+.32;s.add(top);
  for(const y of [.33,H+.18]){const ring=new THREE.Mesh(new THREE.TorusGeometry(R*1.08,.035,10,64),glowMat(0x45e36a,2.4));ring.rotation.x=Math.PI/2;ring.position.y=y;s.add(ring)}
+ const struts=cap.struts=new THREE.Group();s.add(struts);
  for(const a of [0,Math.PI*.5,Math.PI,Math.PI*1.5]){
   const strut=new THREE.Mesh(new THREE.BoxGeometry(.09,H,.09),metalMat('#39424c',.4));
-  strut.position.set(Math.cos(a+.78)*R*1.12,H/2+.32,Math.sin(a+.78)*R*1.12);strut.castShadow=true;s.add(strut);
+  strut.position.set(Math.cos(a+.78)*R*1.12,H/2+.32,Math.sin(a+.78)*R*1.12);strut.castShadow=true;struts.add(strut);
  }
+ const shell=cap.shell=new THREE.Group();s.add(shell);         /* стекло, жидкость и стойки: у крупного мутанта капсула раскрыта */
  const glass=new THREE.Mesh(new THREE.CylinderGeometry(R,R,H,48,1,true),
   new THREE.MeshPhysicalMaterial({color:0x9effd0,transparent:true,opacity:.12,roughness:.04,metalness:0,clearcoat:1,side:THREE.DoubleSide,depthWrite:false}));
- glass.position.y=H/2+.32;s.add(glass);
+ glass.position.y=H/2+.32;shell.add(glass);
  const liquid=new THREE.Mesh(new THREE.CylinderGeometry(R*.97,R*.97,H*.96,40),
   new THREE.MeshStandardMaterial({color:0x1d8f4a,emissive:0x0d4f28,emissiveIntensity:.5,transparent:true,opacity:.2,depthWrite:false}));
- liquid.position.y=H/2+.3;s.add(liquid);
+ liquid.position.y=H/2+.3;shell.add(liquid);
  /* пузыри */
  const N=40,bub=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8),
   new THREE.MeshStandardMaterial({color:0xc8ffe0,emissive:0x5dff9a,emissiveIntensity:.6,transparent:true,opacity:.55,depthWrite:false}),N);
@@ -167,17 +169,33 @@ export function mountCapsule(stage){
  r.domElement.style.cssText='';
  return true;
 }
-export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0){
+/* насколько герой с мутациями выступает в стороны и вверх (в единицах капсулы) */
+const _box=new THREE.Box3();
+function heroReach(hero){
+ hero.updateMatrixWorld(true);_box.makeEmpty();
+ hero.traverse(o=>{if(o.isMesh&&!o.userData.fx&&o.visible){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();_box.union(_b2.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld))}});
+ return Math.max(Math.abs(_box.min.x),Math.abs(_box.max.x),Math.abs(_box.min.z),Math.abs(_box.max.z),(_box.max.y-.33)/2.1);
+}
+const _b2=new THREE.Box3();
+/* крупный мутант не помещается под стекло: капсула раскрывается, камера отходит */
+function fitCapsule(reach){
+ const open=reach>1.02;
+ cap.shell.visible=cap.struts.visible=!open;
+ cap.camera.position.z=open?Math.min(8.6,6.2+Math.max(0,reach-1)*2.6):6.2;
+ cap.camera.position.y=open?1.4:1.25;cap.camera.lookAt(0,open?1.1:1,0);
+}
+export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
  const r=getRenderer();if(!r||!cap.scene||!r.domElement.isConnected)return;
  const el=r.domElement,w=el.clientWidth;if(!w)return;
  const h=el.clientHeight||w*290/360;
  sizeTo(el,w,h);
  if(Math.abs(cap.camera.aspect-w/h)>.001){cap.camera.aspect=w/h;cap.camera.updateProjectionMatrix()}
- const key=id+'|'+donor+'|'+skin+'|'+lvl+'|'+star+'|'+mut+'|'+ASSETS.rev;
+ const key=id+'|'+donor+'|'+skin+'|'+lvl+'|'+star+'|'+mut+'|'+look+'|'+ASSETS.rev;
  if(cap.key!==key){
   if(cap.hero){cap.scene.remove(cap.hero);disposeHero(cap.hero)}
-  cap.hero=buildHero(id,{skin,donor,lvl,star,mut});cap.hero.position.set(0,.33,0);
+  cap.hero=buildHero(id,{skin,donor,lvl,star,mut,look});cap.hero.position.set(0,.33,0);
   cap.hero.scale.setScalar(.8);
+  fitCapsule(look?heroReach(cap.hero):0);
   cap.scene.add(cap.hero);cap.key=key;
  }
  cap.hero.rotation.y=Math.sin(t*.45)*.55-.25;
@@ -318,10 +336,10 @@ export function drawArena(b,t,skins){
  const dt=ar.lastT?Math.min(.05,Math.max(0,t-ar.lastT)):0;ar.lastT=t;
  const fighters=[['p',b.p],['e',b.e]];
  for(const [slot,f] of fighters){
-  const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+(f.mut||0)+'|'+ASSETS.rev;
+  const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+(f.mut||0)+'|'+(f.look||'')+'|'+ASSETS.rev;
   if(ar.keys[slot]!==key){
    if(ar.models[slot]){ar.scene.remove(ar.models[slot]);disposeHero(ar.models[slot])}
-   ar.models[slot]=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor,lvl:f.lvl||0,star:f.star||0,mut:f.mut||0});
+   ar.models[slot]=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor,lvl:f.lvl||0,star:f.star||0,mut:f.mut||0,look:f.look||''});
    ar.models[slot].scale.setScalar(.88);
    ar.scene.add(ar.models[slot]);ar.keys[slot]=key;
   }
@@ -365,8 +383,8 @@ export function drawArena(b,t,skins){
    ============================================================ */
 let pr=null;
 const portraitCache=new Map();
-export function portrait(id,skin,donor,lvl=0,star=0,w=160,h=150){
- const key=id+'|'+skin+'|'+donor+'|'+lvl+'|'+star+'|'+w+'x'+h+'|'+ASSETS.rev;
+export function portrait(id,skin,donor,lvl=0,star=0,w=160,h=150,look=''){
+ const key=id+'|'+skin+'|'+donor+'|'+lvl+'|'+star+'|'+look+'|'+w+'x'+h+'|'+ASSETS.rev;
  if(portraitCache.has(key))return portraitCache.get(key);
  if(!use3D())return null;
  try{
@@ -380,7 +398,7 @@ export function portrait(id,skin,donor,lvl=0,star=0,w=160,h=150){
    pr={r,s,cam};
   }
   pr.r.setSize(w,h,false);pr.cam.aspect=w/h;pr.cam.updateProjectionMatrix();
-  const hero=buildHero(id,{skin,donor,lvl,star});
+  const hero=buildHero(id,{skin,donor,lvl,star,look});
   const tall=HERO3D[id].kind!=='mammal'||HERO3D[id].name==='hamster';
   if(w>200){                                  /* превью в лаборатории: герой целиком */
    if(HERO3D[id].kind==='goose'){pr.cam.position.set(2.1,1.35,6.6);pr.cam.lookAt(.25,1.02,0)}

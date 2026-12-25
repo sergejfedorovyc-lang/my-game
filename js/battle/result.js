@@ -9,7 +9,7 @@ import { R, Y } from '../data/colors.js';
 import { HEROES } from '../data/heroes.js';
 import { DROP } from '../data/parts.js';
 import { storeTrophy } from '../game/progress.js';
-import { league, leagueName, maxLeague, newPart } from '../game/rules.js';
+import { LEAGUES, LOSS_DNA, dropChance, league, leagueName, maxLeague, newPart } from '../game/rules.js';
 import { btn, closeModal, modal } from '../ui/dom.js';
 import { snapshotResources, updateHeader } from '../ui/header.js';
 import { battle, setBattle, setPage } from '../ui/state.js';
@@ -18,14 +18,16 @@ import { commit, itemCard } from '../ui/views.js';
 /* ------------------ END BATTLE / REWARDS ------------------ */
 export function computeAward(win){
  const b=battle,rank=b.rank;
- const delta=win?30:-[0,15,30,38][rank];
- const award={win,gold:0,dna:0,loot:[],delta,doubled:false,
-  goldBase:Math.round(100*[1,1.3,1.7,2.5][rank]*b.goldBonus),
-  dnaBase:35};
+ const L=LEAGUES[rank],mods=b.allies[0]?.mods;
+ const delta=win?30:-L.loss;
+ /* руна «Купюра вора» (+20% золота) и её синергия (+10% трофея) считаются здесь */
+ const award={win,gold:0,dna:win?0:LOSS_DNA,loot:[],delta,doubled:false,
+  goldBase:Math.round(L.gold*b.goldBonus*(mods?.gold||1)),
+  dnaBase:L.dna};
  if(!win)return award;
  award.gold=award.goldBase;award.dna=award.dnaBase;
  for(const k of b.kills){
-  if(Math.random()<[.15,.25,.35,.45][rank]){
+  if(Math.random()<dropChance(rank)+(mods?.drop||0)){
    award.loot.push(newPart(pick(DROP[k.id]),k.donor));
   }
  }
@@ -71,8 +73,8 @@ export function showResult(){
   setTimeout(()=>{if(battle&&battle.award===a)draw()},1050);
   return;
  }
- const bonusNote=a.rewardedBonus?T('×2 золота уже начислено','×2 золота вже нараховано','×2 gold applied'):
-  (a.win?T('Бонус ×2 доступен за рекламу','Бонус ×2 доступний за рекламу','×2 bonus available via ad'):'');
+ const bonusNote=a.rewardedBonus?(a.doubledKey==='dna'?T('×2 ДНК уже начислено','×2 ДНК вже нараховано','×2 DNA applied'):T('×2 золота уже начислено','×2 золота вже нараховано','×2 gold applied')):
+  (a.win&&!S.premium?T('Удвоить можно что-то одно, за рекламу','Подвоїти можна щось одне, за рекламу','Double one of them by watching an ad'):'');
  modal(a.win?T('ПОБЕДА','ПЕРЕМОГА','VICTORY'):
  T('ПОРАЖЕНИЕ','ПОРАЗКА','DEFEAT'),`
  <div class="card text-center">
@@ -81,13 +83,14 @@ export function showResult(){
  <p class="small muted my-2">${leagueName(league())} · ${S.mmr[0]} MMR</p>
  ${a.win?`<div class="row justify-center text-xl my-3">
  <b class="gold">${icon('gold',21)} +<span class="counter" id="resGold" data-v="${a.goldBase}">${fmt(a.gold)}</span></b>
- <b class="green">${icon('dna',21)} +<span class="counter" id="resDna" data-v="${a.dnaBase}">${fmt(a.dnaBase)}</span></b></div>`:''}
+ <b class="green">${icon('dna',21)} +<span class="counter" id="resDna" data-v="${a.dnaBase}">${fmt(a.dna)}</span></b></div>`:
+ `<p class="green text-xl my-3">${icon('dna',21)} +${a.dna} <span class="small muted">${T('ДНК за бой','ДНК за бій','DNA for the fight')}</span></p>`}
  </div>
  ${a.loot.map(p=>`<div class="mt-3">${itemCard(p,'',true)}</div>`).join('')}
  ${a.win&&!a.loot.length?`<p class="small muted text-center my-3">${T('Трофей не выпал','Трофей не випав','No trophy dropped')}</p>`:''}
- ${a.win&&!a.doubled?`<div class="my-3">${btn(S.premium?
- T('×2 Золота · Premium','×2 Золота · Premium','×2 Gold · Premium'):
- T('×2 Золота (Реклама)','×2 Золота (Реклама)','×2 Gold (Ad)'),'double','','cyanbtn full')}</div>`:''}
+ ${a.win&&!a.doubled?`<div class="row my-3">
+ ${btn(`×2 ${T('золото','золото','gold')} ${icon('gold',15,Y)}`,'double','gold','cyanbtn grow')}
+ ${btn(`×2 ${T('ДНК','ДНК','DNA')} ${icon('dna',15,'#45e36a')}`,'double','dna','cyanbtn grow')}</div>`:''}
  ${bonusNote?`<p class="note text-center mb-3">${bonusNote}</p>`:''}
  <div class="mt-3">${btn(T('В капсулу','До капсули','Back to capsule'),'finish','','greenbtn full')}</div>
  <div class="between mt-3" style="padding:0 4px">
@@ -112,12 +115,12 @@ export function cutIn(a){
  SFX.win();
  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),240)},900);
 }
-export function applyDoubleReward(){
+export function applyDoubleReward(key='gold'){
  if(!battle?.award?.win||battle.award.doubled)return;
  const a=battle.award;
- a.doubled=true;a.rewardedBonus=true;
- const extra=a.goldBase;
- S.gold+=extra;a.gold+=extra;
+ a.doubled=true;a.rewardedBonus=true;a.doubledKey=key==='dna'?'dna':'gold';
+ if(key==='dna'){S.dna+=a.dnaBase;a.dna+=a.dnaBase}
+ else{S.gold+=a.goldBase;a.gold+=a.goldBase}
  closeModal();
  haptic('success');sound(1100,.2);
  save();updateHeader();

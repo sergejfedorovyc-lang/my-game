@@ -7,6 +7,7 @@ import { $ } from '../core/utils.js';
 import { G } from '../data/colors.js';
 import { HEROES } from '../data/heroes.js';
 import { skinOf } from '../game/rules.js';
+import { evoLook } from '../game/evo.js';
 import { overlayOpen } from '../ui/dom.js';
 import { battle } from '../ui/state.js';
 
@@ -148,7 +149,8 @@ export let capsuleBg=null,arenaBg=null;
 export let stage3D=false;
 export function mountArt(){
  stageCtx=makeCanvas($('capsuleCanvas'),360,290);
- stage3D=!!$('stage')&&mountCapsule($('stage'));
+ const stage=$('stage')||$('evoStage');
+ stage3D=!!stage&&mountCapsule(stage);
  portraitContexts=[];
  portraitRO?.disconnect();
  const els=document.querySelectorAll('canvas[data-hero]');
@@ -171,7 +173,7 @@ export function mountArt(){
  const gp=$('gearPreview');
  if(gp){
   const id=+gp.dataset.id,lvl=+gp.dataset.lvl;
-  const img=portrait(id,skinOf(id),S.graft[id]?.donor??-1,lvl,S.ascend[id]||0,320,240);
+  const img=portrait(id,skinOf(id),S.graft[id]?.donor??-1,lvl,S.ascend[id]||0,320,240,evoLook(id));
   if(img){gp.width=320;gp.height=240;gp.getContext('2d').drawImage(img,0,0)}
   else gp.closest('.gear-view')?.remove();
  }
@@ -182,7 +184,7 @@ export function drawPortraits(t){
   if(visible===false)continue;
   c.clearRect(0,0,80,75);
   glow(c,40,39,45,HEROES[id].color);
-  const img=portrait(id,skinOf(id),S.graft[id]?.donor??-1,S.native[id]||0,S.ascend[id]||0);   /* 3D snapshot, cached */
+  const img=portrait(id,skinOf(id),S.graft[id]?.donor??-1,S.native[id]||0,S.ascend[id]||0,160,150,evoLook(id));   /* 3D snapshot, cached */
   if(img)c.drawImage(img,0,0,80,75);
   else fighter(c,id,40,80,.395,t+id*.7,{donor:S.graft[id]?.donor??-1,skin:skinOf(id)});
  }

@@ -152,7 +152,10 @@ export function beginBattle(paid=false){
  $('main').classList.add('battle-mode');
 
  const v3=fight3D();
- if(v3)makeSpace(battle);
+ if(v3){
+  makeSpace(battle);
+  if(!S.tips3d&&S.autofight)S.autofight=battle.af=false;     /* первый объёмный бой игрок ведёт сам, чтобы попробовать управление */
+ }
  $('main').innerHTML=v3?pad3D():`
  <div class="battle-screen">
  <div class="between">

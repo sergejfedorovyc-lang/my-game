@@ -50,7 +50,7 @@
 .slots3 .btn{padding:6px 9px;font-size:11px;background:#121820d9;touch-action:none;text-align:left;justify-content:flex-start}
 .slots3 .btn.active{border-color:#45e36a88;color:#c8ffc0}
 .slots3 .btn:disabled{display:none}
-.tip3{position:absolute;z-index:4;left:16px;right:16px;top:calc(112px + env(safe-area-inset-top,0px));padding:11px 14px;border-radius:14px;background:#0b1116e8;border:1px solid #45e36a55;pointer-events:none;
+.tip3{position:absolute;z-index:4;left:16px;right:16px;top:calc(112px + env(safe-area-inset-top,0px));padding:11px 14px;border-radius:14px;background:#0b1116;border:1px solid #45e36a55;pointer-events:none;
  text-align:center;animation:tip3 9s forwards}
 .tip3 b{display:block;font-size:15px;color:#c8ffc0}.tip3 span{display:block;font-size:12.5px;line-height:1.35;color:#c3d0da;margin-top:3px}
 .tip3.off{animation:none;opacity:0;transition:opacity .5s 1.2s}

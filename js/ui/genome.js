@@ -6,6 +6,7 @@ import { SFX, haptic, sound } from '../audio/audio.js';
 import { mountCapsule, portrait } from '../render3d/scenes.js';
 import { ensureAsset, HERO_GLB } from '../render3d/models.js';
 import { geneAsset } from '../render3d/gene3d.js';
+import { fighter } from '../art/animals.js';
 import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { LAB, S, save } from '../core/save.js';
@@ -65,7 +66,7 @@ export function huntModal(){
 }
 function paintHunt(list){
  list.forEach((h,k)=>{
-  const draw=()=>{const c=$('hunt'+k);if(!c)return;const f=foeOf(h),img=portrait(h.id,0,-1,Math.min(5,league()+h.seed%2),0,160,150,f.look);if(img){const x=c.getContext('2d');x.clearRect(0,0,160,150);x.drawImage(img,0,0)}};
+  const draw=()=>{const c=$('hunt'+k);if(!c)return;const f=foeOf(h),img=portrait(h.id,0,-1,Math.min(5,league()+h.seed%2),0,160,150,f.look);const x=c.getContext('2d');x.clearRect(0,0,160,150);if(img)x.drawImage(img,0,0);else{x.save();x.scale(2,2);fighter(x,h.id,40,80,.395,h.id*.7,{donor:-1,skin:0});x.restore()}};
   draw();Promise.all([ensureAsset(HERO_GLB[h.id]),geneAsset()]).then(draw).catch(()=>{});
  });
 }
@@ -100,7 +101,7 @@ export function genomeTab(){
   <h3 class="text-lg">${T('Чью ДНК берём','Чию ДНК беремо','Whose DNA')}</h3>
   <div class="gen-donors">${HEROES.map((_,k)=>k===i?'':`<button class="gen-donor ${k===d?'on':''}" data-a="geneDonor" data-v="${k}" style="--pc:${DONORS[k].color}"><canvas data-hero="${k}" data-plain="1"></canvas><b>${short(k)}</b><span>${ZONES.filter(z=>+g.l[k*8+ZONES.indexOf(z)]).length}/8${donorBits(k)?` · ${donorBits(k)}`:''}</span></button>`).join('')}</div>
   <div class="evo-body gen-branch">${GENE_TIERS.map((t,k)=>{const need=GENE_NEED[k],have=k?ZONES.filter(z=>z.tier===k-1&&+g.l[d*8+ZONES.indexOf(z)]).length:0,ok=!k||have>=need;
-   return `<div class="evo-step"><b>${ROMAN[k]}</b><span style="color:${rarity(ref(d,ZONES.find(z=>z.tier===k).id)).color}">${T(...rarity(ref(d,ZONES.find(z=>z.tier===k).id)).n)} · ${t.ch}%</span>${ok?(S.native[i]<t.gate?`<span class="red">${T('уровень героя','рівень героя','hero level')} ${t.gate}</span>`:cost(t)):`<span>${T(`нужно ${genesWord(need)} ступени ${ROMAN[k-1]}, есть ${have}`,`потрібно ${genesWord(need)} щабля ${ROMAN[k-1]}, є ${have}`,`needs ${genesWord(need)} of tier ${ROMAN[k-1]}, have ${have}`)}</span>`}</div>
+   return `<div class="evo-step"><b>${ROMAN[k]}</b><span style="color:${rarity(ref(d,ZONES.find(z=>z.tier===k).id)).color}">${T(...rarity(ref(d,ZONES.find(z=>z.tier===k).id)).n)} · ${t.ch}%</span>${ok?(S.native[i]<t.gate?`<span class="red">${T('уровень героя','рівень героя','hero level')} ${t.gate}</span>`:cost(t)):`<span>${T(`${need===1?'нужен':'нужно'} ${genesWord(need)} ступени ${ROMAN[k-1]}, есть ${have}`,`${need===1?'потрібен':'потрібно'} ${genesWord(need)} щабля ${ROMAN[k-1]}, є ${have}`,`needs ${genesWord(need)} of tier ${ROMAN[k-1]}, have ${have}`)}</span>`}</div>
    <div class="gen-row">${ZONES.filter(z=>z.tier===k).map(z=>geneBtn(i,ref(d,z.id))).join('')}</div>`}).join('')}</div>
   <p class="small mt-2" style="color:${DONORS[d].color}">${T('Родство','Спорідненість','Kinship')}: ${kin[d]?pct(kin[d]):'0%'} · ${passive(d)}</p>
   <p class="note">${T('Чем больше генов одного зверя на теле, тем сильнее его врождённая сила: 2 гена 20%, 4 гена 40%, все 8 дают 80%.','Що більше генів одного звіра на тілі, то сильніша його вроджена сила: 2 гени 20%, 4 гени 40%, усі 8 дають 80%.','More genes of one animal give more of its innate power: 2 genes 20%, 4 genes 40%, all 8 give 80%.')}</p>

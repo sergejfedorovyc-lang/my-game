@@ -397,7 +397,7 @@ export function profileView(){
  ${btn(S.premium?T('Отключить Premium','Вимкнути Premium','Disable Premium'):
  T('Активировать демо-Premium','Активувати демо-Premium','Activate demo Premium'),'premium','','full '+(S.premium?'ghost':'greenbtn'))}
  </div>
- <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v4.0 · LOCAL DEMO</div>`;
+ <div class="tiny muted text-center mt-5">GENESIS // BIO ARENA v5.1 · LOCAL DEMO</div>`;
 }
 export function activeInputId(){
  const el=document.activeElement;
@@ -427,7 +427,9 @@ export function updateView(){
  const prevInput=activeInputId();
  const values={};
  document.querySelectorAll('#main select,#main input,#main textarea').forEach(el=>{if(el.id)values[el.id]=el.value});
+ const donors=document.querySelector('.gen-donors')?.scrollLeft||0;
  $('main').innerHTML=[capsuleView,evolutionView,marketView,rankView,profileView][page]();
+ if(donors){const row=document.querySelector('.gen-donors');if(row)row.scrollLeft=donors}
  document.querySelectorAll('#main select,#main input,#main textarea').forEach(el=>{
   if(el.id&&values[el.id]!==undefined&&values[el.id]!==''){try{el.value=values[el.id]}catch{}}
  });

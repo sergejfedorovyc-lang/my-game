@@ -137,14 +137,14 @@ export async function handleAction(action,v){
   case 'gene':openGene(v);break;
   case 'geneZone':zoneModal(v);break;
   case 'geneDonor':setGeneDonor(clamp(n,0,7));updateView();mountTreeStage();break;
-  case 'geneTry':{const p=geneTry(v);updateHeader();if(await p){save();updateHeader()}}break;
+  case 'geneTry':{const p=geneTry(v);updateHeader();if(await p){save();updateView();updateHeader()}}break;
   case 'geneUp':if(geneUp(v)){save();updateView();updateHeader();openGene(v)}break;
   case 'geneWear':{const [r,back]=v.split(':');if(geneWear(r)){save();updateView();back?zoneModal(r[2]):openGene(r)}break}
   case 'geneSwap':if(geneSwap(v)){save();updateView();openGene(v)}break;
   case 'geneSerum':if(geneSerum(v)){save();updateView();updateHeader();openGene(v)}break;
   case 'labGenes':case 'labLoot':
    if(!LAB)return;
-   if(action==='labLoot'){labLoot();save()}else{labGenes(v);commit()}break;
+   if(action==='labLoot'){labLoot();save();updateView()}else{labGenes(v);commit()}break;
 
   case 'native':upgrade();break;
 

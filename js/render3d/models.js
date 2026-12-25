@@ -13,7 +13,7 @@
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { addGear, gearList } from './gear.js';
-import { attachEvo, evoAsset, evoFrame, evoSkip, evoTint } from './evo3d.js';
+import { attachEvo, evoAsset, evoDispose, evoFrame, evoPre, evoSkip, evoTint } from './evo3d.js';
 import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
 import { clone as skeletonClone } from '../vendor/addons/SkeletonUtils.js';
 export { gearList };
@@ -260,7 +260,7 @@ export function loadAssets(ids){
 }
 function buildGLB(rig,key){
  const g=ASSETS[key],cfg=GLB[key],scene=skeletonClone(g.scene);
- rig.root.add(scene);rig.face=cfg.face||0;
+ rig.root.add(scene);rig.scene=scene;rig.face=cfg.face||0;
  const sb=scene.getObjectByName('sock_body');
  rig.glb=cfg.auto&&sb?.userData?.gear?JSON.parse(sb.userData.gear):cfg.gear;
  const by=n=>scene.getObjectByName(n);
@@ -587,6 +587,7 @@ export function disposeHero(root){
  const mats=new Set();
  root.traverse(o=>{if(o.isMesh&&!o.userData.shell){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}else if(o.isMesh)mats.add(o.material)});
  const rig=root.userData.rig;
+ if(rig?.evo)evoDispose(rig);
  for(const p of rig?.parts||[])p.obj.traverse(o=>{if(o.isMesh){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}});
  for(const m of mats)if(!m.userData.shared)m.dispose();
 }
@@ -686,6 +687,7 @@ function animateGLB(rig,root,s){
  if(hit>(rig.prevHit||0)+.2)A.hit?.reset().play();
  if(s.adr!=null&&(rig.prevAdr||0)>=99&&s.adr<5)A.ult?.reset().play();
  rig.prevAct=act;rig.prevHit=hit;rig.prevAdr=s.adr;
+ if(rig.evo)evoPre(rig);
  rig.mixer.update(dt);
  if(rig.evo)evoFrame(rig,t,dt,s);
  if(s.dead)root.rotation.x=Math.min(1.45,(root.rotation.x||0)+.08);else root.rotation.x=0;

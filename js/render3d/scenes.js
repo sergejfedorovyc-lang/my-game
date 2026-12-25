@@ -331,6 +331,14 @@ function shieldFor(slot){
  const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.MeshPhysicalMaterial({color:0x6fe3ff,emissive:0x2aa6c8,emissiveIntensity:.6,transparent:true,opacity:.18,roughness:.1,clearcoat:1,depthWrite:false}));
  ar.scene.add(m);ar.shields[slot]=m;return m;
 }
+/* искры мутаций: огонь, яд и кровь на враге, возрождение, ульты древа */
+const FX_BURST={revive:[40,0xffb53a],ult_burn:[34,0xff7a22],ult_burnheal:[34,0xffb53a],ult_poison:[30,0x7dff3a],ult_barrier:[22,0xf2e2b8],ult_stun:[26,0xf2e2b8],ult_hits:[16,0x9fe08a],barrier:[10,0xf2e2b8],echo:[8,0x9fe08a],sting:[10,0xffd27a]};
+function evoSparks(f,m,dt){
+ const dir=f.player?1:-1,x=m.position.x;
+ for(const [ch,c] of [['burn',0xff7a22],['ePo',0x7dff3a],['eBl',0xff4757]])if(f[ch]>0&&Math.random()<dt*9)burst(x+(Math.random()-.5)*.7,ARENA_GROUND+.5+Math.random()*.8,Math.random()<.5?1:-1,1,c);
+ for(const e of f.fx||[]){const q=FX_BURST[e];if(q)burst(x+(e.startsWith('ult')?dir*.8:0),ARENA_GROUND+(e.startsWith('ult')?1.5:.9),dir,q[0],q[1])}
+ if(f.fx)f.fx.length=0;
+}
 export function drawArena(b,t,skins){
  const r=getRenderer();if(!r||!ar.scene||!r.domElement.isConnected)return;
  const dt=ar.lastT?Math.min(.05,Math.max(0,t-ar.lastT)):0;ar.lastT=t;
@@ -347,7 +355,8 @@ export function drawArena(b,t,skins){
   const action=(f.action||0)/.24;
   m.position.set((f.x-180)/ARENA_UNIT,ARENA_GROUND+Math.sin(action*Math.PI)*.18,0);
   animateHero(m,{t:t+f.id*.5,flip:!f.player,action,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24,
-   dead:f.hp<=0,stun:f.stun,power:f.mutated>0||(f.charged&&f.player),vel:f.vx,adr:f.adr});
+   dead:f.hp<=0,stun:f.stun,power:f.mutated>0||(f.charged&&f.player),vel:f.vx,adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1});
+  evoSparks(f,m,dt);
   /* искры при попадании и пыль при рывке */
   const hitNow=f.hit||0,prevHit=ar.prevHit[slot]||0;
   if(hitNow>prevHit+.05)burst(m.position.x+(f.player?.25:-.25),ARENA_GROUND+.85,f.player?-1:1,f.max&&f.hp/f.max<.35?22:14,0xffd27a);
@@ -357,12 +366,13 @@ export function drawArena(b,t,skins){
   ar.prevAct[slot]=act;
   /* только внешний вид: на здоровье, мутации и итог боя не влияет */
   damageHero(m,Math.max(0,f.hp)/(f.max||1),ar.scene,f.player?-1:1);
-  const sh=shieldFor(slot),on=f.guard>0||f.inv>0||f.shield>0||f.mirror>0;
+  const sh=shieldFor(slot),hard=f.guard>0||f.inv>0||f.shield>0||f.mirror>0,on=hard||f.bar>=1;
   sh.visible=on;
   if(on){
    sh.position.set(m.position.x,ARENA_GROUND+.95,0);sh.scale.set(1.05,1.15,.9);
-   sh.material.color.set(f.mirror>0?0xe8f0f4:0x6fe3ff);
-   sh.material.opacity=f.shield>0?.26:.16;
+   /* щит от мутаций древа костяной и бледный, обычный блок голубой */
+   sh.material.color.set(!hard?0xf2e2b8:f.mirror>0?0xe8f0f4:0x6fe3ff);sh.material.emissive.set(hard?0x2aa6c8:0x9a7a3a);
+   sh.material.opacity=!hard?.08+.10*Math.min(1,f.bar/(f.max*.08)):f.shield>0?.26:.16;
   }
  }
  /* тряска камеры и вспышки света */

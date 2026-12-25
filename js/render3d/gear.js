@@ -98,12 +98,13 @@ export function addGear(rig,d,accent,lvl,star){
  }
  /* LV.2: ошейник и наплечник */
  if(lvl>=2){
-  collar(A.collar.neck&&rig.neck?rig.neck:body,A.collar,accent,id===5&&lvl>=3?8:0);
-  pauldron(body,A.shoulder.pos,A.shoulder.rot,A.shoulder.s,accent,id===3&&lvl>=4?3:0);
+  if(!rig.skip?.has('collar'))collar(A.collar.neck&&rig.neck?rig.neck:body,A.collar,accent,id===5&&lvl>=3?8:0);
+  if(!rig.skip?.has('shoulder'))pauldron(body,A.shoulder.pos,A.shoulder.rot,A.shoulder.s,accent,id===3&&lvl>=4?3:0);
  }
  /* LV.3 и LV.4: фирменные детали */
- if(lvl>=3)signature(rig,d,A,accent,0);
- if(lvl>=4)signature(rig,d,A,accent,1);
+ /* если на этом месте выросла мутация, железка снимается (rig.skip, см. evo3d.js) */
+ if(lvl>=3&&!rig.skip?.has('sign0'))signature(rig,d,A,accent,0);
+ if(lvl>=4&&!rig.skip?.has('sign1'))signature(rig,d,A,accent,1);
  /* LV.5: аура под ногами, парящие частицы, гребень */
  if(lvl>=5){
   const ring=mesh(G.torus,mat('glow',accent,{transparent:true,opacity:.75}),[0,.02,0],[A.aura,A.aura,.35],[Math.PI/2,0,0],rig.root);
@@ -115,9 +116,11 @@ export function addGear(rig,d,accent,lvl,star){
    o.castShadow=false;o.userData.keep=true;
   }
   rig.spin.push({obj:orbs,axis:'y',speed:1.1});
+  if(!rig.skip?.has('crest')){
   const crest=group(A.headTop,head);
   for(let i=0;i<3;i++)mesh(G.cone,i===1?mat('glow',accent):mat('metal',METAL),[.06-i*.1,-i*.02,0],[.1,.3-i*.05,.03],[0,0,.45+i*.15],crest);
   glow(crest,[0,.06,0],accent,.3,.5);
+  }
  }
  /* звёзды: кружат над головой */
  if(star>0){

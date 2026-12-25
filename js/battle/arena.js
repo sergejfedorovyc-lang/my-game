@@ -66,6 +66,7 @@ export function arenaDraw(c,t){
 
  const p=b.p,e=b.e;
  for(const f of [p,e]){
+  if(!b.gl&&f.fx)f.fx.length=0;
   const action=f.action/.24;
   const y=218+Math.sin(t*3+f.id)*1.6-Math.sin(action*Math.PI)*10;
   if(!b.gl)ellipse(c,f.x,220,52,9,'#0009');

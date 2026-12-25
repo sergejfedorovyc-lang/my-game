@@ -44,8 +44,8 @@ export const matOf=n=>MATS[n]||(MATS[n]=Object.assign(DEF[n](),{name:'gene_'+n})
 /* ---------- размеры ---------- */
 const SIZE=lv=>.74+.065*Math.min(5,lv);                                   /* уровень 5 — почти во всю величину и чуть больше */
 const EAR=[.56,.90,1.25,.80,.86,.74,.84,.86];                            /* относительный размер ушей донора */
-const TAIL=[.50,.62,.50,.62,.86,.46,.72,.42],TAILH=[1,.95,.85,.95,.85,.85,.80,.72];
-const FOOT=[1.55,1.3,1.35,1.12,1.4,1.12,1.5,1.45],WING=[.92,.88,.86,.86,.86,.74,.76,.62];
+const TAIL=[.36,.62,.40,.62,.82,.46,.72,.42],TAILH=[1,.95,.85,.95,.85,.85,.80,.72];
+const FOOT=[1.55,1.45,1.35,1.12,1.6,1.12,1.5,1.75],WING=[.92,.88,.86,.86,.86,.74,.76,.62];
 const BIPED={0:.62,2:.60,4:.58};
 const MOUTH=[-.35,-.62,-.75,-.45,-.55,-.62,-.55,-.55];
 
@@ -78,6 +78,7 @@ export function attachGenes(rig){
  for(const [z,{d,lv}] of Object.entries(G)){
   const k=SIZE(lv);
   if(z==='e'){
+   if(d!==0)hideEars(rig,A);
    if(d===0){const [p,n,b]=A.e[2];put('e0',null,b,vec(p),basis(vec(n),fwd),A.es*EAR[0]*k)}
    else A.e.slice(0,2).forEach(([p,n,b],i)=>put('e'+d,i?'R':'L',b,vec(p),basis(vec(n),fwd.clone().addScaledVector(right,(i?1:-1)*.25)),A.es*EAR[d]*k,{move:{kind:'ear',i}}));
   }else if(z==='t'){
@@ -114,6 +115,37 @@ function jaws(put,A,id,d,k,yaw,fwd,right){
  else if(d===5){const s=Math.min(.12,Math.max(h*1.05,.095));for(const e of [1,-1]){tooth(L*.80,my-.22*h,e*w*.60,s*1.2,true,.12);tooth(L*.92,my-.18*h,e*w*.30,s*.62,true);tooth(L*.58,my-.18*h,e*w*.80,s*.62,true,.1)}}
  else if(d===6){const s=Math.min(.06,Math.max(h*.42,.045));for(const e of [1,-1])for(let i=0;i<5;i++){const t=i/4;tooth(L*(1-.95*t),my+.08*h,e*w*(.18+.78*Math.sqrt(t)),s*(i===1?1.7:1),false,.08);tooth(L*(.95-.90*t),my-.16*h,e*w*(.12+.80*Math.sqrt(t)),s*(i===1?1.3:.85),true,.08)}}
  else if(d===7)for(const e of [1,-1]){const s=Math.max(w*1.05,.10)*k*1.05;put('j7',e>0?'R':'L',b,at(L*.05,my*.55,e*(w*.75+s*.32)),q,s)}
+}
+
+/* ---------- свои уши ----------
+   Чужие уши встают на место своих, поэтому свои убираем. У капибары и совы это отдельные детали, у остальных ухо
+   слито с телом: его вершины ложатся на гладкую кость черепа (квадрика снята заранее), а цвет берут у меха вокруг. */
+const BARE=new Map();
+function bare(geo,A,id){
+ const key=geo.uuid;if(BARE.has(key))return BARE.get(key);
+ const g=new THREE.BufferGeometry();for(const [n,a] of Object.entries(geo.attributes))g.setAttribute(n,a);g.setIndex(geo.index);g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;
+ const P=geo.attributes.position,N=geo.attributes.normal,n=P.count,pos=new Float32Array(n*3),nor=new Float32Array(n*3),ear=new Uint8Array(n*4),p=new THREE.Vector3(),q=new THREE.Vector3(),v=new THREE.Vector3();
+ for(let i=0;i<n;i++){p.fromBufferAttribute(P,i).toArray(pos,i*3);p.fromBufferAttribute(N,i).toArray(nor,i*3)}
+ for(const [b0,n0,x0,k,t0,r,S] of A.o){
+  const b=vec(b0),nn=vec(n0),x=vec(x0),y=new THREE.Vector3().crossVectors(nn,x),ax=vec(t0).sub(b),L=ax.lengthSq(),R=r*1.05;
+  const H=(u,w)=>k[0]+k[1]*u+k[2]*w+k[3]*u*u+k[4]*u*w+k[5]*w*w;
+  for(let i=0;i<n;i++){
+   p.fromBufferAttribute(P,i).sub(b);if(p.lengthSq()>.12)continue;
+   const c=Math.min(1.15,Math.max(id===2?-1.3:0,p.dot(ax)/L)),D=q.copy(p).addScaledVector(ax,-c).length();if(D>r)continue;
+   let u=p.dot(x),w=p.dot(y),h=p.dot(nn);if(h<-.12)continue;const dh=h-H(u,w);if(Math.abs(dh)<.004)continue;
+   const m=Math.min(1,(Math.abs(dh)-.004)/.010),ro=Math.hypot(u,w);let U=u,W_=w;if(ro>R){U*=R/ro;W_*=R/ro}
+   const h2=H(U,W_)-.002;U=u+(U-u)*m;W_=w+(W_-w)*m;h+=(h2-h)*m;
+   v.copy(b).addScaledVector(x,U).addScaledVector(y,W_).addScaledVector(nn,h).toArray(pos,i*3);
+   v.copy(nn).addScaledVector(x,-(k[1]+2*k[3]*U+k[4]*W_)).addScaledVector(y,-(k[2]+k[4]*U+2*k[5]*W_)).normalize().toArray(nor,i*3);
+   let s=0,cr=0,cg=0,cb=0;for(const [a,e,f,g_,b_] of S){const z=1/((U-a)**2+(W_-e)**2+2e-4)**1.5;s+=z;cr+=f*z;cg+=g_*z;cb+=b_*z}
+   const f_=Math.abs(Math.sin(U*190+Math.sin(W_*130)*2)),j=id===2?.35+f_*1.1:.90+.2*f_;ear[i*4]=m*255;ear[i*4+1]=Math.sqrt(Math.min(1,cr/s*j))*255;ear[i*4+2]=Math.sqrt(Math.min(1,cg/s*j))*255;ear[i*4+3]=Math.sqrt(Math.min(1,cb/s*j))*255;   /* вес первым: у сеток без этого поля он 0 */
+  }
+ }
+ g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('aEar',new THREE.BufferAttribute(ear,4,true));
+ BARE.set(key,g);return g;
+}
+function hideEars(rig,A){
+ rig.scene.traverse(o=>{if(o.isMesh&&/^(ear|tuft)_[LR]/.test(o.name))o.visible=false;else if(A.o&&o.isSkinnedMesh&&/_body/.test(o.name)&&!o.geometry.attributes.aEar)o.geometry=bare(o.geometry,A,rig.id)});
 }
 
 /* ---------- глаза ---------- */
@@ -252,6 +284,13 @@ export function geneTint(rig){
  rig.scene.traverse(o=>{
   if(!o.isMesh)return;const m=o.material;
   if(m.userData.lit&&!done.has(m)){done.add(m);lit(m,m.userData.lit)}
+  if(o.geometry.attributes.aEar&&m.map&&!m.userData.bare){m.userData.bare=1;const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?.()||'';
+   m.onBeforeCompile=(sh,r)=>{prev?.call(m,sh,r);
+    sh.vertexShader='attribute vec4 aEar;varying vec4 vEar;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vEar=aEar;');
+    sh.fragmentShader='varying vec4 vEar;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vEar.yzw*vEar.yzw,vEar.x);')
+     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n if(vEar.x>.3)normal*=faceDirection;\n#endif\n vec3 earN=normal;')
+     .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(mix(normal,earN,vEar.x));')};
+   m.customProgramCacheKey=()=>pk+'|ear';m.needsUpdate=true}
   const h=E.G.h;if(!h||!o.isSkinnedMesh||o.userData.gene||!/_(body)$|goose_body|_body/.test(o.name)&&o!==E.skin&&!/feathers|wingtip|tuft|tail_|ear_/.test(o.name))return;
   if(!m.map)return;
   o.geometry=hidden(o.geometry,rig.id,h.d,h.lv,o.skeleton);

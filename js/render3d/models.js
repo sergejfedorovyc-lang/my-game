@@ -15,6 +15,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { addGear, gearList } from './gear.js';
 import { cutParts, bareSkin, openWings, tintWings } from './strip.js';
 import { movesFrame, movesPre } from './moves.js';
+import { canWalk } from './gait.js';
 import { SMALL_TEX } from './quality.js';
 import { FRAME, HERO_KEYS, pic } from '../art/pics.js';
 import { loadGLB, note, trouble } from './glb.js';
@@ -830,8 +831,9 @@ export function animateHero(root,s){
 function animateGLB(rig,root,s){
  const t=s.t||0,dt=rig.lastT==null?0:Math.min(.1,Math.max(0,t-rig.lastT));rig.lastT=t;
  /* сова в бою разворачивается к зрителю на три четверти, чтобы было видно её лицо, а не только тёмное крыло */
- root.rotation.y=s.flip?Math.PI+rig.face:-rig.face;
- const A=rig.actions,walk=Math.min(1,Math.abs(s.vel||0)/60);
+ root.rotation.y=s.ground&&!s.side?0:s.flip?Math.PI+rig.face:-rig.face;
+ /* клип «step» качает лапы по часам и не знает про землю: он остался только модели без колен, остальные ходят сами (gait.js) */
+ const A=rig.actions,walk=s.ground&&canWalk(rig)?0:Math.min(1,Math.abs(s.vel||0)/60);
  A.idle?.setEffectiveWeight(1-walk*.8);A.step?.setEffectiveWeight(walk);
  const act=Math.abs(s.action||0),hit=s.hit||0;
  if(act>.05&&(rig.prevAct||0)<=.05)A.attack?.reset().play();

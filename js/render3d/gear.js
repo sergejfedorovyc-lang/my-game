@@ -13,6 +13,7 @@
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { G, mesh, group, mat, plate, glow } from './models.js';
+import { shinBand } from './gait.js';
 
 /* подписи для экрана лаборатории */
 const COMMON=[
@@ -97,6 +98,12 @@ export function addGear(rig,d,accent,lvl,star){
  if(lvl>=1){
   const legs=d.kind==='mammal'?rig.legs.slice(0,2):rig.legs;
   for(const leg of legs){
+   const on=shinBand(rig,(leg.name||'').replace('sock_leg_',''));
+   if(on){                                                             /* у зверя с коленями кольцо сидит на самой голени */
+    const r=on.r*1.13+.006,h=Math.min(.42,r*5);mesh(G.torus,mat('glow',accent),[0,0,0],[r,r,h],[Math.PI/2,0,0],on.g);
+    if(lvl>=4)mesh(G.torus,mat('glow',accent),[0,-h*.17,0],[r*.98,r*.98,h*.7],[Math.PI/2,0,0],on.g);
+    continue;
+   }
    const r=A.band.r;
    mesh(G.torus,mat('glow',accent),[0,A.band.y,0],[r,r,.55],[Math.PI/2,0,0],leg);
    if(lvl>=4)mesh(G.torus,mat('glow',accent),[0,A.band.y-.07,0],[r*.95,r*.95,.4],[Math.PI/2,0,0],leg);

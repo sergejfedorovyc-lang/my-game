@@ -85,6 +85,13 @@ function anatomy(rig){
  RIGS.set(rig,A);return A;
 }
 export const canWalk=rig=>!!anatomy(rig);
+/* место для кольца на голени: середина и толщина сняты с самой лапы, кольцо идёт за голенью */
+export function shinBand(rig,k){
+ const A=anatomy(rig),b=A&&JSON.parse(rig.scene.getObjectByName('sock_body').userData.legs)[k]?.band;if(!b)return null;
+ const shin=A.bone['shin_'+k],sk=rig.scene.getObjectByProperty('isSkinnedMesh',true).skeleton,g=new THREE.Group();
+ _m.compose(_a.set(b[0],b[1],b[2]),_q.setFromUnitVectors(Y,_b.set(-b[3],-b[4],-b[5]).normalize()),_c.set(1,1,1)).premultiply(sk.boneInverses[sk.bones.indexOf(shin)]);
+ _m.decompose(g.position,g.quaternion,g.scale);shin.add(g);return{g,r:b[6]};
+}
 
 /* ---------- состояние ----------
    Числа живут в rig.mv.g: когда модель пересобирают посреди боя, зверь продолжает с того же шага */

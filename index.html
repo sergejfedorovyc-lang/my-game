@@ -2,12 +2,16 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<!-- Разрешено только своё и скрипт Telegram. Подключаете рекламу (AdsGram, Monetag, RichAds) — её адреса нужно дописать сюда. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport"
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080A0D">
+<meta name="genesis-release" content="1798348102">
 <title>GENESIS // Bio Arena</title>
 
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!-- запуск: скрипт Telegram, проверка версии, запас моделей, старт js/main.js -->
+<script src="js/core/boot.js"></script>
 
 <link rel="preload" href="fonts/oswald-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/roboto-condensed-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,6 +22,69 @@
 <link rel="stylesheet" href="css/polish.css">
 <link rel="stylesheet" href="css/battle3d.css">
 <link rel="stylesheet" href="css/responsive.css">
+<!-- модули: список пишет node tools/release.mjs, руками не править -->
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/art/capsule.js">
+<link rel="modulepreload" href="js/render3d/scenes.js">
+<link rel="modulepreload" href="js/vendor/three.module.min.js">
+<link rel="modulepreload" href="js/render3d/moves.js">
+<link rel="modulepreload" href="js/render3d/strip.js">
+<link rel="modulepreload" href="js/render3d/quality.js">
+<link rel="modulepreload" href="js/core/save.js">
+<link rel="modulepreload" href="js/core/telegram.js">
+<link rel="modulepreload" href="js/core/utils.js">
+<link rel="modulepreload" href="js/ui/state.js">
+<link rel="modulepreload" href="js/data/evolution.js">
+<link rel="modulepreload" href="js/data/trees.js">
+<link rel="modulepreload" href="js/data/genes.js">
+<link rel="modulepreload" href="js/data/heroes.js">
+<link rel="modulepreload" href="js/core/i18n.js">
+<link rel="modulepreload" href="js/data/colors.js">
+<link rel="modulepreload" href="js/data/parts.js">
+<link rel="modulepreload" href="js/data/runes.js">
+<link rel="modulepreload" href="js/render3d/models.js">
+<link rel="modulepreload" href="js/render3d/gear.js">
+<link rel="modulepreload" href="js/render3d/evo3d.js">
+<link rel="modulepreload" href="js/vendor/addons/GLTFLoader.js">
+<link rel="modulepreload" href="js/vendor/addons/BufferGeometryUtils.js">
+<link rel="modulepreload" href="js/vendor/addons/SkeletonUtils.js">
+<link rel="modulepreload" href="js/render3d/evotint.js">
+<link rel="modulepreload" href="js/render3d/gene3d.js">
+<link rel="modulepreload" href="js/render3d/geneAnchors.js">
+<link rel="modulepreload" href="js/art/animals.js">
+<link rel="modulepreload" href="js/art/primitives.js">
+<link rel="modulepreload" href="js/battle/arena.js">
+<link rel="modulepreload" href="js/game/rules.js">
+<link rel="modulepreload" href="js/game/evo.js">
+<link rel="modulepreload" href="js/game/effects.js">
+<link rel="modulepreload" href="js/game/genome.js">
+<link rel="modulepreload" href="js/ui/dom.js">
+<link rel="modulepreload" href="js/audio/audio.js">
+<link rel="modulepreload" href="js/core/icons.js">
+<link rel="modulepreload" href="js/render3d/arena3d.js">
+<link rel="modulepreload" href="js/battle/space.js">
+<link rel="modulepreload" href="js/render3d/warm.js">
+<link rel="modulepreload" href="js/game/hunt.js">
+<link rel="modulepreload" href="js/game/bots.js">
+<link rel="modulepreload" href="js/battle/engine.js">
+<link rel="modulepreload" href="js/battle/result.js">
+<link rel="modulepreload" href="js/ui/header.js">
+<link rel="modulepreload" href="js/game/progress.js">
+<link rel="modulepreload" href="js/game/actions.js">
+<link rel="modulepreload" href="js/ui/views.js">
+<link rel="modulepreload" href="js/ui/tree.js">
+<link rel="modulepreload" href="js/ui/genome.js">
+<link rel="modulepreload" href="js/game/ads.js">
+<link rel="modulepreload" href="js/ui/pad3d.js">
+<link rel="modulepreload" href="js/events.js">
+<!-- /модули -->
+<style>
+/* строка загрузки: видна через 2 секунды даже без скриптов, main.js убирает её, когда игра запустилась */
+#bootHint{position:fixed;inset:0;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9fb3c2;font:16px/1.5 sans-serif;z-index:999;pointer-events:none;opacity:0;animation:bootHint .4s 2s forwards}
+#bootHint.stuck{background:#0e1418;color:#dfe8ee;pointer-events:auto;opacity:1;animation:none}
+#bootHint button{padding:12px 26px;border:0;border-radius:12px;background:#45e36a;color:#06140b;font:600 16px sans-serif}
+@keyframes bootHint{to{opacity:1}}
+</style>
 </head>
 
 <body>
@@ -28,13 +95,6 @@
 </div>
 <div id="overlay"></div>
 <div id="toast" role="status"></div>
-
-<script type="module" src="js/main.js"></script>
-<script>
-/* если игра долго не запускается (медленная сеть или смешались старые и новые файлы) — подсказать игроку; main.js убирает подсказку, как только игра запустилась */
-setTimeout(function(){if(window.__booted)return;var d=document.createElement('div');d.id='bootHint';
-d.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0e1418;color:#dfe8ee;font:16px/1.5 sans-serif;z-index:999';
-d.textContent='Игра долго загружается. Если ничего не меняется, закройте её и откройте снова.';document.body.appendChild(d)},45000);
-</script>
+<div id="bootHint">Загружаем игру…</div>
 </body>
 </html>

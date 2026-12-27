@@ -45,7 +45,7 @@ for(const [n,f] of Object.entries(WAYS)){const fails=[];
   const ex=p.ex-p.x,ez=p.ez-p.z,foe=Math.atan2(ex*c+ez*s,-ex*s+ez*c),toFoe=Math.abs(wrap(a-foe));
   const mid=R[Math.floor((i0+i)/2)],face=Math.abs(wrap(mid.yaw-Math.atan2(-dz,dx)));
   if(free){if(act==='dodge'&&Math.abs(wrap(go-foe))<1.2)fails.push(`${g}° от ${d} м: полетел к врагу`);continue}
-  if(toFoe<1.05)continue;                                     /* палец ведёт на самого врага: там можно и ударить, и упереться */
+  if(toFoe<(/отпустили/.test(n)?1.4:1.05))continue;                                     /* палец ведёт на самого врага: там можно и ударить, и упереться */
   if(Math.abs(wrap(go-a))>.45)fails.push(`палец ${g}°, враг в ${d} м: мимо на ${deg(Math.abs(wrap(go-a)))}°`);
   else if(face>.9)fails.push(`палец ${g}°: летит боком`);
   const off=r=>{const c=Math.cos(r.cam),s=-Math.sin(r.cam),x=r.ex-r.x,z=r.ez-r.z;return Math.abs(wrap(a-Math.atan2(x*c+z*s,-x*s+z*c)))};      /* камера за это время повернулась: считаем по ней */

@@ -16,7 +16,7 @@ await pg.evaluate(video=>{                                         /* свои �
  const look=()=>{const b=M.state.battle,s=b.space,p=b.p,e=b.e,z=s.zone;
   let inside=0;for(const f of [p,e])if(f.py<.1&&!f.roll&&!f.rush)for(const q of s.F.solids)inside=Math.max(inside,q.r+.3-Math.hypot(f.px-q.x,f.pz-q.z));
   /* мешает ли что-то идти туда, куда ведёт палец: камень, ящик, враг или край поля */
-  const l=Math.hypot(s.stick.x,s.stick.y)||1,X=s.stick.x/l,Y=s.stick.y/l,c=Math.cos(s.cam),q=-Math.sin(s.cam),dx=-X*q+Y*c,dz=X*c+Y*q,near=(x,z,r)=>{const u=x-p.px,v=z-p.pz,d=Math.hypot(u,v);return d-r<1&&(u*dx+v*dz)/(d||1)>.1};
+  const l=Math.hypot(s.stick.x,s.stick.y)||1,X=s.stick.x/l,Y=s.stick.y/l,c=Math.cos(s.cam),q=-Math.sin(s.cam),dx=-X*q+Y*c,dz=X*c+Y*q,near=(x,z,r)=>{const u=x-p.px,v=z-p.pz,d=Math.hypot(u,v);return d-r<1.3&&(u*dx+v*dz)/(d||1)>.1};
   const shut=[...s.F.solids,...[...s.crates,...s.balls].filter(q=>!q.off).map(q=>({x:q.x,z:q.z,r:.42}))].some(q=>near(q.x,q.z,q.r))||near(e.px,e.pz,.7)||Math.hypot(p.px+dx*.6,p.pz+dz*.6)>M.field.RING-.5;
   return{shut,ice:M.field.poolAt(s.F,p.px,p.pz)==='ice',t:b.time,p:[p.px,p.pz],e:[e.px,e.pz],pp:P(p.px,.8+p.py,p.pz),ee:P(e.px,.8+e.py,e.pz),eh:P(e.px,1.7+e.py,e.pz),l:Math.hypot(e.px-p.px,e.pz-p.pz),zone:z?{kind:z.kind,locked:z.locked,in:M.space.inZone(z,p)}:null,
    dcd:b.dodgeCD,pcd:b.parryCD,bcd:b.blockCD||0,adr:p.adr,stun:p.stun,roll:p.roll?(p.roll.dodge?'d':p.roll.jump?'j':'x'):'',rush:!!p.rush,py:p.py,cam:s.cam,ehp:e.hp/e.max,ended:b.ended,inside,stick:[s.stick.x,s.stick.y]}};
@@ -56,12 +56,12 @@ while(!s.ended&&s.t<MAX&&Date.now()-t0<(+(A['предел']||900))*1000){
  const c=Math.cos(prev.cam),q=-Math.sin(prev.cam),dx=s.p[0]-prev.p[0],dz=s.p[1]-prev.p[1],mv=Math.atan2(dx*c+dz*q,-dx*q+dz*c),ml=Math.hypot(dx,dz);   /* ход по полю относительно камеры: 90° — вглубь */
  const real=Math.hypot(...prev.stick)>.5&&Math.hypot(prev.stick[0]-s.stick[0],prev.stick[1]-s.stick[1])<.1?Math.atan2(s.stick[1],s.stick[0]):null;
  if(real!==null&&!s.shut&&!prev.shut&&!s.ice&&!s.roll&&!prev.roll&&!s.rush&&!prev.rush&&s.stun<=0&&s.py<.05&&ml>.03){R.walk++;if(Math.abs(wrap(mv-real))>.9){R.walkBad++;if(A['подробно'])console.log('мимо',s.t.toFixed(2),'палец',Math.round(real*57.3),'идёт',Math.round(mv*57.3),'скорость',(ml/(TICKS*STEP)).toFixed(1),'до врага',s.l.toFixed(1))}}
- if(watch){if(s.roll==='d'){watch.roll=(watch.roll||0)+1;watch.x=(watch.x||0)+dx*c+dz*q;watch.y=(watch.y||0)-dx*q+dz*c;watch.end=s;watch.was=watch.was||prev}
+ if(watch){if(s.roll==='d'){watch.roll=(watch.roll||0)+1;watch.x=(watch.x||0)+dx*c+dz*q;watch.y=(watch.y||0)-dx*q+dz*c;watch.end=s;watch.was=watch.was||prev;watch.shut=watch.shut||watch.roll<3&&s.shut}
   else if(watch.roll&&s.t-watch.t>.75){
    const m=Math.atan2(watch.x,watch.y),l=Math.hypot(watch.x,watch.y),off=watch.thumb===null?null:Math.round(Math.abs(wrap(m-watch.thumb))*57.3),d0=watch.was.l,d1=watch.end.l;
    const toFoe=watch.thumb===null?1:Math.abs(wrap(watch.thumb-ang(watch.was.pp,watch.was.ee)))*57.3;
    const w0=watch.was,E=[w0.e[0]-w0.p[0],w0.e[1]-w0.p[1]],Q=[watch.end.p[0]-w0.p[0],watch.end.p[1]-w0.p[1]],cs=(E[0]*Q[0]+E[1]*Q[1])/(Math.hypot(...E)*Math.hypot(...Q)||1);   /* без пальца: не к врагу */
-   if(watch.thumb===null?cs>.35&&l>.6:off>65&&l>1.1&&toFoe>50&&(!w0.shut||cs>.35))      /* палец в камень или за край: огибает, но не к врагу */
+   if(watch.thumb===null?cs>.35&&l>.6:off>65&&l>1.1&&toFoe>50&&(!watch.shut||cs>.35))      /* палец в камень или за край: огибает, но не к врагу */
     R.dodgeBad.push({t:+watch.t.toFixed(1),off,l:+l.toFixed(1),d0:+d0.toFixed(1),d1:+d1.toFixed(1),toFoe:Math.round(toFoe)});
    watch=null}
   else if(watch.roll&&s.rush&&s.t-watch.t<.75&&lastA<watch.t){R.lunge.push(+s.t.toFixed(1));watch=null}

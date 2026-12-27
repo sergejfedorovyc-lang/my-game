@@ -37,12 +37,15 @@ for(const [n,f] of Object.entries(WAYS)){const fails=[];
  for(const d of [1.3,2.6,4.4])for(const g of [0,45,90,135,180,225,270,315]){
   const a=g/57.296,free=n==='без стика';await pg.evaluate(([d,g])=>PUT(d,g),[d,(g*1.7)%360/57.3]);await W8(70);await f(a);await W8(1000);
   const R=await pg.evaluate(()=>{const r=window.REC;window.REC=null;return r});for(const id of [1,2,3])await H.up(id);
-  const i0=R.findIndex(r=>r.go);all++;if(i0<0){fails.push(`${g}° от ${d} м: не сработало`);continue}
+  const i0=R.findIndex(r=>r.go);all++;
+  if(n==='взмах'){const r=R[Math.max(0,i0-1)],c=Math.cos(r.cam),s=-Math.sin(r.cam),x=r.ex-r.x,z=r.ez-r.z,near=Math.abs(wrap(a-Math.atan2(x*c+z*s,-x*s+z*c)));      /* взмах к врагу — шаг, а не уклонение */
+   if(near<1.1){if(i0>=0)fails.push(`${g}° от ${d} м: взмах к врагу стал уклонением`);continue}if(near<1.3)continue}
+  if(i0<0){fails.push(`${g}° от ${d} м: не сработало`);continue}
   let i=i0;while(i<R.length-1&&R[i].go)i++;const p=R[Math.max(0,i0-1)],q=R[i],dx=q.x-p.x,dz=q.z-p.z,c=Math.cos(p.cam),s=-Math.sin(p.cam),go=Math.atan2(dx*c+dz*s,-dx*s+dz*c);
   const ex=p.ex-p.x,ez=p.ez-p.z,foe=Math.atan2(ex*c+ez*s,-ex*s+ez*c),toFoe=Math.abs(wrap(a-foe));
   const mid=R[Math.floor((i0+i)/2)],face=Math.abs(wrap(mid.yaw-Math.atan2(-dz,dx)));
   if(free){if(act==='dodge'&&Math.abs(wrap(go-foe))<1.2)fails.push(`${g}° от ${d} м: полетел к врагу`);continue}
-  if(toFoe<1.05)continue;                                     /* палец ведёт на самого врага: там можно и ударить, и упереться */
+  if(toFoe<(/отпустили/.test(n)?1.4:1.05))continue;                                     /* палец ведёт на самого врага: там можно и ударить, и упереться */
   if(Math.abs(wrap(go-a))>.45)fails.push(`палец ${g}°, враг в ${d} м: мимо на ${deg(Math.abs(wrap(go-a)))}°`);
   else if(face>.9)fails.push(`палец ${g}°: летит боком`);
   const off=r=>{const c=Math.cos(r.cam),s=-Math.sin(r.cam),x=r.ex-r.x,z=r.ez-r.z;return Math.abs(wrap(a-Math.atan2(x*c+z*s,-x*s+z*c)))};      /* камера за это время повернулась: считаем по ней */

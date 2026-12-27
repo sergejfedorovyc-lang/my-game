@@ -139,9 +139,9 @@ export function thumb(late=.2){
 }
 /* палец на стике и куда он ведёт: 1 — прямо на врага, -1 — прочь от него; без пальца null */
 export function thumbTo(f,other){
- const s=battle.space.stick,l=Math.hypot(s.x,s.y);if(l<.2)return null;
- const g=toward(f,other),d=screenDir(f,g,s.x/l,s.y/l);return d.x*g.x+d.z*g.z;
+ const s=battle.space.stick;return Math.hypot(s.x,s.y)<.2?null:leads(f,other,s.x,s.y);
 }
+export function leads(f,other,x,y){const l=Math.hypot(x,y)||1,g=toward(f,other),d=screenDir(f,g,x/l,y/l);return d.x*g.x+d.z*g.z}
 /* палец ведёт в камень: герой не упирается и не дёргается, а плавно огибает его с той стороны, что ближе к пальцу */
 function slip(f,d){
  let near=null,gap=.45,side=0;
@@ -156,20 +156,25 @@ function slip(f,d){
  return{x:x/l,z:z/l};
 }
 /* бросок в камень: если рядом с пальцем (до 50°) есть свободный путь, лучше он */
-function around(f,d,len,g=null){
- const S=blocks(battle.space),free=a=>{const x=Math.cos(a),z=Math.sin(a);return Math.min(len,ray(S,f.px,f.pz,x,z,len,GIRTH-.12).d)},a0=Math.atan2(d.z,d.x);
- let best=free(a0),at=a0;if(best>len*.75)return d;
- const foe=a=>g?Math.cos(a)*g.x+Math.sin(a)*g.z:0,was=Math.max(.1,foe(a0));                              /* огибая камень, не сворачивает к врагу */
- for(const k of [.3,-.3,.6,-.6,.85,-.85]){const v=free(a0+k)-Math.abs(k)*.5-Math.max(0,foe(a0+k)-was)*3;if(v>best+.25){best=v;at=a0+k}}
+/* сколько можно пролететь под этим углом: до камня и с учётом края поля (вдоль края боец скользит, наружу не вылетает) */
+function room(f,S,a,len,wide=GIRTH-.12){
+ const x=Math.cos(a),z=Math.sin(a),nx=f.px+x*len,nz=f.pz+z*len,k=Math.min(1,RING/Math.hypot(nx,nz));
+ return Math.min(len,ray(S,f.px,f.pz,x,z,len,wide).d,Math.hypot(nx*k-f.px,nz*k-f.pz));
+}
+function around(f,d,len,g){
+ const S=blocks(battle.space),a0=Math.atan2(d.z,d.x),foe=a=>Math.cos(a)*g.x+Math.sin(a)*g.z,was=Math.max(.1,foe(a0));
+ let best=room(f,S,a0,len),at=a0;if(best>len*.75)return d;
+ for(const k of [.3,-.3,.6,-.6,.85,-.85,1.15,-1.15,1.5,-1.5]){
+  if(Math.abs(k)>.9&&best>.8)break;                                                         /* сильно в сторону — только когда иначе герой остался бы на месте */
+  const v=room(f,S,a0+k,len)-Math.abs(k)*.5-Math.max(0,foe(a0+k)-was)*6;if(v>best+.25){best=v;at=a0+k}      /* огибая камень, не сворачивает к врагу */
+ }
  return{x:Math.cos(at),z:Math.sin(at)};
 }
-/* ---------- уклонение ----------
-   Палец показывает — герой летит туда, куда показывает палец. Пальца нет — всегда прочь от врага, никогда к нему. */
 function escape(f,g){
  const sp=battle.space,z=sp.zone,S=blocks(sp),away=Math.atan2(-g.z,-g.x);let best=-99,d=null;
  for(let i=-4;i<=4;i++){
-  const a=away+i*.36,x=Math.cos(a),q=Math.sin(a),nx=f.px+x*ROLL_L,nz=f.pz+q*ROLL_L,r=Math.hypot(nx,nz);
-  let v=Math.min(ROLL_L,ray(S,f.px,f.pz,x,q,ROLL_L,GIRTH-.1).d)-Math.max(0,r-RING)*1.5-Math.abs(i)*.12-(poolAt(sp.F,nx,nz)==='lava'?3:0)+Math.random()*.15;
+  const a=away+i*.36,x=Math.cos(a),q=Math.sin(a),nx=f.px+x*ROLL_L,nz=f.pz+q*ROLL_L;
+  let v=room(f,S,a,ROLL_L,GIRTH-.1)-Math.abs(i)*.12-(poolAt(sp.F,nx,nz)==='lava'?3:0)+Math.random()*.15;
   if(z&&!inZone(z,{px:nx,pz:nz,dodge:0,py:0}))v+=1.6;
   if(v>best){best=v;d={x,z:q}}
  }
@@ -177,8 +182,8 @@ function escape(f,g){
 }
 export function dodgeRoll(f,other,sx,sy,held=true){
  const g=toward(f,other);let l=Math.hypot(sx,sy);
- /* палец только что отпустили, и вёл он к врагу: это был разбег, а не направление уклонения */
- if(!held&&l){const q=screenDir(f,g,sx/l,sy/l);if(q.x*g.x+q.z*g.z>.2)l=0}
+ /* палец только что отпустили, а вёл он к врагу, в камень или за край: это был разбег, а не направление уклонения */
+ if(!held&&l){const q=screenDir(f,g,sx/l,sy/l);if(q.x*g.x+q.z*g.z>.2||room(f,blocks(battle.space),Math.atan2(q.z,q.x),ROLL_L)<ROLL_L*.75)l=0}
  const d=l>=.2?around(f,screenDir(f,g,sx/l,sy/l),ROLL_L,g):escape(f,g);
  hop(f,d,ROLL_L,ROLL_T);
  Object.assign(f.roll,{dodge:true,age:0,led:l>=.2});f.dodge=.36;f.rush=null;f.chase=null;f.saved=false;

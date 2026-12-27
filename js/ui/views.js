@@ -88,7 +88,7 @@ export function goalView(g=nextGoal()){
 export function homeView(){
  const i=S.selected,tree=pathOf(i),h=heroStats(i,S.native[i]),star=S.ascend[i]||0,tasks=S.contracts.some(c=>!c.claimed&&c.done>=c.need);
  return `
- <div id="stage" ${shape.wide?`data-top="46" data-bottom="${shape.H>430?90:46}" data-right="${dock()}"`:'data-top="58" data-bottom="126"'}>
+ <div id="stage" ${shape.wide?`data-top="46" data-bottom="${shape.H>430?90:46}" data-right="${dock()}" style="--dock:${dock()}px"`:'data-top="58" data-bottom="126"'}>
   <canvas id="capsuleCanvas"></canvas><div class="fx-layer"></div>
   <button class="hop l" data-a="heroStep" data-v="-1" aria-label="${T('Предыдущий зверь','Попередній звір','Previous animal')}">${icon('left',30)}</button>
   <button class="hop r" data-a="heroStep" data-v="1" aria-label="${T('Следующий зверь','Наступний звір','Next animal')}">${icon('right',30)}</button>

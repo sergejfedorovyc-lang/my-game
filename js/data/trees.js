@@ -11,7 +11,7 @@ export const HERO_TREES=[
      {id:'IIb',n:['Скальные кулаки','Скельні кулаки','Boulder Fists'],eff:{atk:.06,stunHit:{c:.06,t:.8}},look:['Передние лапы вдвое толще, из булыжников','Передні лапи вдвічі товщі, з каміння','Front legs twice as thick, made of boulders']}],
     [{id:'IIIa',n:['Мшистый плащ','Моховий плащ','Mossy Cloak'],eff:{regen:.003,hp:.015},look:['По камням ползёт мох и мелкие цветы','По каменю повзе мох і дрібні квіти','Moss and tiny flowers creep over the stone']},
      {id:'IIIb',n:['Кристальные жилы','Кристальні жили','Crystal Veins'],eff:{reflect:.145,hp:.065},look:['Из трещин растут янтарные кристаллы','З тріщин ростуть бурштинові кристали','Amber crystals grow from the cracks']}],
-    [{id:'IVa',n:['Живая гора','Жива гора','Living Mountain'],eff:{arm:5,hp:.075},look:['Крупнее, скалы на плечах, глаза светятся','Більша, скелі на плечах, очі світяться','Bigger, crags on the shoulders, glowing eyes'],
+    [{id:'IVa',n:['Живая гора','Жива гора','Living Mountain'],eff:{arm:5.5,hp:.095},look:['Крупнее, скалы на плечах, глаза светятся','Більша, скелі на плечах, очі світяться','Bigger, crags on the shoulders, glowing eyes'],
       ult:{fx:'ult_vanish',n:['Стать горой','Стати горою','Become a Mountain'],d:['1,6 с неуязвимости','1,6 с невразливості','1.6s of invulnerability']}},
      {id:'IVb',n:['Землетряс','Землетрус','Earthquake'],eff:{atk:.155,pen:.22},look:['От лап по полу бегут трещины','Від лап по підлозі біжать тріщини','Cracks run across the floor from its feet'],
       ult:{fx:'ult_stun',n:['Разлом','Розлом','Rift'],d:['оглушает на 1,3 с','оглушує на 1,3 с','stuns for 1.3s']}}]
@@ -24,7 +24,7 @@ export const HERO_TREES=[
      {id:'IIIb',n:['Ядовитые грибы','Отруйні гриби','Poison Mushrooms'],eff:{poison:{p:.18,t:4},atk:.03},look:['Бока усеяны красными грибами','Боки всіяні червоними грибами','Red mushrooms dot the sides']}],
     [{id:'IVa',n:['Древо жизни','Дерево життя','Tree of Life'],eff:{revive:.11},look:['Дерево вырастает в крону над головой, листья светятся','Дерево виростає в крону над головою, листя світиться','The tree grows a crown overhead with glowing leaves'],
       ult:{fx:'ult_heal',n:['Сезон цветения','Сезон цвітіння','Blooming Season'],d:['лечит 8% здоровья','лікує 8% здоровʼя','heals 8% health']}},
-     {id:'IVb',n:['Грибной король','Грибний король','Mushroom King'],eff:{poison:{p:.12,t:4},life:.045},look:['Огромная шляпка гриба вместо короны, летят споры','Величезна шапка гриба замість корони, літають спори','A huge mushroom cap for a crown, spores drifting around'],
+     {id:'IVb',n:['Грибной король','Грибний король','Mushroom King'],eff:{poison:{p:.17,t:4},life:.05},look:['Огромная шляпка гриба вместо короны, летят споры','Величезна шапка гриба замість корони, літають спори','A huge mushroom cap for a crown, spores drifting around'],
       ult:{fx:'ult_poison',n:['Облако спор','Хмара спор','Spore Cloud'],d:['сильный яд на 6 с','сильна отрута на 6 с','strong venom for 6s']}}]
    ]},
    {id:'spring',color:'#ff8a3c',n:['Горячий источник','Гаряче джерело','Hot Spring'],role:['Пар, жар и терпение','Пара, жар і терпіння','Steam, heat and patience'],steps:[
@@ -35,7 +35,7 @@ export const HERO_TREES=[
      {id:'IIIb',n:['Мандарин на голове','Мандарин на голові','Tangerine on the Head'],eff:{ccRes:.5,regen:.003},look:['На голове мандарин, он не падает даже от удара','На голові мандарин, він не падає навіть від удару','A tangerine sits on the head and never falls off']}],
     [{id:'IVa',n:['Вулканокапибара','Вулканокапібара','Volcano Capybara'],eff:{burn:{p:.16,t:3},atk:.07},look:['Спина раскалывается, внутри лава','Спина розколюється, всередині лава','The back splits open, lava inside'],
       ult:{fx:'ult_burn',n:['Извержение','Виверження','Eruption'],d:['сильно поджигает на 5 с','сильно підпалює на 5 с','sets the enemy ablaze for 5s']}},
-     {id:'IVb',n:['Хозяин источника','Господар джерела','Master of the Spring'],eff:{regen:.002,hp:.04},look:['Вокруг каменная ванна с горячей водой, она ходит вместе с ним','Навколо камʼяна ванна з гарячою водою, вона ходить разом із ним','A stone tub of hot water walks along with it'],
+     {id:'IVb',n:['Хозяин источника','Господар джерела','Master of the Spring'],eff:{regen:.003,hp:.055},look:['Вокруг каменная ванна с горячей водой, она ходит вместе с ним','Навколо камʼяна ванна з гарячою водою, вона ходить разом із ним','A stone tub of hot water walks along with it'],
       ult:{fx:'ult_slow',n:['Банный день','Банний день','Bath Day'],d:['замедляет на 4 с','сповільнює на 4 с','slows for 4s']}}]
    ]}
   ]},
@@ -69,7 +69,7 @@ export const HERO_TREES=[
      {id:'IIb',n:['Серебряный хвост','Срібний хвіст','Silver Tail'],eff:{parryWin:.4,parry:.61},look:['Длинный хвост из серебряных перьев, как у павлина','Довгий хвіст зі срібного пірʼя, як у павича','A long silver tail like a peacock\'s']}],
     [{id:'IIIa',n:['Холодный свет','Холодне світло','Cold Light'],eff:{slowHit:{c:.35,t:2.5},atk:.15},look:['Перья отливают инеем','Пірʼя відливає інеєм','The feathers shimmer with frost']},
      {id:'IIIb',n:['Предвидение','Передбачення','Foresight'],eff:{counter:{c:.36,m:1.45},atk:.16},look:['Третий глаз, вокруг головы кружат руны','Третє око, навколо голови кружляють руни','A third eye, runes circle the head']}],
-    [{id:'IVa',n:['Полнолуние','Повня','Full Moon'],eff:{crit:14.5,critDmg:.58,atk:.06},look:['За спиной полный лунный диск','За спиною повний місячний диск','A full moon disc behind the back'],
+    [{id:'IVa',n:['Полнолуние','Повня','Full Moon'],eff:{crit:14.5,critDmg:.58,atk:.1},look:['За спиной полный лунный диск','За спиною повний місячний диск','A full moon disc behind the back'],
       ult:{fx:'ult_crit',n:['Лунный луч','Місячний промінь','Moonbeam'],d:['всегда крит','завжди крит','always crits']}},
      {id:'IVb',n:['Затмение','Затемнення','Eclipse'],eff:{taken:.13,antiheal:.5,atk:.12},look:['Чёрный диск со светящимся краем, перья темнеют','Чорний диск із сяйливим краєм, пірʼя темніє','A black disc with a glowing rim, feathers darken'],
       ult:{fx:'ult_slow',n:['Тьма','Темрява','Darkness'],d:['замедляет на 4 с','сповільнює на 4 с','slows for 4s']}}]
@@ -85,7 +85,7 @@ export const HERO_TREES=[
      {id:'IIIb',n:['Жажда','Жага','Thirst'],eff:{low:.34,atk:.065},look:['Чем меньше здоровья, тем ярче светятся раны','Рани світяться дедалі яскравіше, коли здоровʼя мало','Wounds glow brighter as health drops']}],
     [{id:'IVa',n:['Вожак стаи','Ватажок зграї','Pack Leader'],eff:{atk:.19,bleed:{p:.32,t:3}},look:['Череп врага на плече, сам крупнее','Череп ворога на плечі, сам більший','An enemy skull on the shoulder, bigger body'],
       ult:{fx:'ult_bleed',n:['Загнать добычу','Загнати здобич','Run Down the Prey'],d:['сильное кровотечение на 5 с','сильна кровотеча на 5 с','heavy bleeding for 5s']}},
-     {id:'IVb',n:['Вечно голодный','Вічно голодний','Ever Hungry'],eff:{life:.045,spd:.05},look:['Огромная пасть, клыки до груди','Величезна паща, ікла до грудей','A huge maw, fangs down to the chest'],
+     {id:'IVb',n:['Вечно голодный','Вічно голодний','Ever Hungry'],eff:{life:.055,spd:.075},look:['Огромная пасть, клыки до груди','Величезна паща, ікла до грудей','A huge maw, fangs down to the chest'],
       ult:{fx:'ult_leech',n:['Сожрать','Зжерти','Devour'],d:['лечит на восьмую часть урона','лікує на восьму частину шкоди','heals an eighth of the damage']}}]
    ]},
    {id:'ice',color:'#a8def2',n:['Росомаха-Йети','Росомаха-Єті','Yeti Wolverine'],role:['Холод и замедление','Холод і сповільнення','Cold and slowing'],steps:[
@@ -94,9 +94,9 @@ export const HERO_TREES=[
      {id:'IIb',n:['Снежный горб','Сніговий горб','Snow Hump'],eff:{hp:.085,arm:2.5},look:['Горб из снега и густой белой шерсти','Горб зі снігу й густої білої шерсті','A hump of snow and thick white fur']}],
     [{id:'IIIa',n:['Обморожение','Обмороження','Frostbite'],eff:{pen:.29,slowHit:{c:.35,t:2.5},atk:.03},look:['Когти изо льда','Кігті з льоду','Claws made of ice']},
      {id:'IIIb',n:['Ледяной панцирь','Крижаний панцир','Ice Armor'],eff:{barrier:{t:11,v:.04}},look:['Грудь закрывает глыба льда','Груди закриває брила льоду','A block of ice covers the chest']}],
-    [{id:'IVa',n:['Йети','Єті','Yeti'],eff:{hp:.11,atk:.065},look:['Весь белый и косматый, крупнее, с рогами','Весь білий і кошлатий, більший, з рогами','All white and shaggy, bigger, with horns'],
+    [{id:'IVa',n:['Йети','Єті','Yeti'],eff:{hp:.12,atk:.09},look:['Весь белый и косматый, крупнее, с рогами','Весь білий і кошлатий, більший, з рогами','All white and shaggy, bigger, with horns'],
       ult:{fx:'ult_slow',n:['Лавина','Лавина','Avalanche'],d:['замедляет на 4 с','сповільнює на 4 с','slows for 4s']}},
-     {id:'IVb',n:['Ледяной клык','Крижане ікло','Ice Fang'],eff:{stunHit:{c:.08,t:.8},crit:8.5,atk:.065},look:['Два клыка-сосульки до земли','Два ікла-бурульки до землі','Two icicle fangs down to the ground'],
+     {id:'IVb',n:['Ледяной клык','Крижане ікло','Ice Fang'],eff:{stunHit:{c:.08,t:.8},crit:8.5,atk:.105},look:['Два клыка-сосульки до земли','Два ікла-бурульки до землі','Two icicle fangs down to the ground'],
       ult:{fx:'ult_stun',n:['Заморозка','Заморозка','Deep Freeze'],d:['оглушает на 1,3 с','оглушує на 1,3 с','stuns for 1.3s']}}]
    ]},
    {id:'flesh',color:'#ff9a5a',n:['Бессмертная плоть','Безсмертна плоть','Undying Flesh'],role:['Затягивает любые раны','Затягує будь-які рани','Closes any wound'],steps:[
@@ -191,9 +191,9 @@ export const HERO_TREES=[
      {id:'IIb',n:['Рёбра наружу','Ребра назовні','Ribs Out'],eff:{reflect:.16,hp:.065},look:['Рёбра раскрываются по бокам, как капкан','Ребра розкриваються з боків, як капкан','Ribs open at the sides like a trap']}],
     [{id:'IIIa',n:['Второе дыхание','Друге дихання','Second Wind'],eff:{low:.32,atk:.065},look:['В груди загорается зелёный огонь','У грудях спалахує зелений вогонь','A green fire lights up in the chest']},
      {id:'IIIb',n:['Могильный холод','Могильний холод','Grave Chill'],eff:{slowHit:{c:.35,t:2.5},atk:.085},look:['За ним стелется туман','За ним стелиться туман','Mist creeps behind him']}],
-    [{id:'IVa',n:['Король мёртвых','Король мертвих','King of the Dead'],eff:{revive:.08},look:['Корона из костей, умирает и встаёт ещё раз','Корона з кісток, помирає і встає ще раз','A crown of bones, dies and rises once more'],
+    [{id:'IVa',n:['Король мёртвых','Король мертвих','King of the Dead'],eff:{revive:.05},look:['Корона из костей, умирает и встаёт ещё раз','Корона з кісток, помирає і встає ще раз','A crown of bones, dies and rises once more'],
       ult:{fx:'ult_heal',n:['Встать!','Встати!','Rise!'],d:['лечит 8% здоровья','лікує 8% здоровʼя','heals 8% health']}},
-     {id:'IVb',n:['Костяной страж','Кістяний страж','Bone Guard'],eff:{arm:6.5,atk:.115},look:['Костяные доспехи на всём теле','Кістяні обладунки на всьому тілі','Bone armor over the whole body'],
+     {id:'IVb',n:['Костяной страж','Кістяний страж','Bone Guard'],eff:{arm:6.5,atk:.145},look:['Костяные доспехи на всём теле','Кістяні обладунки на всьому тілі','Bone armor over the whole body'],
       ult:{fx:'ult_stun',n:['Костяной капкан','Кістяний капкан','Bone Trap'],d:['оглушает на 1,3 с','оглушує на 1,3 с','stuns for 1.3s']}}]
    ]},
    {id:'plague',color:'#a3d94f',n:['Чумной','Чумний','The Plagued'],role:['Травит и ждёт','Труїть і чекає','Poisons and waits'],steps:[
@@ -213,7 +213,7 @@ export const HERO_TREES=[
      {id:'IIb',n:['Хвост-рука','Хвіст-рука','Tail Hand'],eff:{adrSteal:8},look:['Хвост длиннее и хватает врага за лапу','Хвіст довший і хапає ворога за лапу','A longer tail that grabs the enemy\'s leg']}],
     [{id:'IIIa',n:['Жуткая улыбка','Моторошна усмішка','Creepy Smile'],eff:{stunHit:{c:.08,t:.8},atk:.075},look:['Улыбка до ушей, пятьдесят зубов','Усмішка до вух, пʼятдесят зубів','A grin from ear to ear, fifty teeth']},
      {id:'IIIb',n:['Прикинуться мёртвым','Прикинутися мертвим','Play Dead'],eff:{barrier:{t:11,v:.035}},look:['Глаза-крестики: кажется мёртвым, и удар проходит мимо','Очі-хрестики: здається мертвим, і удар минає його','Cross eyes: looks dead, so blows miss']}],
-    [{id:'IVa',n:['Большая семья','Велика родина','Big Family'],eff:{echo:{n:4,m:.65},hp:.03},look:['Детёнышей восемь','Дитинчат восьмеро','Eight babies'],
+    [{id:'IVa',n:['Большая семья','Велика родина','Big Family'],eff:{echo:{n:4,m:.5},hp:.02},look:['Детёнышей восемь','Дитинчат восьмеро','Eight babies'],
       ult:{fx:'ult_hits',n:['Фас!','Фас!','Sic \'em!'],d:['шесть быстрых ударов вместо одного','шість швидких ударів замість одного','six quick strikes instead of one']}},
      {id:'IVb',n:['Мастер иллюзий','Майстер ілюзій','Master of Illusions'],eff:{eva:5.5,crit:5.5},look:['Рядом стоит полупрозрачный двойник','Поруч стоїть напівпрозорий двійник','A half-transparent double stands beside'],
       ult:{fx:'ult_vanish',n:['Не та цель','Не та ціль','Wrong Target'],d:['1,6 с неуязвимости','1,6 с невразливості','1.6s of invulnerability']}}]
@@ -249,9 +249,9 @@ export const HERO_TREES=[
      {id:'IIb',n:['Ореховая броня','Горіхова броня','Nut Armor'],eff:{arm:9,reflect:.21},look:['Тело закрывают половинки грецких орехов','Тіло закривають половинки волоських горіхів','Walnut halves cover the body']}],
     [{id:'IIIa',n:['Перекус','Перекус','Snack'],eff:{healParry:.017},look:['На спине запас семечек, после блока грызёт их','На спині запас насіння, після блоку гризе його','A stock of seeds on the back to gnaw after a block']},
      {id:'IIIb',n:['Тяжёлый снаряд','Важкий снаряд','Heavy Shell'],eff:{critDmg:.44,crit:5.5},look:['Третий ствол на спине, калибром с арбуз','Третій ствол на спині, найтовщий','A third barrel on the back, the thickest']}],
-    [{id:'IVa',n:['Хомяк-Арсенал','Хомʼяк-Арсенал','Arsenal Hamster'],eff:{sting:{t:4,m:1.55},atk:.145},look:['Шесть стволов по кругу, пояс с семечками','Шість стволів по колу, пояс із насінням','Six barrels in a circle, a belt of seeds'],
+    [{id:'IVa',n:['Хомяк-Арсенал','Хомʼяк-Арсенал','Arsenal Hamster'],eff:{sting:{t:4,m:1.55},atk:.175},look:['Шесть стволов по кругу, пояс с семечками','Шість стволів по колу, пояс із насінням','Six barrels in a circle, a belt of seeds'],
       ult:{fx:'ult_hits',n:['Полный залп','Повний залп','Full Salvo'],d:['шесть быстрых ударов вместо одного','шість швидких ударів замість одного','six quick strikes instead of one']}},
-     {id:'IVb',n:['Хранитель запасов','Хранитель запасів','Keeper of the Stash'],eff:{barrier:{t:9,v:.065},hp:.045},look:['Дверь сейфа на боку, за спиной большой мешок','Дверцята сейфа на боці, за спиною великий мішок','A safe door on the side, a big sack on the back'],
+     {id:'IVb',n:['Хранитель запасов','Хранитель запасів','Keeper of the Stash'],eff:{barrier:{t:9,v:.07},hp:.06},look:['Дверь сейфа на боку, за спиной большой мешок','Дверцята сейфа на боці, за спиною великий мішок','A safe door on the side, a big sack on the back'],
       ult:{fx:'ult_barrier',n:['Глухая оборона','Глуха оборона','Solid Defense'],d:['даёт щит на 8% здоровья','дає щит на 8% здоровʼя','grants a shield worth 8% health']}}]
    ]}
   ]}

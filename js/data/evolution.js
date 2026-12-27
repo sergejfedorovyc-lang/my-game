@@ -19,7 +19,7 @@ export const TREES=[
      {id:'IIIb',n:['Раскалённая чешуя','Розпечена луска','Molten Scales'],eff:{reflect:.15,arm:8,hp:.02},look:['Тёмная чешуя, между пластинами жар','Темна луска, між пластинами жар','Dark scales with heat between them']}],
     [{id:'IVa',n:['Гусь-Дракон','Гусак-Дракон','Goose Dragon'],eff:{atk:.16,ult:.4},look:['Крупнее, гребень по шее, искры из клюва','Більший, гребінь по шиї, іскри з дзьоба','Bigger, a crest down the neck, sparks from the beak'],
       ult:{fx:'ult_burn',n:['Драконий выдох','Подих дракона','Dragon Breath'],d:['сильно поджигает на 5 с','сильно підпалює на 5 с','sets the enemy ablaze for 5s']}},
-     {id:'IVb',n:['Гусь-Феникс','Гусак-Фенікс','Goose Phoenix'],eff:{revive:.05},look:['Золотые огненные перья, один раз за бой восстаёт из огня','Золоте вогняне пірʼя, раз за бій постає з вогню','Golden fiery feathers, rises from the flames once a fight'],
+     {id:'IVb',n:['Гусь-Феникс','Гусак-Фенікс','Goose Phoenix'],eff:{revive:.03},look:['Золотые огненные перья, один раз за бой восстаёт из огня','Золоте вогняне пірʼя, раз за бій постає з вогню','Golden fiery feathers, rises from the flames once a fight'],
       ult:{fx:'ult_burnheal',n:['Огненный круг','Вогняне коло','Circle of Fire'],d:['поджигает и лечит 5% здоровья','підпалює й лікує 5% здоровʼя','burns and heals 5% health']}}]
    ]},
    {id:'armor',color:'#c8cfd6',n:['Бронегусь','Бронегусак','Armor Goose'],role:['Броня и удар в ответ','Броня й удар у відповідь','Armor and hitting back'],steps:[
@@ -30,7 +30,7 @@ export const TREES=[
      {id:'IIIb',n:['Каменные лапы','Камʼяні лапи','Stone Feet'],eff:{taken:.09,ccRes:.6,hp:.04},look:['Лапы толстые и каменные','Лапи товсті й камʼяні','Thick legs of stone']}],
     [{id:'IVa',n:['Гусь-Крепость','Гусак-Фортеця','Goose Fortress'],eff:{barrier:{t:9,v:.042},hp:.055},look:['Башня из костяных колец вокруг шеи, сам крупнее','Вежа з кістяних кілець навколо шиї, сам більший','A tower of bone rings around the neck, bigger body'],
       ult:{fx:'ult_barrier',n:['Стальной строй','Сталевий стрій','Steel Rank'],d:['даёт щит на 8% здоровья','дає щит на 8% здоровʼя','grants a shield worth 8% health']}},
-     {id:'IVb',n:['Гусь-Таран','Гусак-Таран','Goose Ram'],eff:{atk:.115,parry:.39},look:['Рога вперёд, грудь клином','Роги вперед, груди клином','Horns forward, wedge-shaped chest'],
+     {id:'IVb',n:['Гусь-Таран','Гусак-Таран','Goose Ram'],eff:{atk:.145,parry:.39},look:['Рога вперёд, грудь клином','Роги вперед, груди клином','Horns forward, wedge-shaped chest'],
       ult:{fx:'ult_stun',n:['Снос стены','Знесення стіни','Wallbreaker'],d:['оглушает на 1,3 с','оглушує на 1,3 с','stuns for 1.3s']}}]
    ]},
    {id:'hydra',color:'#7fd66b',n:['Гидрогусь','Гідрогусак','Hydra Goose'],role:['Много голов и яд','Багато голів і отрута','Many heads and venom'],steps:[

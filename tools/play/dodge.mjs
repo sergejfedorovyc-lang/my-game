@@ -5,22 +5,26 @@
    ============================================================ */
 import {args,button,deg,fight,hands,launch,page,wrap} from './lib.mjs';
 const A=args(),act=A['кнопка']||'dodge',[w,h]=(A['размер']||'844x390').split('x').map(Number),mode=A['вид']||(w>h?'wide':'turn');
-const b=await launch(),{pg}=await page(b,{w,h,mode});await fight(pg,{});
-await pg.evaluate(async act=>{                                /* враг оглушён, поле без опасностей, картинку не рисуем: важен только ход */
- M.scenes.getRenderer().render=()=>{};const b=M.state.battle;b.p.hp=b.p.max=b.e.hp=b.e.max=1e6;
- setInterval(()=>{b.e.stun=20;b.p.adr=b.p.stun=0;const s=b.space;s.falls.length=s.items.length=0;s.wildT=9;for(const c of s.balls){c.off=true;c.t=99}},60);
- /* самое просторное место, чтобы камни не мешали */
- const F=b.space.F,far=(x,z)=>Math.min(M.field.RING-Math.hypot(x,z),...F.solids.map(s=>Math.hypot(s.x-x,s.z-z)-s.r),...b.space.crates.map(s=>Math.hypot(s.x-x,s.z-z)-s.r));let best=0;
- for(let x=-8;x<=8;x+=.4)for(let z=-8;z<=8;z+=.4){const v=far(x,z);if(v>best){best=v;window.SPOT=[x,z]}}
- const f=()=>{const R=window.REC;if(R)R.push({x:b.p.px,z:b.p.pz,ex:b.e.px,ez:b.e.pz,t:performance.now(),cam:b.space.cam,yaw:b.p.yaw,go:!!(act==='jump'?b.p.roll?.jump||b.p.rush?.arc:b.p.roll?.dodge),rush:!!b.p.rush});requestAnimationFrame(f)};f();
- window.PUT=(d,ang)=>{const p=b.p,e=b.e,s=b.space;Object.assign(p,{px:SPOT[0],pz:SPOT[1],rush:null,roll:null,chase:null,cd:0,py:0});Object.assign(e,{px:SPOT[0]+Math.cos(ang)*d,pz:SPOT[1]-Math.sin(ang)*d,rush:null,roll:null});Object.assign(b,{dodgeCD:0,time:20,hush:0,wantDodge:null,next:null,af:false});s.goal=null;s.thumb.at=-9;M.arena.cam3D.init=false};
+const b=await launch(),{pg}=await page(b,{w,h,mode,gate:true});
+/* часы свои: шаг боя за шагом, поэтому загруженный компьютер на результат не влияет; картинку не рисуем */
+await pg.evaluate(act=>{
+ M.scenes.getRenderer().render=()=>{};let clock=performance.now();const now=performance.now.bind(performance);window.__t=clock/1000;
+ const draw=()=>{const b=M.state.battle;clock=Math.max(clock+33,now());performance.now=()=>clock;M.arena.drawArena3D(b,window.__t,M.save.S.skin);performance.now=now};window.__pump=()=>{window.__t+=.03;draw()};
+ const calm=()=>{const b=M.state.battle,s=b.space;b.p.hp=b.p.max=b.e.hp=b.e.max=1e6;b.e.stun=20;b.p.adr=b.p.stun=0;s.falls.length=s.items.length=0;s.wildT=9;for(const c of s.balls){c.off=true;c.t=99}};
+ window.STEP=n=>{const b=M.state.battle;for(let i=0;i<n;i++){calm();M.engine.updateBattle(1/60);window.__t+=1/60;if(i%2||i===n-1)draw();
+  const R=window.REC;if(R)R.push({x:b.p.px,z:b.p.pz,ex:b.e.px,ez:b.e.pz,t:b.time*1000,cam:b.space.cam,yaw:b.p.yaw,go:!!(act==='jump'?b.p.roll?.jump||b.p.rush?.arc:b.p.roll?.dodge),rush:!!b.p.rush})}M.engine.battleHUD()};
+ window.PUT=(d,ang)=>{const b=M.state.battle,p=b.p,e=b.e,s=b.space;
+  s.F.solids.length=s.crates.length=0;const SPOT=[0,0];                    /* пустое поле: проверяем руки, а не камни */
+  Object.assign(p,{px:SPOT[0],pz:SPOT[1],rush:null,roll:null,chase:null,cd:0,py:0});Object.assign(e,{px:SPOT[0]+Math.cos(ang)*d,pz:SPOT[1]-Math.sin(ang)*d,rush:null,roll:null});
+  Object.assign(b,{dodgeCD:0,time:20,hush:0,wantDodge:null,next:null,af:false});s.goal=null;s.thumb.at=-9;M.arena.cam3D.init=false};
 },act);
-const H=await hands(pg),W8=ms=>pg.waitForTimeout(ms),scr=(x,y)=>mode==='turn'?[w-y,x]:[x,y],Wg=mode==='turn'?h:w,Hg=mode==='turn'?w:h,o=[Math.min(110,Wg*.22),Hg*.62];
-const lead=(a,l=60)=>H.put(1,...scr(o[0]+Math.cos(a)*l,o[1]-Math.sin(a)*l)),B=await button(pg,act),K=await button(pg,'attack'),hit=()=>H.tap(2,B[0],B[1],50);
+await fight(pg,{});await pg.evaluate(()=>{window.__free=false});
+const H=await hands(pg),W8=ms=>pg.evaluate(n=>STEP(n),Math.max(1,Math.round(ms/16.7))),scr=(x,y)=>mode==='turn'?[w-y,x]:[x,y],Wg=mode==='turn'?h:w,Hg=mode==='turn'?w:h,o=[Math.min(110,Wg*.22),Hg*.62];
+const lead=(a,l=60)=>H.put(1,...scr(o[0]+Math.cos(a)*l,o[1]-Math.sin(a)*l)),B=await button(pg,act),K=await button(pg,'attack'),press=async(q,ms)=>{await H.put(2,q[0],q[1]);await W8(ms);await H.up(2)},hit=()=>press(B,50);
 const down=async a=>{await H.put(1,...scr(...o));await lead(a)};
 const WAYS={
  'стик держат':async a=>{await down(a);await W8(90);await rec();await hit()},
- 'только что ударил':async a=>{await down(a);await W8(60);await H.tap(2,K[0],K[1],40);await W8(170);await rec();await hit()},
+ 'только что ударил':async a=>{await down(a);await W8(60);await press(K,40);await W8(170);await rec();await hit()},
  '«Атаку» держат':async a=>{await down(a);await H.put(3,K[0],K[1]);await W8(420);await rec();await hit()},
  'стик повернули в миг нажатия':async a=>{await down(a+Math.PI);await W8(90);await rec();await H.put(2,B[0],B[1]);await W8(40);await lead(a);await W8(30);await H.up(2)},
  'стик отпустили чуть раньше':async a=>{await down(a);await W8(90);await H.up(1);await W8(50);await rec();await hit()},
@@ -41,7 +45,8 @@ for(const [n,f] of Object.entries(WAYS)){const fails=[];
   if(toFoe<1.05)continue;                                     /* палец ведёт на самого врага: там можно и ударить, и упереться */
   if(Math.abs(wrap(go-a))>.45)fails.push(`палец ${g}°, враг в ${d} м: мимо на ${deg(Math.abs(wrap(go-a)))}°`);
   else if(face>.9)fails.push(`палец ${g}°: летит боком`);
-  if(R.some((r,k)=>k>i&&r.t<q.t+650&&r.rush))fails.push(`палец ${g}°, враг в ${d} м: сразу бросился на врага`);
+  const off=r=>{const c=Math.cos(r.cam),s=-Math.sin(r.cam),x=r.ex-r.x,z=r.ez-r.z;return Math.abs(wrap(a-Math.atan2(x*c+z*s,-x*s+z*c)))};      /* камера за это время повернулась: считаем по ней */
+  if(R.some((r,k)=>k>i&&r.t<q.t+650&&r.rush&&!R[k-1].rush&&off(r)>1.25))fails.push(`палец ${g}°, враг в ${d} м: сразу бросился на врага`);
  }
  bad+=fails.length;console.log(fails.length?'ПЛОХО ':'  ок  ',(act==='jump'?'прыжок: ':'уклонение: ')+n,fails.slice(0,6).join('; '));
 }

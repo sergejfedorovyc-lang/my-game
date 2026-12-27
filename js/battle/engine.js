@@ -650,7 +650,7 @@ function early(p,f,win=EARLY,self=battle.af){
 function holdBack(p,e){
  const b=battle;if(!b.space)return false;
  if(b.hush>0||p.roll?.dodge)return true;
- const k=thumbTo(p,e);return k!==null&&k<.35&&toward(p,e).l>REACH+.35;
+ const k=thumbTo(p,e);return k!==null&&k<.35&&(b.time-(b.dodgedAt??-9)<1.3||toward(p,e).l>REACH+.35);      /* уклонился и всё ещё ведёт прочь: ждёт, даже если враг рядом */
 }
 export const attackHeld=()=>{const b=battle;if(b&&!b.ended&&!b.transition&&!b.next&&!holdBack(b.p,b.e))combatAttack()};
 export function combatAttack(charge=0){
@@ -697,7 +697,7 @@ export const JUMP_CD=1.15;
 export function combatJump(){
  const b=battle;if(!b||b.ended||b.transition)return;
  const p=b.p,e=b.e;
- if(p.hp<=0||early(p,combatJump,b.space?b.af?.85:.5:EARLY,!b.space&&b.af))return;
+ if(p.hp<=0||early(p,combatJump,b.space?b.af?.85:.65:EARLY,!b.space&&b.af))return;
  const far=b.space&&toward(p,e).l>LEAP;
  p.cd=JUMP_CD/effectiveSpeed(p);
  p.guard=Math.max(p.guard,.25);
@@ -729,7 +729,7 @@ export function combatDodge(x,y){
  if(b.dodgeCD>0||p.stun>0){                       /* нажал чуть раньше времени: уклонится, как только сможет */
   if(Math.max(b.dodgeCD,p.stun)<=.35)b.wantDodge={x,y,t:.4};return;
  }
- b.dodgeCD=DODGE_CD;b.wantDodge=null;
+ b.dodgeCD=DODGE_CD;b.dodgedAt=b.time;b.wantDodge=null;
  b.next=null;b.hush=.75;                          /* удар, нажатый до уклонения, больше не бросает героя на врага */
  const s=thumb();
  dodgeRoll(p,b.e,x??s?.x??0,y??s?.y??0,x!==undefined||s===b.space.stick);

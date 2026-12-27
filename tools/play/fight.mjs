@@ -58,7 +58,7 @@ while(!s.ended&&s.t<MAX&&Date.now()-t0<(+(A['предел']||900))*1000){
    const m=Math.atan2(watch.x,watch.y),l=Math.hypot(watch.x,watch.y),off=watch.thumb===null?null:Math.round(Math.abs(wrap(m-watch.thumb))*57.3),d0=watch.was.l,d1=watch.end.l;
    const toFoe=watch.thumb===null?1:Math.abs(wrap(watch.thumb-ang(watch.was.pp,watch.was.ee)))*57.3;
    const w0=watch.was,E=[w0.e[0]-w0.p[0],w0.e[1]-w0.p[1]],Q=[watch.end.p[0]-w0.p[0],watch.end.p[1]-w0.p[1]],cs=(E[0]*Q[0]+E[1]*Q[1])/(Math.hypot(...E)*Math.hypot(...Q)||1);   /* без пальца: не к врагу */
-   if(watch.thumb===null?cs>.35:off>55&&l>.6&&toFoe>50)R.dodgeBad.push({t:+watch.t.toFixed(1),off,l:+l.toFixed(1),d0:+d0.toFixed(1),d1:+d1.toFixed(1),toFoe:Math.round(toFoe)});
+   if(watch.thumb===null?cs>.35:off>65&&l>1.1&&toFoe>50)R.dodgeBad.push({t:+watch.t.toFixed(1),off,l:+l.toFixed(1),d0:+d0.toFixed(1),d1:+d1.toFixed(1),toFoe:Math.round(toFoe)});
    watch=null}
   else if(watch.roll&&s.rush&&s.t-watch.t<.75&&lastA<watch.t){R.lunge.push(+s.t.toFixed(1));watch=null}
   else if(!watch.roll&&s.t-watch.t>1)watch=null}

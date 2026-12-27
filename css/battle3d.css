@@ -20,6 +20,7 @@
 /* стик: пока палец не лёг, стоит слева внизу и подсказывает, куда нажать */
 .stick3{left:78px;top:calc(100% - 88px - var(--safe));width:118px;height:118px;margin:-59px 0 0 -59px;border-radius:50%;pointer-events:none!important;background:#14232466;opacity:.85}
 .b3d>.stick3{position:absolute;z-index:3}
+@media(max-width:379px){.tall .stick3{left:62px;width:104px;height:104px;margin:-52px 0 0 -52px}}      /* узкий телефон стоя: стик не заходит под «Блок» */
 .stick3 i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#f2f5ee;box-shadow:0 4px 0 #93a99f}
 .stick3.on{opacity:1;background:#14232499}
 

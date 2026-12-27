@@ -50,7 +50,7 @@ export function computeAward(win){
 }
 export function endBattle(win){
  const b=battle;if(!b||b.ended)return;
- b.ended=true;
+ b.ended=true;b.telegraph=0;if(b.space)b.space.zone=null;
  const award=computeAward(win);award.from=S.mmr[0];award.league=league();
  const before=snapshotResources();
  S.fight=null;

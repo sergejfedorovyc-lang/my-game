@@ -36,7 +36,7 @@ for(const [w,h] of [[568,320],[667,331],[740,330],[844,390],[932,430],[1024,700]
  const {pg,cx}=await page(b,{w,h,mode:w<h?'tall':'wide'});await pg.waitForTimeout(500);
  const over=(list)=>pg.evaluate(list=>{const R=list.flatMap(q=>[...document.querySelectorAll(q)].map(e=>[q,e.getBoundingClientRect()])).filter(([,r])=>r.width&&r.height),out=[];
   for(const [q,r] of R)if(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1)out.push(q+' за краем');
-  for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const [p,a]=R[i],[q,b]=R[j],x=Math.min(a.right,b.right)-Math.max(a.left,b.left),y=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(x>3&&y>3){if(/k3/.test(p)&&/k3/.test(q)&&Math.hypot((a.left+a.right-b.left-b.right)/2,(a.top+a.bottom-b.top-b.bottom)/2)>(a.width+b.width)/2-3)continue;out.push(p+' и '+q)}}return[...new Set(out)]},list);
+  for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const [p,a]=R[i],[q,b]=R[j],x=Math.min(a.right,b.right)-Math.max(a.left,b.left),y=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(x>3&&y>3){if(/3$/.test(p)&&/3$/.test(q)&&Math.hypot((a.left+a.right-b.left-b.right)/2,(a.top+a.bottom-b.top-b.bottom)/2)>(a.width+b.width)/2-3)continue;out.push(p+' и '+q)}}return[...new Set(out)]},list);
  const home=await over(['.who','.purse','.side button','.roster','.goal','.fight-btn','.facts','.nav']);
  await fight(pg,{});await pg.evaluate(()=>{M.scenes.getRenderer().render=()=>{}});await pg.waitForTimeout(400);
  const bat=await over(['.hud3-row','.k3','.stick3']);ok(!home.length&&!bat.length&&!pg.errs.length,`экран ${w}x${h}: ничего не наезжает`,[home,bat,pg.errs]);

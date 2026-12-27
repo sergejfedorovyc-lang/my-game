@@ -89,7 +89,9 @@
 .wide #overlay.result .sheet>*{flex:none}
 .wide .res-t{font-size:52px}.wide .res-row{font-size:25px;margin-top:4px}.wide .res-l{margin:9px 0}
 .wide .res-btns{margin-top:10px}.wide #overlay.result .card{padding:10px 12px}.wide #overlay.result .card+.card{margin-top:7px}
-.wide.low .res-t{font-size:42px}.wide.low .res-btns .fight-btn,.wide.low .res-btns .btn{min-height:52px}
+.wide:not(.big) .res-t{font-size:44px}.wide:not(.big) .res-row{margin-top:0}.wide:not(.big) .res-l{margin:6px 0}.wide:not(.big) .res-btns{margin-top:8px}.wide:not(.big) .res-btns .fight-btn,.wide:not(.big) .res-btns .btn{min-height:54px}
+.wide #overlay.result .res-btns{position:sticky;bottom:calc(-12px - var(--safe));z-index:2;padding:8px 0;margin-bottom:-8px;background:linear-gradient(#14232400,#142324 10px)}      /* «Ещё бой» всегда под рукой, даже если текста много */
+.wide.low .res-t{font-size:36px;line-height:1}.wide.low #overlay.result .card{padding:7px 10px}.wide.low .res-btns .fight-btn,.wide.low .res-btns .btn{min-height:52px}
 
 /* ============================================================ БОЙ ЛЁЖА: полосы сверху, стик слева, кнопки веером вокруг правого пальца */
 .wide .hud3{padding:calc(7px + var(--safeT)) calc(12px + var(--safeR)) 0 calc(12px + var(--safeL))}

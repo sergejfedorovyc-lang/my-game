@@ -27,7 +27,7 @@ import { getRenderer, use3D } from '../render3d/scenes.js';
 import { GFX, gfxNow } from '../render3d/quality.js';
 import { report3D } from '../render3d/why.js';
 import { ULTS } from '../battle/engine.js';
-export const VERSION='6.2';
+export const VERSION='6.3';
 /* сводка для снимка экрана: что с 3D на этом телефоне */
 export function check3D(){
  modal(T('Проверка 3D','Перевірка 3D','3D check'),`<div class="rep3d">${[[T('Версия игры','Версія гри','Game version'),VERSION],...report3D(getRenderer()?.getContext())].map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>

@@ -365,7 +365,7 @@ export function overlay3D(c,t){
  if(!b.gl)flatView(c,b,t);
  const rows=[];                                              /* занятые места: надписи и знаки не ложатся друг на друга */
  const head=f=>spot(f.px,2.05+f.py,f.pz);                  /* враг в замахе встаёт на задние лапы: знак держим над ним */
- if(b.telegraph>0){
+ if(b.telegraph>0&&!b.ended){
   const q=head(b.e),z=b.space.zone,hot=z?.locked;
   /* свечение только по краям экрана, какой бы формы он ни был: сами бойцы не перекрашиваются */
   const g=c.createRadialGradient(0,0,.98,0,0,1.42);g.addColorStop(0,hot?'#ffb03a00':'#f0644b00');g.addColorStop(1,hot?'#ffb03a90':'#f0644b90');c.save();c.translate(W/2,H/2);c.scale(W/2,H/2);c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();

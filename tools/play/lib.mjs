@@ -20,18 +20,18 @@ export const args=()=>Object.fromEntries(process.argv.slice(2).map(x=>x.split('=
 export const noise=/KHR|stall|GPU|swiftshader/i;
 const SAVE=o=>({v:8,gold:9e5,dna:9e4,gems:900,energy:900,energyProgress:1,energyTime:Date.now(),mmr:[0,0],mode:0,selected:0,unlocked:[0,1,2,3,4,5,6,7],premium:true,sound:false,music:false,tutorialDone:true,tips3d:5,autofight:false,lang:'ru',lastDaily:'2099-01-01',wins:60,losses:20,...o});
 /* страница игры. mode: wide — телефон лежит, turn — телефон стоит, а игра нарисована лёжа, tall — игра стоя */
-export async function page(b,{w=844,h=390,mode=w>h?'wide':'turn',dpr=1,query='',save={},tg='',phone=true,gate=false,turned=true}={}){
+export async function page(b,{w=844,h=390,mode=w>h?'wide':'turn',dpr=1,query='',save={},tg='',phone=true,gate=false,turned=true,gl=true}={}){
  const url=await serve(),cx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:dpr,isMobile:phone,hasTouch:phone,locale:'ru-RU',timezoneId:'Europe/Kiev'}),pg=await cx.newPage();
  pg.errs=[];pg.on('pageerror',e=>pg.errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!noise.test(m.text()))pg.errs.push(m.text())});
  await cx.route('https://telegram.org/**',r=>r.fulfill({contentType:'text/javascript',body:tg}));
- await cx.addInitScript(([s,tall,gate,turned])=>{
+ await cx.addInitScript(([s,tall,gate,turned,gl])=>{
   if(!sessionStorage._s){localStorage.setItem('genesis_arena_v3_DEMO-0001',JSON.stringify(s));sessionStorage._s=1}
   if(tall)localStorage.setItem('genesis_screen','tall');if(turned)localStorage.setItem('genesis_turned','1');
   /* gate: кадры игры идут только по нашей команде, поэтому бой одинаков на любом компьютере */
   /* программная видеокарта: без сглаживания кадр считается в несколько раз быстрее */
-  const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){return get.call(this,t,/webgl/.test(t)?{...o,antialias:false}:o)};
+  const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){return !gl&&/webgl/.test(t)?null:get.call(this,t,/webgl/.test(t)?{...o,antialias:false}:o)};
   if(gate){const R=requestAnimationFrame.bind(window);window.__free=true;window.requestAnimationFrame=cb=>window.__free?R(cb):1}
- },[SAVE(save),mode==='tall',gate,turned]);
+ },[SAVE(save),mode==='tall',gate,turned,gl]);
  await pg.goto(url+'index.html'+query);await pg.waitForFunction(()=>window.__booted,null,{timeout:60000});
  await pg.evaluate(async()=>{const I=p=>import(new URL('js/'+p,location.href).href);
   window.M={save:await I('core/save.js'),engine:await I('battle/engine.js'),result:await I('battle/result.js'),state:await I('ui/state.js'),dom:await I('ui/dom.js'),arena:await I('render3d/arena3d.js'),scenes:await I('render3d/scenes.js'),space:await I('battle/space.js'),field:await I('battle/field.js')}});

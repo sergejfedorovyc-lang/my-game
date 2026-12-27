@@ -10,13 +10,13 @@ import { battleHUD, updateBattle } from './battle/engine.js';
 import { settleFight } from './battle/result.js';
 import { T } from './core/i18n.js';
 import { S, S_LOADED, TEST_MODE, cloudPull, enableCloud, loadSave, save, setS } from './core/save.js';
-import { initTelegram, syncBackButton } from './core/telegram.js';
+import { guardExit, initTelegram, syncBackButton } from './core/telegram.js';
 import { initEvents } from './events.js';
 import { $ } from './core/utils.js';
 import { adTick } from './game/ads.js';
-import { auctionTick, energyText, recoverEnergy, refreshDay } from './game/progress.js';
+import { auctionTick, recoverEnergy, refreshDay } from './game/progress.js';
 import { overlayOpen, toast } from './ui/dom.js';
-import { updateHeader } from './ui/header.js';
+import { energyTick, updateHeader } from './ui/header.js';
 import { battle, evoSheet, evoTab, marketTab, page } from './ui/state.js';
 import { labStart, mountTreeStage, sheetLook } from './ui/tree.js';
 import { fullLook, hasTree } from './game/evo.js';
@@ -36,7 +36,7 @@ loadSave();
  if(new URLSearchParams(location.search).get('all')==='1')for(let i=0;i<8;i++)if(!S.unlocked.includes(i))S.unlocked.push(i)}
 labStart();
 if(TEST_MODE){const b=document.createElement('div');b.textContent='Пробный режим · прогресс не сохраняется';
- b.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:50;padding:3px 10px;border-radius:10px;background:rgba(10,14,18,.78);color:#9fb3c2;font:12px/1.4 sans-serif;pointer-events:none';
+ b.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:50;padding:3px 10px;border-radius:10px;background:#142324e0;color:#c3d1cb;font:600 13px/1.4 SofiaS,sans-serif;pointer-events:none';
  document.body.appendChild(b)}
 const lostFight=settleFight();                    /* игру закрыли посреди боя */
 refreshDay();recoverEnergy();auctionTick();save();
@@ -79,7 +79,7 @@ function frame(now){
    }
   }
  }
- syncBackButton(!!battle||overlayOpen||page!==0);
+ syncBackButton(!!battle||overlayOpen||page!==0);guardExit(!!battle&&!battle.ended);
  requestAnimationFrame(frame);
 }
 /* ---------- one-second tick: throttled to 1 pass per 2.5s ---------- */
@@ -106,8 +106,7 @@ setInterval(()=>{
    }
   }
  }
- const eEl=$('hdrEnergy');
- if(eEl&&!battle)eEl.textContent=energyText();
+ if(!battle)energyTick();
  document.querySelectorAll('[data-timer]').forEach(el=>{
   el.textContent=timerText(Number(el.dataset.timer));
  });
@@ -141,7 +140,7 @@ window.addEventListener('pagehide',()=>{save();audioSuspend()});
  finally{enableCloud()}
 })();
 render(true);
-if(lostFight!==null)toast(T('Прошлый бой прерван и засчитан как поражение','Попередній бій перервано й зараховано як поразку','The last fight was interrupted and counts as a defeat')+(lostFight?` · −${lostFight} MMR`:''));
+if(lostFight!==null)toast(T('Прошлый бой прерван и засчитан как поражение','Попередній бій перервано й зараховано як поразку','The last fight was interrupted and counts as a defeat')+(lostFight?T(`, −${lostFight} рейтинга`,`, −${lostFight} рейтингу`,`, −${lostFight} rating`):''));
 requestAnimationFrame(frame);
 window.__booted=true;document.getElementById('bootHint')?.remove();   /* медленный интернет: игра всё же загрузилась, подсказку убираем */
 /* гусь из Blender подгружается в фоне; когда готов — перерисовываем экран */

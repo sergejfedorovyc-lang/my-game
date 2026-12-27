@@ -26,6 +26,17 @@ export function pic(id,full=false){
  return q.ok?q.im:null;
 }
 
+/* портреты в окнах (задания, руны, итог боя): рисуем, как только картинка пришла */
+export function paintPics(root){
+ const wait=[...root.querySelectorAll('canvas[data-hero]')];
+ (function go(n){
+  for(let k=wait.length-1;k>=0;k--){const el=wait[k];if(!el.isConnected){wait.splice(k,1);continue}
+   const im=pic(+el.dataset.hero);if(!im)continue;
+   el.width=el.height=128;el.getContext('2d').drawImage(im,0,0,128,128);wait.splice(k,1)}
+  if(wait.length&&n<60)setTimeout(go,120,n+1);
+ })(0);
+}
+
 /* ---------- портреты героев с мутациями: помним между запусками ---------- */
 const KEY='genesis_pics',MAX=90000;
 let saved=null;const own={};

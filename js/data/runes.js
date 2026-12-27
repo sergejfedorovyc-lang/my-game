@@ -17,7 +17,7 @@ export const RUNES=[
   d:['+20% золота за бой','+20% золота за бій','+20% battle gold']},
  {id:'rage',donor:5,color:'#ff7a45',price:1000,
   n:['Сердце берсерка','Серце берсерка','Berserker Heart'],
-  d:['+45% урона при HP ниже 30%','+45% шкоди при HP нижче 30%','+45% damage below 30% HP']},
+  d:['+45% урона, когда здоровья меньше 30%','+45% шкоди, коли здоровʼя менше 30%','+45% damage below 30% health']},
  {id:'plague',donor:6,color:'#a3ff44',price:1100,
   n:['Чумная нить','Чумна нить','Plague Thread'],
   d:['Ваш яд сильнее на 18%','Ваша отрута сильніша на 18%','Your poison is 18% stronger']},
@@ -30,14 +30,14 @@ export const SYNERGIES=[
  {donor:0,need:2,bonus:'blood',n:['Кровопускание','Кровопускання','Bloodletting'],d:['Кровотечения сильнее ещё на 25%','Кровотечі сильніші ще на 25%','Bleeding another 25% stronger']},
  {donor:1,need:2,bonus:'ice',n:['Панцирь','Панцир','Carapace'],d:['10% урона отражается в атакующего','10% шкоди відбивається в нападника','10% damage reflected']},
  {donor:2,need:2,bonus:'wind',n:['Скольжение','Ковзання','Glide'],d:['Первый удар боя всегда критический','Перший удар бою завжди критичний','First strike always crits']},
- {donor:3,need:2,bonus:'iron',n:['Регенерация','Регенерація','Regeneration'],d:['+0.3% HP в секунду','+0.3% HP за секунду','+0.3% HP per second']},
+ {donor:3,need:2,bonus:'iron',n:['Регенерация','Регенерація','Regeneration'],d:['+0,3% здоровья в секунду','+0,3% здоровʼя за секунду','+0.3% health per second']},
  {donor:4,need:2,bonus:'luck',n:['Двойная добыча','Подвійний видобуток','Double Loot'],d:['+3% к шансу добычи','+3% до шансу здобичі','+3% loot chance']},
- {donor:5,need:2,bonus:'rage',n:['Ярость','Лють','Fury'],d:['Сердце берсерка бьётся уже при 45% HP','Серце берсерка бʼється вже при 45% HP','Berserker Heart kicks in at 45% HP']},
+ {donor:5,need:2,bonus:'rage',n:['Ярость','Лють','Fury'],d:['Сердце берсерка бьётся уже при 45% здоровья','Серце берсерка бʼється вже при 45% здоровʼя','Berserker Heart kicks in at 45% health']},
  {donor:6,need:2,bonus:'plague',n:['Чума','Чума','Plague'],d:['Отравленный почти не лечится, яд дольше на 2 сек.','Отруєний майже не лікується, отрута довша на 2 сек.','Poisoned foes barely heal, poison lasts 2s longer']},
  {donor:7,need:2,bonus:'core',n:['Цепная реакция','Ланцюгова реакція','Chain Reaction'],d:['Каждый 3-й удар повторяется на 45%','Кожен 3-й удар повторюється на 45%','Every 3rd hit repeats at 45%']}
 ];
 /* ---------- visual variants (skins) — pure recolours, no new art ---------- */
-export const SKIN_NAMES=[['Лаборатория','Лабораторія','Laboratory'],['Дикий','Дикий','Feral'],['Токсичный','Токсичний','Toxic']];
+export const SKIN_NAMES=[['Природный','Природний','Natural'],['Дикий','Дикий','Feral'],['Токсичный','Токсичний','Toxic']];
 export const SKIN_SHIFT=[
  ()=>null,
  (c,n)=>n(c,335,-14,0),

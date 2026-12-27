@@ -19,32 +19,17 @@ export function chestAdd(id){
 export function chestRemove(id){
  S.chest.queue=S.chest.queue.filter(x=>x!==id);
 }
+/* все сыворотки одним списком. mode — номер слота, если выбираем сыворотку в него */
 export function inventoryModal(mode=null){
- const inChest=S.inventory.filter(p=>chestHas(p.id));
- const bag=S.inventory.filter(p=>!chestHas(p.id));
- const slotMode=Number.isInteger(mode);
- if(slotMode)bag.unshift(...inChest);   /* slot picker lists everything, chest first */
- const rowFor=(p)=>slotMode
-  ? btn(T('В слот','У слот','Equip'),'equip',mode+':'+p.id,'greenbtn full',p.q<=0)
-  : `<div class="row">
-     ${btn(T('Слот 1','Слот 1','Slot 1'),'equip','0:'+p.id,'grow',p.q<=0)}
-     ${hasSlot(1)?btn(T('Слот 2','Слот 2','Slot 2'),'equip','1:'+p.id,'grow',p.q<=0):''}
-    </div>`;
- const renderIt=(p,fromChest)=>itemCard(p,`
-  ${fromChest?`<div class="mb-2">${btn(T('Вынуть из сундука','Вийняти зі скрині','Take out'),'chestOut',p.id,'ghost full')}</div>`:''}
-  ${rowFor(p)}
-  <div class="row mt-2">
-   ${btn(p.lvl>=PART_MAX_LEVEL?`${T('Улучшить','Покращити','Upgrade')} MAX`:`${T('Улучшить','Покращити','Upgrade')} <span class="cost">${icon('gold',13,Y)} ${PART_LVL_COST[p.lvl||0]}</span>`,'partUp',p.id,'grow cyanbtn nowrap',p.lvl>=PART_MAX_LEVEL)}
-   ${btn(T('В сундук','У скриню','To chest'),'chestIn',p.id,'grow ghost',fromChest)}
-  </div>`);
- modal(slotMode?T('Выбери сыворотку','Вибери сироватку','Pick a serum'):T('Сундук','Скриня','Chest'),`
- ${!slotMode?`<p class="note mb-3">${T('Сыворотки с аукциона попадают в сундук. Вместимость: ','Сироватки з аукціону потрапляють у скриню. Місткість: ','Serums from the auction go to your chest. Capacity: ')}${inChest.length}/${S.chest.cap}</p>`:''}
- ${!slotMode&&inChest.length?`<div class="label mb-2">${T('В сундуке','У скрині','In chest')} · ${inChest.length}</div>
-  <div class="stack">${inChest.map(p=>renderIt(p,true)).join('')}</div>`:''}
- ${!slotMode?`<div class="label mt-4 mb-2">${T('Сумка','Сумка','Bag')} · ${bag.length}</div>`:''}
- ${bag.length?`<div class="stack">${bag.map(p=>renderIt(p,false)).join('')}</div>`:
-  `<div class="card small muted">${T('Сварите сыворотку из части зверя на экране «Геном» или купите на аукционе.','Зваріть сироватку з частини звіра на екрані «Геном» або купіть на аукціоні.','Brew a serum from an animal part on the Genome screen or buy one at auction.')}</div>`}
- ${slotMode?`<div class="mt-3">${btn(T('Очистить слот','Очистити слот','Clear slot'),'unequip',mode,'ghost full')}</div>`:''}`);
+ const pick=Number.isInteger(mode),list=[...S.inventory].sort((a,b)=>S.slots.includes(b.id)-S.slots.includes(a.id));
+ const row=p=>{
+  const at=S.slots.indexOf(p.id),top=p.lvl>=PART_MAX_LEVEL;
+  const wear=k=>btn(at===k?T('В бою','У бою','Equipped'):hasSlot(1)?T(`В слот ${k+1}`,`У слот ${k+1}`,`To slot ${k+1}`):T('Взять в бой','Взяти в бій','Take to fight'),'equip',k+':'+p.id,'grow '+(at===k?'ghost':'cyanbtn'),p.q<=0||at===k);
+  return itemCard(p,`<div class="row">${pick?wear(mode):wear(0)+(hasSlot(1)?wear(1):'')}</div>
+  ${pick?'':`<div class="mt-2">${btn(top?T('Улучшено до предела','Покращено до межі','Fully upgraded'):`${T('Улучшить','Покращити','Upgrade')} ${icon('gold',16,Y)} ${PART_LVL_COST[p.lvl||0]}`,'partUp',p.id,'ghost full',top)}</div>`}`)};
+ modal(pick?T('Выбери сыворотку','Вибери сироватку','Pick a serum'):T('Сыворотки','Сироватки','Serums'),`
+ ${list.length?list.map(row).join(''):`<div class="card small muted">${T('Пока пусто. Сыворотку варят из части зверя на экране «Геном» или покупают на рынке.','Поки порожньо. Сироватку варять із частини звіра на екрані «Геном» або купують на ринку.','Nothing yet. Brew a serum from an animal part on the Genome screen or buy one on the market.')}</div>`}
+ ${pick&&S.slots[mode]?`<div class="mt-3">${btn(T('Освободить слот','Звільнити слот','Empty the slot'),'unequip',mode,'ghost full')}</div>`:''}`);
 }
 export function heroSelect(i){
  if(available(i)){
@@ -54,11 +39,11 @@ export function heroSelect(i){
   const h=HEROES[i];
   modal(nameOf(i),`
   <div class="card">
+  <canvas data-hero="${i}" style="display:block;width:132px;height:132px;margin:0 auto 12px;border-radius:26px;background:#3a5558"></canvas>
   <p class="small mb-3">${passive(i)}</p>
-  ${stats(i)}
-  <p class="small muted my-3">${T('Открывается в лиге','Відкривається в лізі','Unlocks in league')}: ${leagueName(h.league)}</p>
-  ${btn(`${T('Открыть за','Відкрити за','Unlock for')} ${icon('gold',16,Y)} ${h.cost}`,'unlock',i,'full greenbtn')}
-  </div>`);
+  ${stats(i)}</div>
+  <p class="small muted text-center my-3">${T(`Сам откроется в лиге «${leagueName(h.league)}»`,`Сам відкриється в лізі «${leagueName(h.league)}»`,`Unlocks by itself in the ${leagueName(h.league)} league`)}</p>
+  ${btn(`${T('Открыть сейчас','Відкрити зараз','Unlock now')} ${icon('gold',17,Y)} ${fmt(h.cost)}`,'unlock',i,'full greenbtn')}`);
  }
 }
 export function upgrade(){
@@ -86,7 +71,7 @@ export function buyConsumable(i){
  if(i===2){
   if(!S.inventory.length)return error(T('Нет сывороток','Немає сироваток','No serums'));
   modal(T('Ремнабор','Ремкомплект','Repair kit'),S.inventory.map(p=>
-   itemCard(p,btn('+2 · '+icon('gold',14,Y)+' 220','repair',p.id,'greenbtn full'))
+   itemCard(p,btn(''+T('Ещё 2 раза','Ще 2 рази','2 more uses')+' '+icon('gold',16,Y)+' 220','repair',p.id,'greenbtn full'))
   ).join(''));
   return;
  }

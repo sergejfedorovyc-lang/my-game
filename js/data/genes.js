@@ -14,8 +14,8 @@ export const ZONES=[
  {id:'a',n:['Лапы','Лапи','Limbs'],tier:2},{id:'g',n:['Глаза','Очі','Eyes'],tier:3}
 ];
 export const RARITY=[
- {n:['обычная','звичайна','common'],color:'#b9c6cf'},{n:['редкая','рідкісна','rare'],color:'#5fd0ff'},
- {n:['эпическая','епічна','epic'],color:'#ff9a3d'},{n:['легендарная','легендарна','legendary'],color:'#ffd34e'}
+ {n:['обычная','звичайна','common'],color:'#b9c6cf'},{n:['редкая','рідкісна','rare'],color:'#6fb7e9'},
+ {n:['эпическая','епічна','epic'],color:'#e8925a'},{n:['легендарная','легендарна','legendary'],color:'#f2c14e'}
 ];
 export const DONORS=[
  { /* 0 */ color:'#f2f0ea',genes:{

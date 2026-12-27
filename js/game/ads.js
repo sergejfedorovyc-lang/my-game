@@ -9,13 +9,11 @@ export function showAd(callback,reward=false){
  setAdRunning(true);
  const AD_MS=3000;   /* по часам страницы: перевод часов телефона не подвесит рекламу */
  adState={callback,done:false,endAt:performance.now()+AD_MS};
- modal(reward?T('Реклама за награду','Реклама за винагороду','Rewarded ad'):
+ modal(reward?T('Реклама за награду','Реклама за нагороду','Rewarded ad'):
  T('Рекламная пауза','Рекламна пауза','Ad break'),`
  <div class="card text-center py-8">
- <div class="label">DEMO ADVERTISEMENT</div>
- <h1 class="text-4xl green my-5">GENESIS PRO</h1>
- <p class="small muted">${T('Демонстрация рекламного блока','Демонстрація рекламного блоку','Simulated advertising placement')}</p>
- <h2 id="adTime" class="text-3xl mt-5">3</h2></div>`,false);
+ <h1 id="adTime" class="text-4xl">3</h1>
+ <p class="small muted mt-3">${T('Здесь будет реклама. Пока это пустое место на 3 секунды.','Тут буде реклама. Поки це порожнє місце на 3 секунди.','An ad will go here. For now it is a 3 second placeholder.')}</p></div>`,false);
  adTick();
 }
 export function adTick(){

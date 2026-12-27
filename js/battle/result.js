@@ -6,18 +6,20 @@ import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S, save } from '../core/save.js';
 import { $, clamp, fmt } from '../core/utils.js';
-import { R, Y } from '../data/colors.js';
+import { G, Y } from '../data/colors.js';
 import { LOOT_PITY } from '../data/genes.js';
-import { HEROES } from '../data/heroes.js';
+import { HEROES, LEAGUE_COLORS } from '../data/heroes.js';
+import { fights, genomeOpen, nextGoal } from '../game/goals.js';
+import { placeName } from '../render3d/places.js';
 import { addBit, rollLoot } from '../game/genome.js';
 import { FORM_MAX, formOf } from '../game/hunt.js';
 import { warmFoe } from '../render3d/warm.js';
 import { LEAGUES, LOSS_DNA, league, leagueName, maxLeague } from '../game/rules.js';
 import { btn, closeModal, modal } from '../ui/dom.js';
-import { snapshotResources, updateHeader } from '../ui/header.js';
+import { leagueK, snapshotResources, updateHeader } from '../ui/header.js';
 import { battle, setBattle, setPage } from '../ui/state.js';
 import { bitCard } from '../ui/genome.js';
-import { commit } from '../ui/views.js';
+import { commit, goalView } from '../ui/views.js';
 
 /* ------------------ END BATTLE / REWARDS ------------------ */
 /* игру закрыли посреди боя: энергия уже потрачена, а бой считается проигранным, как и кнопка «Сдаться».
@@ -49,7 +51,7 @@ export function computeAward(win){
 export function endBattle(win){
  const b=battle;if(!b||b.ended)return;
  b.ended=true;
- const award=computeAward(win);
+ const award=computeAward(win);award.from=S.mmr[0];award.league=league();
  const before=snapshotResources();
  S.fight=null;
  S.form=win?Math.max(0,formOf()-1):Math.min(FORM_MAX,formOf()+1);
@@ -85,61 +87,48 @@ export function showResult(){
  if(a.win&&!battle.cutShown){
   battle.cutShown=true;
   const draw=showResult;           /* same function redrawn after the finisher card */
-  cutIn(a);
+  cutIn();
   setTimeout(()=>{if(battle&&battle.award===a)draw()},1050);
   return;
  }
- const bonusNote=a.rewardedBonus?(a.doubledKey==='dna'?T('×2 ДНК уже начислено','×2 ДНК вже нараховано','×2 DNA applied'):T('×2 золота уже начислено','×2 золота вже нараховано','×2 gold applied')):
-  (a.win&&!S.premium?T('Удвоить можно что-то одно, за рекламу','Подвоїти можна щось одне, за рекламу','Double one of them by watching an ad'):'');
- modal(a.win?T('ПОБЕДА','ПЕРЕМОГА','VICTORY'):
- T('ПОРАЖЕНИЕ','ПОРАЗКА','DEFEAT'),`
- <div class="card text-center">
- ${icon(a.win?'trophy':'shield',50,a.win?Y:R)}
- <h1 class="text-3xl mt-2 ${a.win?'green':'red'}">${a.delta>0?'+':''}${a.delta} MMR</h1>
- <p class="small muted my-2">${leagueName(league())} · ${S.mmr[0]} MMR</p>
- ${a.win?`<div class="row justify-center text-xl my-3">
- <b class="gold">${icon('gold',21)} +<span class="counter" id="resGold" data-v="${a.goldBase}">${fmt(a.gold)}</span></b>
- <b class="green">${icon('dna',21)} +<span class="counter" id="resDna" data-v="${a.dnaBase}">${fmt(a.dna)}</span></b></div>`:
- `<p class="green text-xl my-3">${icon('dna',21)} +${a.dna} <span class="small muted">${T('ДНК за бой','ДНК за бій','DNA for the fight')}</span></p>`}
- </div>
+ const up=(a.league??0)<league()&&a.win,down=(a.league??0)>league(),l=league(),goal=nextGoal();
+ modal('',`
+ <h1 class="res-t">${a.win?T('Победа','Перемога','Victory'):T('Поражение','Поразка','Defeat')}</h1>
+ <div class="res-row">
+  ${a.win?`<span>${icon('gold',26,Y)} <span id="resGold">${fmt(a.gold)}</span></span>`:''}
+  <span>${icon('dna',26,G)} <span id="resDna">${fmt(a.dna)}</span></span></div>
+ <div class="res-l"><b style="color:${LEAGUE_COLORS[l]}">${leagueName(l)}</b><span class="bar"><i id="resBar" style="width:${leagueK(Math.max(LEAGUES[l].mmr,Math.min(a.from??S.mmr[0],l<LEAGUES.length-1?LEAGUES[l+1].mmr-1:1e9)))}%;background:${LEAGUE_COLORS[l]}"></i></span><b class="${a.delta<0?'red':''}">${a.delta>0?'+':a.delta<0?'−':''}${Math.abs(a.delta)}</b></div>
+ ${up?`<div class="card row"><img src="img/places/${l}.webp" alt="" width="84" height="63" style="border-radius:12px"><div class="grow"><b class="text-lg">${T(`Новая лига: ${leagueName(l)}`,`Нова ліга: ${leagueName(l)}`,`New league: ${leagueName(l)}`)}</b><p class="tiny">${T(`Теперь бои идут здесь: ${placeName(l)}. Золота за победу ${LEAGUES[l].gold}.`,`Тепер бої тут: ${placeName(l)}. Золота за перемогу ${LEAGUES[l].gold}.`,`You now fight at the ${placeName(l)}. ${LEAGUES[l].gold} gold per win.`)}</p></div></div>`:''}
+ ${down?`<p class="small red">${T(`Лига понизилась: ${leagueName(l)}`,`Ліга знизилася: ${leagueName(l)}`,`League dropped to ${leagueName(l)}`)}</p>`:''}
  ${a.loot.map(x=>bitCard(x.r,x.mutant)).join('')}
  ${a.win?'':lossTip()}
- ${a.win&&!a.loot.length?`<p class="small muted text-center my-3">${dryNote()}</p>`:''}
- ${a.win&&!a.doubled?`<div class="row my-3">
- ${btn(`×2 ${T('золото','золото','gold')} ${icon('gold',15,Y)}`,'double','gold','cyanbtn grow')}
- ${btn(`×2 ${T('ДНК','ДНК','DNA')} ${icon('dna',15,'#7bc96f')}`,'double','dna','cyanbtn grow')}</div>`:''}
- ${bonusNote?`<p class="note text-center mb-3">${bonusNote}</p>`:''}
- <div class="row mt-3">${btn(T('В капсулу','До капсули','Capsule'),'finish','','ghost grow')}
- ${btn(`${icon('sword',16)} ${T('Следующий','Наступний','Next foe')}`,'finish','hunt','greenbtn grow')}</div>
- <div class="between mt-3" style="padding:0 4px">
-  <span class="small muted">${T('Авто-бой ×2 (быстрее)','Авто-бій ×2 (швидше)','Auto-battle ×2 (faster)')}</span>
-  <button class="toggle ${S.autofight?'on':''}" role="switch" aria-checked="${S.autofight}"
-   data-a="toggle" data-v="autofight"><i></i></button>
- </div>`,false);
+ ${a.win&&!a.loot.length&&genomeOpen()?`<p class="tiny" style="color:var(--soft)">${dryNote()}</p>`:''}
+ ${goal?goalView(goal).replace('data-a="'+goal.a+'"','data-a="finish"').replace('data-v="'+goal.v+'"',`data-v="${goal.a}:${goal.v}"`):''}
+ <div class="res-btns">${btn(T('Домой','Додому','Home'),'finish','','ghost')}
+ <button class="fight-btn" data-a="finish" data-v="hunt">${T('Ещё бой','Ще бій','Next fight')}<span class="en"><span>${S.energy} ${icon('energy',16)}</span></span></button></div>
+ ${a.win?(a.doubled?`<p class="twice">${a.doubledKey==='dna'?T('ДНК удвоена','ДНК подвоєно','DNA doubled'):T('Золото удвоено','Золото подвоєно','Gold doubled')}</p>`
+  :fights()>1?`<div class="twice">${S.premium?T('Удвоить','Подвоїти','Double'):T('Удвоить за рекламу:','Подвоїти за рекламу:','Double with an ad:')} ${btn(`${icon('gold',16,Y)} ${T('золото','золото','gold')}`,'double','gold','quiet')}${btn(`${icon('dna',16,G)} ${T('ДНК','ДНК','DNA')}`,'double','dna','quiet')}</div>`:''):''}`,false,'result');
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const m=$('resBar');if(m)m.style.width=leagueK()+'%'}));
  if(a.win)countResult();
 }
 /* почему проиграл: сколько не хватило и что сделать иначе */
 function lossTip(){
  const b=battle,st=b.st||{heavy:0,saved:0},left=clamp(Math.round(Math.max(0,b.e.hp)/b.e.max*100),1,100),miss=Math.max(0,st.heavy-st.saved);
- const line=T(`У врага осталось ${left}% здоровья`,`У ворога лишилося ${left}% здоровʼя`,`The foe had ${left}% health left`)+(st.heavy?T(` · отбито сильных ударов: ${st.saved} из ${st.heavy}`,` · відбито сильних ударів: ${st.saved} із ${st.heavy}`,` · heavy strikes stopped: ${st.saved} of ${st.heavy}`):'');
+ const line=T(`У врага осталось ${left}% здоровья`,`У ворога лишилося ${left}% здоровʼя`,`The foe had ${left}% health left`)+'.'+(st.heavy?T(` Сильных ударов отбито: ${st.saved} из ${st.heavy}.`,` Сильних ударів відбито: ${st.saved} із ${st.heavy}.`,` Heavy strikes stopped: ${st.saved} of ${st.heavy}.`):'');
  const tip=miss>=2&&miss>=st.heavy/2?T('Когда на полу красное, жми «Отбить» или уходи в сторону: это спасает больше всего.','Коли на підлозі червоне, тисни «Відбити» або відходь убік: це рятує найбільше.','When the floor turns red, press Parry or step aside: it saves you the most.'):
   formOf()>=2?T('Следующий соперник будет чуть слабее. Самое время вырастить уровень или мутацию.','Наступний суперник буде трохи слабший. Саме час виростити рівень або мутацію.','The next foe will be a bit weaker. A good time to grow a level or a mutation.'):
   T('Блок держит один обычный удар, а серия без пауз бьёт всё сильнее.','Блок тримає один звичайний удар, а серія без пауз бʼє дедалі сильніше.','Block stops one normal hit, and a combo without pauses keeps getting stronger.');
- return `<div class="card small my-3"><b>${line}</b><p class="muted mt-1">${tip}</p></div>`;
+ return `<div class="card small"><b>${line}</b><p class="muted mt-1">${tip}</p></div>`;
 }
-const dryNote=()=>S.dry>=LOOT_PITY?T('Добыча не выпала. Со следующей победы выпадет точно','Здобич не випала. З наступної перемоги випаде точно','No loot. The next win is guaranteed to drop')
- :T(`Добыча не выпала. Без неё не бывает больше ${LOOT_PITY} побед подряд`,`Здобич не випала. Без неї не буває більше ${LOOT_PITY} перемог поспіль`,`No loot. Never more than ${LOOT_PITY} dry wins in a row`);
+const dryNote=()=>S.dry>=LOOT_PITY?T('Части зверя не выпало. Со следующей победы выпадет точно.','Частини звіра не випало. З наступної перемоги випаде точно.','No animal part. The next win is sure to drop one.')
+ :T(`Части зверя не выпало. Больше ${LOOT_PITY} побед подряд так не бывает.`,`Частини звіра не випало. Більше ${LOOT_PITY} перемог поспіль так не буває.`,`No animal part. That never lasts more than ${LOOT_PITY} wins.`);
 /* 0.7 s slow-motion finisher card */
-export function cutIn(a){
+export function cutIn(){
  const old=document.querySelector('.cutin');
  if(old)old.remove();
  const el=document.createElement('div');
  el.className='cutin';
- el.innerHTML=`<div class="cutin-card">
-  <span class="cutin-tag">GENESIS // BIO ARENA</span>
-  <b>${T('ФИНИШ','ФІНІШ','FINISH')}</b>
-  <span class="cutin-mmr">+${a.delta} MMR</span>
- </div>`;
+ el.innerHTML=`<b>${T('Победа!','Перемога!','Victory!')}</b>`;
  document.body.appendChild(el);
  SFX.win();
  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),240)},900);
@@ -177,6 +166,6 @@ export function leaveBattle(){
  musicMenu();
  $('header').style.display='';$('footer').style.display='';
  $('main').style.padding='';
- $('main').classList.remove('battle-mode');
+ $('main').classList.remove('battle-mode');document.body.dataset.page=0;
  setPage(0);commit(true);
 }

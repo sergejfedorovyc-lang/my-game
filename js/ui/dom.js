@@ -1,3 +1,4 @@
+import { paintPics } from '../art/pics.js';
 import { haptic } from '../audio/audio.js';
 import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
@@ -17,16 +18,17 @@ export function error(text){
  toast(text||T('Недостаточно ресурсов','Недостатньо ресурсів','Not enough resources'));
 }
 export let overlayOpen=false;
-export function modal(title,content,closable=true){
- $('overlay').innerHTML=`<section class="sheet">
- <div class="between mb-4"><h2 class="text-xl font-semibold">${title}</h2>
- ${closable?`<button class="btn ghost" data-a="close">${icon('close')}</button>`:''}</div>
+/* окно снизу. cls — вид всего слоя: «result» — итог боя поверх арены, без рамки */
+export function modal(title,content,closable=true,cls=''){
+ $('overlay').innerHTML=`<section class="sheet" role="dialog" aria-modal="true">
+ ${title||closable?`<div class="between mb-3"><h2>${title}</h2>
+ ${closable?`<button class="shut-x" data-a="close" aria-label="${T('Закрыть','Закрити','Close')}">${icon('close',20)}</button>`:''}</div>`:''}
  ${content}</section>`;
- $('overlay').classList.add('open');
- overlayOpen=true;
+ $('overlay').className='open'+(cls?' '+cls:'');
+ overlayOpen=true;paintPics($('overlay'));
 }
 export function closeModal(){
- $('overlay').classList.remove('open');
+ $('overlay').className='';
  $('overlay').innerHTML='';
  overlayOpen=false;
  if(evoSheet){setEvoSheet(null);document.dispatchEvent(new Event('evo-sheet-closed'))}   /* вернуть 3D-холст на экран древа */

@@ -34,8 +34,8 @@ try {
   TG?.expand();
   if(tgAtLeast('7.7')) TG?.disableVerticalSwipes?.();
   if(tgAtLeast('6.1')){
-   TG?.setHeaderColor?.('#080A0D');
-   TG?.setBackgroundColor?.('#080A0D');
+   TG?.setHeaderColor?.('#142324');
+   TG?.setBackgroundColor?.('#142324');
   }
   stableViewport(TG?.viewportStableHeight);
   stableViewport(TG?.viewportHeight);
@@ -53,6 +53,12 @@ try {
 } catch {}
 }
 
+/* в бою Telegram переспрашивает, прежде чем закрыть игру: случайный выход считается поражением */
+let guard=false;
+export function guardExit(on){
+ if(on===guard)return;guard=on;
+ try{if(tgAtLeast('6.2'))on?TG?.enableClosingConfirmation?.():TG?.disableClosingConfirmation?.()}catch{}
+}
 /* Telegram's Back button is shown only when there is somewhere to go back to
    (battle, an open window or a non-home tab). On the home screen Telegram shows
    its own Close button instead. */

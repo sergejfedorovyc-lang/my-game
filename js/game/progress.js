@@ -65,11 +65,12 @@ export function spendEnergy(){
  S.energyTime=Date.now();
  return true;
 }
-export function energyText(){
- if(S.energy>=ENERGY_CAP)return S.energy+'/'+ENERGY_CAP;
- const left=Math.max(0,ENERGY_STEP*(1-clamp(S.energyProgress,0,1)));
- const m=Math.floor(left/60000),sec=Math.floor(left/1000)%60;
- return `${S.energy}/${ENERGY_CAP} · ${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+export const energyText=()=>S.energy+'/'+ENERGY_CAP;
+/* сколько ждать следующую единицу: «12:07», а с полным запасом пусто */
+export function energyLeft(){
+ if(S.energy>=ENERGY_CAP)return'';
+ const left=Math.max(0,ENERGY_STEP*(1-energyProgressNow()));
+ return `${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left/1000)%60).padStart(2,'0')}`;
 }
 /* награду дают раз в календарный день; часы, переведённые назад, второй раз её не откроют */
 export const dailyReady=()=>!S.lastDaily||dayKey()>S.lastDaily;
@@ -80,14 +81,14 @@ export const DAILY=[
 export function dailyModal(){
  const claimed=!dailyReady();
  const current=claimed?(S.daily+6)%7:S.daily%7;
- modal(T('Ежедневный вход','Щоденний вхід','Daily login'),
+ modal(T('Награда дня','Нагорода дня','Daily reward'),
  `<div class="calendar">${DAILY.map(([k,v],i)=>`
  <div class="day ${i===current?'today':''} ${i<current||(claimed&&i===current)?'claimed':''}">
- <span class="tiny muted">${T('День','День','Day')} ${i+1}</span>
- ${icon(k==='gems'?'gem':k,23,k==='gold'?Y:k==='gems'?C:G)}
+ <span>${T('День','День','Day')} ${i+1}</span>
+ ${icon(k==='gems'?'gem':k,23,k==='gold'?Y:k==='gems'?C:k==='energy'?'#ff9a2e':G)}
  <b>+${v}</b></div>`).join('')}</div>
  <div class="mt-4">${btn(claimed?T('Награда получена','Нагороду отримано','Claimed'):
- T('Получить награду','Отримати нагороду','Claim reward'),'claimDaily','','greenbtn full',claimed)}</div>
+ T('Забрать','Забрати','Claim'),'claimDaily','','greenbtn full',claimed)}</div>
  <p class="tiny muted mt-3">${T('Новая награда в полночь','Нова нагорода опівночі','New reward at midnight')}</p>`);
 }
 export const BOT_NAMES=['Helix_09','CRYO_X','Morfine','BioWolf','Nyx_42','NOVA','Kobalt','Berserk','Syn_404','Axiom','FrostLab','Virus_7'];

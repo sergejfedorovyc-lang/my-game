@@ -1,53 +1,45 @@
 import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S } from '../core/save.js';
-import { user, username } from '../core/telegram.js';
+import { user } from '../core/telegram.js';
 import { $, clamp, esc, fmt } from '../core/utils.js';
-import { G } from '../data/colors.js';
+import { C, G, Y } from '../data/colors.js';
 import { LEAGUE_COLORS } from '../data/heroes.js';
-import { dailyReady, energyText } from '../game/progress.js';
-import { league, leagueName } from '../game/rules.js';
+import { genomeOpen, isOpen, nextGoal } from '../game/goals.js';
+import { energyLeft, energyText } from '../game/progress.js';
+import { LEAGUES, league, leagueName } from '../game/rules.js';
 import { battle, page } from './state.js';
+
+/* большие числа коротко: 125 000 → 125к, иначе шапка не помещается на узком телефоне */
+export const coins=n=>n>=1e6?(Math.floor(n/1e5)/10).toString().replace('.',S.lang==='en'?'.':',')+T('м','м','m'):n>=1e5?Math.floor(n/1e3)+T('к','к','k'):fmt(n);
+/* сколько пройдено до следующей лиги, в процентах */
+export const leagueK=(m=S.mmr[0])=>{const l=league(m);return l>=LEAGUES.length-1?100:(m-LEAGUES[l].mmr)/(LEAGUES[l+1].mmr-LEAGUES[l].mmr)*100};
 
 export function header(){
  const l=league();
- const photo=/^https:\/\//.test(user.photo_url||'')?
- `<img src="${esc(user.photo_url)}" alt="">`:icon('user',22);
+ const photo=/^https:\/\//.test(user.photo_url||'')?`<img src="${esc(user.photo_url)}" alt="">`:icon('user',23,'#c3d1cb');
  $('header').innerHTML=`
- <div class="between">
- <button class="row grow text-left" data-a="page" data-v="4">
+ <button class="who" data-a="page" data-v="4" aria-label="${T('Профиль и настройки','Профіль і налаштування','Profile and settings')}">
  <span class="avatar" style="--league:${LEAGUE_COLORS[l]}">${photo}</span>
- <span class="grow">
- <b class="ellipsis block text-sm">${esc(username)}</b>
- <span class="tiny" style="color:${LEAGUE_COLORS[l]}">${leagueName(l)} · <span id="hdrMmr">${S.mmr[0]}</span> MMR</span>
- </span></button>
- <div class="row">
- ${S.premium?'<span class="badge gold">PREMIUM</span>':'<span class="label">GENESIS<span class="green">.X</span></span>'}
- <button class="btn ghost relative" data-a="daily" aria-label="${T('Ежедневная награда','Щоденна нагорода','Daily reward')}">
- ${icon('calendar',20,dailyReady()?G:'#94a1b4')}
- ${dailyReady()?'<i class="live absolute top-1 right-1"></i>':''}
- </button></div></div>
- <div class="resources">
- <div class="resource gold">${icon('gold',16)}<span class="counter" id="hdrGold">${fmt(S.gold)}</span></div>
- <div class="resource green">${icon('dna',16)}<span class="counter" id="hdrDna">${fmt(S.dna)}</span></div>
- <div class="resource cyan">${icon('gem',16)}<span class="counter" id="hdrGems">${fmt(S.gems)}</span></div>
- <div class="resource" style="color:#ffad37">${icon('energy',16)}<span class="counter" id="hdrEnergy">${energyText()}</span></div>
+ <span class="who-l"><b>${leagueName(l)}</b><span class="bar" style="display:block"><i id="hdrLeague" style="width:${leagueK()}%;background:${LEAGUE_COLORS[l]}"></i></span></span></button>
+ <div class="purse">
+ <span class="coin">${icon('gold',17,Y)}<span id="hdrGold" data-v="${S.gold}">${coins(S.gold)}</span></span>
+ <span class="coin">${icon('dna',17,G)}<span id="hdrDna" data-v="${S.dna}">${coins(S.dna)}</span></span>
+ <span class="coin">${icon('gem',17,C)}<span id="hdrGems" data-v="${S.gems}">${coins(S.gems)}</span></span>
  </div>`;
 }
 /* ---------- spot updates: header values without full re-render ---------- */
-export let countTimers={};
-export function setCounter(id,to,formatter=fmt){
+const countTimers={};
+export function setCounter(id,to,formatter=coins){
  const el=$(id);if(!el)return;
  const from=Number(el.dataset.v??to);
  el.dataset.v=to;
  clearInterval(countTimers[id]);
  if(!Number.isFinite(from)||from===to||Math.abs(to-from)>99999){el.textContent=formatter(to);return}
- const shown=Number(el.textContent.replace(/[^0-9.-]/g,''))||from;
  const start=performance.now(),dur=420;
  countTimers[id]=setInterval(()=>{
   const k=clamp((performance.now()-start)/dur,0,1);
-  const eased=1-Math.pow(1-k,3);
-  el.textContent=formatter(Math.round(shown+(to-shown)*eased));
+  el.textContent=formatter(Math.round(from+(to-from)*(1-Math.pow(1-k,3))));
   if(k>=1)clearInterval(countTimers[id]);
  },33);
 }
@@ -56,10 +48,14 @@ export function updateHeader(){
  setCounter('hdrGold',S.gold);
  setCounter('hdrDna',S.dna);
  setCounter('hdrGems',S.gems);
- const e=$('hdrEnergy');
- if(e)e.textContent=energyText();
- const m=$('hdrMmr');
- if(m)m.textContent=S.mmr[0];
+ energyTick();
+ const m=$('hdrLeague');if(m)m.style.width=leagueK()+'%';
+}
+export function energyTick(){
+ const e=$('hdrEnergy'),t=$('hdrEnergyT');if(!e)return;
+ const a=energyText(),b=energyLeft();
+ if(e.textContent!==a)e.textContent=a;
+ if(t&&t.textContent!==b)t.textContent=b;
 }
 /* ---------- floating "+N" feedback near the header ---------- */
 export function floatText(text,color=G){
@@ -67,7 +63,7 @@ export function floatText(text,color=G){
  if(!layer)return;
  const n=document.createElement('span');
  n.className='fx';n.textContent=text;n.style.color=color;
- n.style.left=(18+Math.random()*34)+'%';n.style.top='0px';
+ n.style.left=(38+Math.random()*24)+'%';n.style.top='34%';
  layer.appendChild(n);
  setTimeout(()=>n.remove(),900);
 }
@@ -79,20 +75,16 @@ export function floatDelta(before,color=G){
  if(parts.length)floatText(parts.join('  '),color);
 }
 export function snapshotResources(){return {gold:S.gold,dna:S.dna,gems:S.gems}}
+/* красная точка на вкладке: там есть что вырастить или забрать прямо сейчас */
 export function footer(){
+ const goal=nextGoal(),grow=goal?.ready&&/^evo/.test(goal.a);
  const items=[
- ['capsule',T('Капсула','Капсула','Capsule')],
- ['dna',T('Эволюция','Еволюція','Evolution')],
- ['market',T('Рынок','Ринок','Market')],
- ['trophy',T('Рейтинг','Рейтинг','Rating')],
- ['user',T('Профиль','Профіль','Profile')]
+ ['home',T('Дом','Дім','Home'),true,false],
+ ['dna',T('Мутации','Мутації','Mutations'),isOpen('evo')||genomeOpen(),grow],
+ ['market',T('Рынок','Ринок','Market'),isOpen('market'),false],
+ ['trophy',T('Лиги','Ліги','Leagues'),isOpen('rank'),false]
  ];
- $('footer').innerHTML=`
- ${S.premium?'':`<button class="banner" data-a="premiumInfo">
- <span class="text-left"><b class="display green text-base">GENESIS // PRO</b>
- <span class="block tiny muted">${T('Без рекламы · 2-й слот','Без реклами · 2-й слот','No ads · Second slot')}</span></span>
- <span class="badge gold">AD · DEMO</span></button>`}
- <nav class="nav">${items.map(([i,n],k)=>`
- <button data-a="page" data-v="${k}" class="${page===k?'selected':''}" aria-current="${page===k?'page':'false'}">
- ${icon(i,22)}<span>${n}</span></button>`).join('')}</nav>`;
+ $('footer').innerHTML=`<nav class="nav">${items.map(([i,n,open,dot],k)=>`
+ <button data-a="page" data-v="${k}" class="${page===k?'selected':''}${open?'':' shut'}" ${page===k?'aria-current="page"':''}>
+ ${icon(open?i:'lock',24)}<span>${n}</span>${dot&&open&&page!==k?'<i class="dot"></i>':''}</button>`).join('')}</nav>`;
 }

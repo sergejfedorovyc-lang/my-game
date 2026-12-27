@@ -33,7 +33,7 @@ function setPlace(){
 /* граница круга: полоса мела на земле */
 function chalk(s){
  const c=document.createElement('canvas');c.width=512;c.height=32;const x=c.getContext('2d');let sd=9;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
- x.fillStyle='#fff';x.fillRect(0,7,512,18);x.globalCompositeOperation='destination-out';for(let i=0;i<420;i++){x.globalAlpha=.25+rnd()*.6;const w=1+rnd()*6;x.fillRect(rnd()*512,rnd()*32,w,1+rnd()*4)}
+ x.fillStyle='#fff';x.fillRect(0,7,512,18);x.globalCompositeOperation='destination-out';for(let i=0;i<150;i++){x.globalAlpha=.12+rnd()*.3;x.beginPath();x.ellipse(rnd()*512,6+rnd()*20,4+rnd()*16,1.5+rnd()*3.5,0,0,TAU);x.fill()}
  const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.anisotropy=8;
  const n=96,r0=RING+.36,r1=RING+.62,P=[],U=[],I=[];for(let i=0;i<=n;i++){const a=i*TAU/n,q=Math.cos(a),z=Math.sin(a);P.push(q*r0,0,z*r0,q*r1,0,z*r1);U.push(i/8,0,i/8,1);if(i<n)I.push(i*2,i*2+2,i*2+1,i*2+1,i*2+2,i*2+3)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);
@@ -66,7 +66,7 @@ const zones={};
 function buildZones(s){
  const mk=(name,area,edge)=>{
   const g=new THREE.Group();g.visible=false;
-  const base=new THREE.Mesh(area,flat(0xff3b30,.2)),fill=new THREE.Mesh(area,flat(0xff5a2c,.42)),line=new THREE.Mesh(edge,flat(0xffb199,.95));
+  const base=new THREE.Mesh(area,flat(0xe0301f,.3)),fill=new THREE.Mesh(area,flat(0xe0301f,.5)),line=new THREE.Mesh(edge,flat(0xffb199,.95));
   for(const m of [base,fill,line]){m.renderOrder=1;g.add(m)}
   g.position.y=.03;s.add(g);zones[name]={g,fill,base,line};
  };
@@ -90,7 +90,7 @@ function drawZone(b,t){
  if(z.kind==='strip')o.fill.scale.set(Math.max(.01,k),1,1);else o.fill.scale.setScalar(Math.max(.01,k));
  /* красная — ещё следит за игроком, жёлтая — замерла, пора уходить */
  const blink=.5+.5*Math.sin(t*26);
- o.line.material.color.set(hot?0xffe27a:0xff8a72);o.fill.material.color.set(hot?0xffa02c:0xff4a2c);
+ o.line.material.color.set(hot?0xffe27a:0xff8a72);o.fill.material.color.set(hot?0xf2c14e:0xe0301f);
  o.fill.material.opacity=hot?.42+.2*blink:.36;
 }
 /* ---------- след удара: светящаяся дуга ---------- */
@@ -113,7 +113,7 @@ function swipe(f,color,big){
 /* ---------- искры, пыль и снаряды одним набором ---------- */
 const NS=96,sparks=[];let sparkMesh=null,sparkN=0;
 function buildSparks(s){
- sparkMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,6,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),NS);
+ sparkMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,6,4),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthWrite:false,toneMapped:false}),NS);
  sparkMesh.frustumCulled=false;sparkMesh.renderOrder=3;
  for(let i=0;i<NS;i++){sparks.push({life:0});sparkMesh.setMatrixAt(i,m4.makeScale(0,0,0));sparkMesh.setColorAt(i,col.set(0xffffff))}
  s.add(sparkMesh);
@@ -320,7 +320,7 @@ export function overlay3D(c,t){
   if(q.ok){
    c.save();c.translate(q.x,clamp(q.y-14,96,H*.6));c.rotate(Math.sin(t*19)*.08);const s=hot?1.18:1;c.scale(s,s);
    c.beginPath();c.moveTo(0,-24);c.lineTo(21,13);c.lineTo(-21,13);c.closePath();c.fillStyle=hot?'#7a4a00':'#5a0f1a';c.strokeStyle=hot?Y:R;c.lineWidth=2.5;c.lineJoin='round';c.fill();c.stroke();
-   c.fillStyle='#fff';c.font='bold 25px sans-serif';c.fillText('!',0,8);c.restore();
+   c.fillStyle='#fff';c.font='800 27px SofiaX,sans-serif';c.fillText('!',0,8);c.restore();
   }
  }
  if(b.perfectFlash>0){const k=b.perfectFlash,q=spot(b.p.px,.9,b.p.pz);c.save();c.globalAlpha=clamp(k,0,1)*.6;c.strokeStyle='#fff';c.lineWidth=3*k;c.beginPath();c.arc(q.x,q.y,50+(1-k)*110,0,TAU);c.stroke();c.strokeStyle=C;c.lineWidth=2*k;c.beginPath();c.arc(q.x,q.y,26+(1-k)*70,0,TAU);c.stroke();c.restore()}
@@ -328,12 +328,12 @@ export function overlay3D(c,t){
  for(const a of [...b.texts].reverse()){
   const f=a.f||b.p,q=spot(f.px,1.35+f.py,f.pz);if(!q.ok)continue;
   c.globalAlpha=clamp(a.life*2,0,1);
-  c.font=`bold ${Math.round(17*(a.size||1))}px "Roboto Condensed",sans-serif`;
+  c.font=`800 ${Math.round(22*(a.size||1))}px SofiaX,"Arial Narrow",sans-serif`;
   const w=c.measureText(a.text).width/2+6,x=clamp(q.x+(a.ox||0)*1.6,w,W-w);
   let y=clamp(q.y-(116-a.y)*1.25,112,H-250);const hit=o=>Math.abs(o.x-x)<o.w+w&&Math.abs(o.y-y)<19;
   for(let n=0;n<6;n++){const o=rows.find(hit);if(!o)break;y=o.y-19}       /* надписи не ложатся друг на друга */
   rows.push({x,y,w});
-  c.lineWidth=3.5;c.lineJoin='round';c.strokeStyle='#05090d';c.strokeText(a.text,x,y);c.fillStyle=a.color;c.fillText(a.text,x,y);
+  c.lineWidth=4;c.lineJoin='round';c.strokeStyle='#142324';c.strokeText(a.text,x,y);c.fillStyle=a.color;c.fillText(a.text,x,y);
  }
  c.globalAlpha=1;
  if(b.slow>0){c.strokeStyle='#6fb7e9';c.globalAlpha=Math.min(.5,b.slow*1.4);c.lineWidth=10;c.strokeRect(0,0,W,H);c.globalAlpha=1}
@@ -341,10 +341,10 @@ export function overlay3D(c,t){
 }
 /* запасной вид без WebGL (или если видеокарта отвалилась посреди боя): те же места, но плоские бойцы */
 function flatView(c,b,t){
- const W=a3.W,H=a3.H,g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a1014');g.addColorStop(.4,'#141c22');g.addColorStop(1,'#0c1115');c.fillStyle=g;c.fillRect(0,0,W,H);
+ const W=a3.W,H=a3.H,g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#a9cbd6');g.addColorStop(.24,'#e8e6c8');g.addColorStop(.25,'#8aa35a');g.addColorStop(1,'#6f8a45');c.fillStyle=g;c.fillRect(0,0,W,H);
  const path=(pts,fill,stroke)=>{c.beginPath();let n=0;for(const p of pts){const q=spot(p[0],0,p[1]);if(!q.ok)continue;n++?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y)}c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}};
  const circ=(x,z,r,n=40)=>Array.from({length:n},(_,i)=>[x+Math.cos(i*TAU/n)*r,z+Math.sin(i*TAU/n)*r]);
- path(circ(0,0,RING+.4),'#1a242b','#7bc96f');path(circ(0,0,2),null,'#8cc6ec44');
+ path(circ(0,0,RING+.4),'#a5835a','#f2f0dc');path(circ(0,0,2),null,'#f2f0dc66');
  const z=b.space.zone;
  if(z){const cs=Math.cos(z.yaw),sn=-Math.sin(z.yaw),at=(l,s)=>[z.ox+cs*l-sn*s,z.oz+sn*l+cs*s],f=z.locked?'#ffa02c66':'#ff4a2c55',s=z.locked?'#ffe27a':'#ff8a72';
   if(z.kind==='disc')path(circ(z.x,z.z,z.r),f,s);else if(z.kind==='strip')path([at(0,-z.half),at(z.len,-z.half),at(z.len,z.half),at(0,z.half)],f,s);

@@ -16,11 +16,12 @@ import { DAILY, addEnergy, bidLot, dailyModal, dailyReady, listModal, removeItem
 import { available, getItem, hasSlot, maxLeague, partMaxCharges, partPrice, skinOwned } from './game/rules.js';
 import { btn, closeModal, error, modal, overlayOpen, toast } from './ui/dom.js';
 import { floatDelta, snapshotResources, updateHeader } from './ui/header.js';
-import { adRunning, battle, page, setEvoSheet, setEvoTab, setGeneDonor, setMarketTab, setMetaLeague, setPage, setRankTab } from './ui/state.js';
+import { adRunning, battle, page, setEvoSheet, setEvoTab, setGeneDonor, setEvoWay, setMarketTab, setPage, setRankTab } from './ui/state.js';
 import { GFX } from './render3d/quality.js';
 import { geneSerum, geneSwap, geneTry, geneUp, geneWear, labGenes, labLoot, openGene, zoneModal } from './ui/genome.js';
 import { evoGrow, evoSwap, labBody, labClear, labForm, labLeague, mountTreeStage, openNode, resetDo, resetModal } from './ui/tree.js';
-import { ascendView, commit, exportModal, importModal, render, runesView, skinsView, updateView } from './ui/views.js';
+import { ascendView, commit, exportModal, heroInfo, importModal, kitModal, render, runesView, skinsView, tasksModal, updateView } from './ui/views.js';
+import { gateText, genomeOpen, isOpen } from './game/goals.js';
 
 /* ---------- shared action handler ---------- */
 export let actionBusy=false;
@@ -38,9 +39,18 @@ export async function handleAction(action,v){
 
   case 'page':
    if(battle)return;
-   setPage(clamp(n,0,4));closeModal();render(true);break;
+   if([1,2,3].includes(n)&&!isOpen(['','evo','market','rank'][n])&&!(n===1&&genomeOpen()))return toast(gateText(['','evo','market','rank'][n]));
+   setPage(clamp(n,0,4));closeModal();setEvoWay(null);render(true);break;
 
-  case 'selectHero':heroSelect(n);break;
+  case 'heroStep':{                    /* стрелки на главном: следующий из открытых зверей */
+   let i=S.selected;for(let k=0;k<HEROES.length;k++){i=(i+n+HEROES.length)%HEROES.length;if(available(i))break}
+   if(i!==S.selected)heroSelect(i);break;
+  }
+  case 'heroInfo':heroInfo(clamp(n,0,7));break;
+  case 'tasks':tasksModal();break;
+  case 'kit':kitModal();break;
+
+  case 'selectHero':setEvoWay(null);heroSelect(n);break;
 
   case 'unlock':{
    if(!available(n)){
@@ -58,11 +68,11 @@ export async function handleAction(action,v){
   case 'slot':
    if(!hasSlot(n)){
     modal(T('Второй слот','Другий слот','Second slot'),`
-    <p class="small muted mb-4">${T('Постоянное открытие за 20 алмазов или доступ с Premium.',
-    'Постійне відкриття за 20 діамантів або доступ із Premium.',
-    'Unlock permanently for 20 diamonds or use Premium.')}</p>
+    <p class="small muted mb-4">${T('Откроется навсегда за 20 алмазов. С премиумом он уже открыт.',
+    'Відкриється назавжди за 20 діамантів. З преміумом він уже відкритий.',
+    'Opens for good for 20 diamonds. Premium already includes it.')}</p>
     ${btn(`${icon('gem',16)} 20`,'unlockSlot','','cyanbtn full')}
-    <div class="mt-2">${btn('DEMO PREMIUM','premium','','greenbtn full')}</div>`);
+    <div class="mt-2">${btn(T('Включить пробный премиум','Увімкнути пробний преміум','Turn on trial premium'),'premium','','ghost full')}</div>`);
    }else inventoryModal(n);
    break;
 
@@ -120,8 +130,12 @@ export async function handleAction(action,v){
   }
 
   /* ---------- древо эволюции ---------- */
-  case 'evoOpen':setEvoTab(0);setPage(1);render(true);break;
-  case 'evoTab':closeModal();setEvoTab(clamp(n,0,2));if(page!==1)setPage(1);render(true);break;
+  case 'evoOpen':closeModal();setEvoWay(null);setEvoTab(0);setPage(1);render(true);break;
+  case 'evoBody':closeModal();setEvoWay(3+clamp(n,0,1));setEvoTab(0);setPage(1);render(true);break;
+  case 'evoWay':setEvoWay(clamp(n,0,4));updateView();break;
+  case 'evoTab':
+   if(n===1&&!genomeOpen())return toast(T('Геном откроется, когда подберёшь первую часть зверя','Геном відкриється, коли підбереш першу частину звіра','The genome opens when you pick up your first animal part'));
+   closeModal();setEvoTab(clamp(n,0,2));if(page!==1)setPage(1);render(true);break;
   case 'evoNode':openNode(v);break;
   case 'evoGrow':if(evoGrow(v)){save();updateView();updateHeader();openNode(v)}break;
   case 'evoSwap':if(evoSwap(v)){save();updateView();updateHeader();openNode(v)}break;
@@ -174,14 +188,14 @@ export async function handleAction(action,v){
   }
   case 'skins':{
    const i=+v||0;S.selected=clamp(i,0,HEROES.length-1);
-   modal(T('Скины','Скіни','Skins'),skinsView(S.selected));
+   modal(T('Окрас','Забарвлення','Colours'),skinsView(S.selected));
    break;
   }
   case 'skinSet':{
    const [i,k]=String(v).split(':').map(Number);
    if(k>0&&!skinOwned(i,k))return;
    S.skin[i]=k;SFX.ui(false);save();updateView();
-   modal(T('Скины','Скіни','Skins'),skinsView(i));break;
+   modal(T('Окрас','Забарвлення','Colours'),skinsView(i));break;
   }
   case 'skinBuy':{
    const [i,k]=String(v).split(':').map(Number);
@@ -192,9 +206,9 @@ export async function handleAction(action,v){
    const before=snapshotResources();
    S.gems-=SKIN_PRICE;S.skinOwned[i]|=1<<k;S.skin[i]=k;
    SFX.success();haptic('success');
-   toast(T('Скин открыт','Скін відкрито','Skin unlocked'));
+   toast(T('Окрас открыт','Забарвлення відкрито','Colour unlocked'));
    save();updateView();updateHeader();floatDelta(before);
-   modal(T('Скины','Скіни','Skins'),skinsView(i));
+   modal(T('Окрас','Забарвлення','Colours'),skinsView(i));
    break;
   }
   case 'runes':{
@@ -289,7 +303,7 @@ export async function handleAction(action,v){
   case 'bid':bidLot(v);break;
   case 'buyout':bidLot(v,true);break;
 
-  case 'rankTab':setRankTab(n);updateView();break;
+  case 'rankTab':setRankTab(clamp(n,0,1));updateView();break;
   case 'testMmr':{                     /* developer-only (?debug=1): +150 MMR to check leagues and unlocks */
    if(!DEBUG)return;
    S.mmr[0]+=150;
@@ -303,7 +317,7 @@ export async function handleAction(action,v){
    const contract=S.contracts[n];
    if(!contract||contract.claimed||contract.done<contract.need)return;
    contract.claimed=true;S.gems+=contract.reward;
-   haptic('success');commit();break;
+   haptic('success');SFX.success();commit();tasksModal();break;
   }
 
   case 'toggle':
@@ -347,24 +361,12 @@ export async function handleAction(action,v){
    break;
   }
 
-  case 'premiumInfo':
-   modal('GENESIS PREMIUM',`
-   <div class="card text-center">
-   ${icon('gem',48,Y)}
-   <h2 class="text-xl gold my-3">DEMO PREMIUM</h2>
-   <p class="small muted mb-4">${T('Отключает баннеры и рекламные паузы, открывает второй слот сыворотки.',
-   'Вимикає банери й рекламні паузи, відкриває другий слот сироватки.',
-   'Disables banners and interstitials and unlocks a second serum slot.')}</p>
-   ${btn(T('Активировать бесплатно','Активувати безкоштовно','Activate free'),'premium','','greenbtn full')}
-   </div>`);
-   break;
-
   case 'premium':
    S.premium=!S.premium;            /* demo toggle; Premium opens slot 2 while active (see hasSlot) */
    closeModal();haptic('success');save();render();break;
 
   case 'gotoShop':
-   closeModal();setMarketTab(0);setPage(2);render(true);break;
+   closeModal();setMarketTab(0);setPage(2);render(true);break;   /* сюда ведёт окно «Нет энергии», поэтому рынок открыт и новичку */
 
   case 'fight':startFight();break;
 
@@ -382,7 +384,7 @@ export async function handleAction(action,v){
    toast(battle.af?T('Авто-бой включён','Авто-бій увімкнено','Auto-battle on')
     :T('Авто-бой выключен','Авто-бій вимкнено','Auto-battle off'));
    const k3=document.querySelector('.k3.autofight');
-   if(k3){k3.classList.toggle('active',battle.af);k3.querySelector('svg').outerHTML=icon(battle.af?'pause':'sword',18)}
+   if(k3){k3.classList.toggle('active',battle.af);k3.querySelector('svg').outerHTML=icon(battle.af?'pause':'play',18)}
    const btnEl=document.querySelector('.combat-btn.auto');
    if(btnEl){
     btnEl.classList.toggle('active',battle.af);
@@ -399,9 +401,9 @@ export async function handleAction(action,v){
 
   case 'retreat':
    if(battle&&!battle.ended){
-    modal(T('Покинуть бой?','Залишити бій?','Leave battle?'),`
-    <p class="small muted mb-3">${T('Будет засчитано поражение.','Буде зараховано поразку.','This counts as a defeat.')}</p>
-    ${btn(T('Сдаться','Здатися','Surrender'),'surrender','','redbtn full')}`);
+    modal(T('Пауза','Пауза','Paused'),`
+    ${btn(T('Продолжить бой','Продовжити бій','Keep fighting'),'close','','greenbtn full')}
+    <div class="mt-3">${btn(T('Сдаться, это поражение','Здатися, це поразка','Surrender, this is a defeat'),'surrender','','ghost full')}</div>`);
    }
    break;
 
@@ -418,6 +420,7 @@ export async function handleAction(action,v){
    leaveBattle();
    if(v==='hunt')await handleAction('fight','');
    else if(/^g\d[a-z]$/.test(v)){setEvoTab(1);setPage(1);render(true);openGene(v)}
+   else if(/^[a-zA-Z]+:/.test(v)){const [a,x]=v.split(':');await handleAction(a,x)}      /* цель на экране итога */
    break;
  }
 }
@@ -458,8 +461,6 @@ document.addEventListener('change',e=>{
  switch(el.id){
   case 'language':
    S.lang=el.value||'ru';save();render(true);break;
-  case 'metaLeague':
-   setMetaLeague(Number(el.value));updateView();break;
   case 'sellItem':
   case 'sellCurrency':
    updateSellHint();break;

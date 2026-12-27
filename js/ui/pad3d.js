@@ -9,8 +9,9 @@ import { icon } from '../core/icons.js';
 import { S } from '../core/save.js';
 import { $ } from '../core/utils.js';
 import { use3D } from '../render3d/scenes.js';
-import { combatDodge, ultName } from '../battle/engine.js';
-import { btn } from './dom.js';
+import { combatDodge } from '../battle/engine.js';
+import { fullPad } from '../game/goals.js';
+import { getItem, hasSlot } from '../game/rules.js';
 import { battle } from './state.js';
 
 /* объёмный бой: включён в настройке боя, нужен WebGL. В адресе: ?fight=3d или ?fight=old */
@@ -20,20 +21,20 @@ export function fight3D(){
  return S.fight3d!==false&&use3D();
 }
 const ROLL='<path d="M4 15a8 8 0 1 1 3 4"/><path d="M4 21v-6h6"/>',LEAP='<path d="M4 19c1-9 6-13 14-11"/><path d="M14 4l5 4-4 5"/><path d="M4 21h7"/>',CROSS='<path d="M5 4l12 12M19 4L7 16M4 20l3-3M20 20l-3-3"/>';
-const svg=(d,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const svg=(d,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const key=(a,pic,label,extra='')=>`<button data-a="${a}" class="combat-btn k3 ${a}${a==='autofight'&&S.autofight?' active':''}"><div class="cd" id="cd-${a}"></div>${pic}<span>${label}</span>${extra}</button>`;
 export function pad3D(){
+ const all=fullPad(),serum=[0,1].some(i=>hasSlot(i)&&getItem(S.slots[i])?.q>0);       /* лишних кнопок в бою нет: сыворотка — только если она есть */
  return `
  <div class="battle-screen b3d">
  <div class="arena-wrap" id="arenaWrap"><canvas id="arena"></canvas></div>
  <div class="hud3">
   <div class="hud3-row">
-   ${btn(icon('back',17),'retreat','','ghost')}
-   <div class="hud3-side"><b id="pName" class="small"></b>
+   <div class="hud3-side"><b id="pName"></b>
     <div class="hp"><i class="ghost" id="pGhost"></i><i id="pHealth"></i></div>
     <div class="tiny"><span id="pHP"></span></div></div>
-   <b id="battleClock">00:00</b>
-   <div class="hud3-side right"><b id="eName" class="small"></b>
+   <button class="hud3-mid" data-a="retreat" aria-label="${T('Сдаться','Здатися','Surrender')}">${icon('pause',20)}<span id="battleClock">00:00</span></button>
+   <div class="hud3-side right"><b id="eName"></b>
     <div class="hp enemy"><i class="ghost" id="eGhost"></i><i id="eHealth"></i></div>
     <div class="tiny"><span id="eHP"></span></div></div>
   </div>
@@ -43,17 +44,17 @@ export function pad3D(){
  <div class="buff-banner" id="buffBanner"></div>
  <div class="pad3" id="pad3">
   <div class="stick3" id="stick3"><i></i></div>
-  <div class="slots3" id="combatSlots"></div>
-  ${key('autofight',icon(S.autofight?'pause':'sword',18),T('Авто','Авто','Auto'))}
-  ${key('mutate',icon('flask',22),T('Мутация','Мутація','Mutation'))}
-  ${key('ultimate',icon('bolt',26),ultName(battle.p))}
-  ${key('block',icon('shield',21),T('Блок','Блок','Block'))}
-  ${key('parry',svg(CROSS,22),T('Отбить','Відбити','Parry'),'<div class="pring" id="parryRing"></div>')}
-  ${key('jump',svg(LEAP,22),T('Прыжок','Стрибок','Leap'))}
+  <div class="slots3" id="combatSlots" ${serum?'':'hidden'}></div>
+  ${all?key('autofight',icon(S.autofight?'pause':'play',18),T('Авто','Авто','Auto')):''}
+  ${serum?key('mutate',icon('flask',22),T('Мутация','Мутація','Mutation')):''}
+  ${key('ultimate',icon('bolt',28),T('Ульта','Ульта','Ultimate'))}
+  ${all?key('block',icon('shield',21),T('Блок','Блок','Block')):''}
+  ${key('parry',svg(CROSS,24),T('Отбить','Відбити','Parry'),'<div class="pring" id="parryRing"></div>')}
+  ${all?key('jump',svg(LEAP,22),T('Прыжок','Стрибок','Leap')):''}
   ${key('dodge',svg(ROLL,22),T('Уклон','Ухил','Dodge'))}
-  ${key('attack',icon('claw',34),T('Атака','Атака','Attack'))}
+  ${key('attack',icon('claw',36),T('Атака','Атака','Attack'))}
  </div>
- ${S.tips3d>=2?'':`<div class="tip3" id="tip3"><b>${T('Палец слева: ходить вокруг врага','Палець зліва: ходити навколо ворога','Left thumb: move around the foe')}</b><span>${T('Красное на полу: туда придёт сильный удар. Уйди вбок или нажми «Отбить». Сзади урон на четверть больше.','Червоне на підлозі: туди прийде сильний удар. Відійди вбік або натисни «Відбити». Ззаду шкода на чверть більша.','Red on the floor: a heavy strike lands there. Step aside or press Parry. Hits from behind deal a quarter more.')}</span></div>`}
+ ${S.tips3d>=2?'':`<div class="tip3" id="tip3"><b>${T('Палец слева: ходить вокруг врага','Палець зліва: ходити навколо ворога','Left thumb: move around the foe')}</b><span>${T('Красное на земле: туда придёт сильный удар. Уйди вбок или нажми «Отбить».','Червоне на землі: туди прийде сильний удар. Відійди вбік або натисни «Відбити».','Red on the ground: a heavy strike lands there. Step aside or press Parry.')}</span></div>`}
  </div>`;
 }
 export function bindPad(){

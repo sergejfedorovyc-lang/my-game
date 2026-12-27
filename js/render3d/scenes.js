@@ -170,20 +170,6 @@ export function footShadow(size=1){
 /* ---------- общие кусочки окружения ---------- */
 export function glowMat(color,i=2){return new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:i,roughness:.4})}
 export function metalMat(color='#2b323a',rough=.32){return new THREE.MeshStandardMaterial({color,metalness:.9,roughness:rough})}
-function tank(color,h=3.2,r=.55){
- const g=new THREE.Group();
- const glass=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,32,1,true),
-  new THREE.MeshPhysicalMaterial({color,emissive:color,emissiveIntensity:.25,transparent:true,opacity:.22,roughness:.05,metalness:0,side:THREE.DoubleSide,depthWrite:false}));
- glass.position.y=h/2;g.add(glass);
- const liquid=new THREE.Mesh(new THREE.CylinderGeometry(r*.92,r*.92,h*.78,24),
-  new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.55,transparent:true,opacity:.35,depthWrite:false}));
- liquid.position.y=h*.4;g.add(liquid);
- for(const y of [0,h]){
-  const cap=new THREE.Mesh(new THREE.CylinderGeometry(r*1.15,r*1.15,.22,32),metalMat());cap.position.y=y;cap.castShadow=true;g.add(cap);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.16,.025,8,48),glowMat(color,2.5));ring.rotation.x=Math.PI/2;ring.position.y=y+(y?-.12:.12);g.add(ring);
- }
- return g;
-}
 
 /* ============================================================
    КАПСУЛА
@@ -419,43 +405,24 @@ export const ARENA_UNIT=60;               /* пикселей поля на 1 е
 export const ARENA_GROUND=-1.29;          /* уровень пола: ноги на y=220 из 285 */
 function buildArenaScene(){
  const s=new THREE.Scene();
- s.fog=new THREE.Fog(0x06090b,9,22);
+ 
  const cam=new THREE.PerspectiveCamera(35,360/285,.1,60);
  cam.position.set(0,0,7.54);cam.lookAt(0,0,0);
  ar.base.copy(cam.position);
- s.add(new THREE.HemisphereLight(0xa9c7d8,0x0a0c0e,.5));
+ s.add(ar.sky=new THREE.HemisphereLight(0xdfeaf1,0x6f6545,1));
  const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(2,6,5);
  key.castShadow=true;key.shadow.mapSize.set(1024,1024);
  Object.assign(key.shadow.camera,{left:-5,right:5,top:4,bottom:-3,near:.5,far:20});key.shadow.bias=-.0006;key.shadow.normalBias=.02;
- key.target.position.set(0,ARENA_GROUND,0);s.add(key,key.target);
- const rimP=new THREE.PointLight(0x7bc96f,14,9,1.6);rimP.position.set(-3.4,1.4,-1.5);s.add(rimP);
- const rimE=new THREE.PointLight(0xf0644b,14,9,1.6);rimE.position.set(3.4,1.4,-1.5);s.add(rimE);
- ar.rimE=rimE;ar.key=key;
- /* пол */
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,16),new THREE.MeshStandardMaterial({color:0x11171c,roughness:.38,metalness:.6}));
- floor.rotation.x=-Math.PI/2;floor.position.y=ARENA_GROUND;floor.receiveShadow=true;s.add(floor);
- const ring=new THREE.Mesh(new THREE.RingGeometry(3.05,3.12,96),new THREE.MeshBasicMaterial({color:0x7bc96f,transparent:true,opacity:.55}));
- ring.rotation.x=-Math.PI/2;ring.position.y=ARENA_GROUND+.005;ring.scale.set(1,.45,1);s.add(ring);
- const inner=new THREE.Mesh(new THREE.RingGeometry(1.4,1.43,96),new THREE.MeshBasicMaterial({color:0x8cc6ec,transparent:true,opacity:.25}));
- inner.rotation.x=-Math.PI/2;inner.position.y=ARENA_GROUND+.006;inner.scale.set(1,.45,1);s.add(inner);
- /* задник: стена, колбы, трубы */
- const wall=new THREE.Mesh(new THREE.PlaneGeometry(30,12),new THREE.MeshStandardMaterial({color:0x0b1014,roughness:.85}));
- wall.position.set(0,2,-6);s.add(wall);
- const tanks=[[-5.2,-4.6,0x7bc96f],[-2.6,-5.2,0xf0644b],[2.6,-5.2,0x7bc96f],[5.2,-4.6,0xf0644b],[0,-5.6,0x8cc6ec]];
- for(const [x,z,c] of tanks){const tk=tank(c,3.6,.6);tk.position.set(x,ARENA_GROUND,z);s.add(tk)}
- for(const side of [-1,1]){
-  const pipe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-   new THREE.Vector3(side*7,3.6,-5.5),new THREE.Vector3(side*4.2,3.2,-4),new THREE.Vector3(side*3.5,1.2,-3.6),new THREE.Vector3(side*4.6,ARENA_GROUND,-3)]),40,.12,10),metalMat('#38424b',.45));
-  pipe.castShadow=true;s.add(pipe);
- }
- /* пылинки в свете */
- const N=60,pos=new Float32Array(N*3);
- for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*12;pos[i*3+1]=ARENA_GROUND+Math.random()*4.5;pos[i*3+2]=-Math.random()*4}
- const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(pos,3));
- ar.dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0x9fe8d2,size:.035,transparent:true,opacity:.5,depthWrite:false}));
- s.add(ar.dust);
+ key.target.position.set(0,ARENA_GROUND,0);s.add(key,key.target);ar.key=key;
+ const rimP=new THREE.PointLight(0xfff0d0,6,9,1.6);rimP.position.set(-3.4,1.4,-1.5);
+ const rimE=new THREE.PointLight(0xffd9b0,5,9,1.6);rimE.position.set(3.4,1.4,-1.5);s.add(rimP,rimE);ar.rimE=rimE;
  useEnv(s);s.environmentIntensity=.5;
  Object.assign(ar,{scene:s,camera:cam});
+}
+/* бой сбоку идёт там же, где и объёмный: в месте лиги */
+function arenaPlace(){
+ const n=battle?.rank??league();if(ar.place?.userData.n===n)return;
+ dropPlace(ar.place);ar.place=buildPlace(n,{r0:3.1,back:true,tall:8});ar.place.position.y=ARENA_GROUND;ar.scene.add(ar.place);lightPlace(ar.scene,ar.place,ar.key,ar.sky,13,30);
 }
 function freeArena(){for(const k of Object.keys(ar.models)){ar.scene.remove(ar.models[k]);disposeHero(ar.models[k]);delete ar.models[k];delete ar.keys[k]}}
 let arenaRO=null;
@@ -463,7 +430,7 @@ export function mountArena(wrap,overlay){
  if(!use3D()||!wrap||!overlay)return false;
  const r=getRenderer();if(!r)return false;
  if(!ar.scene)buildArenaScene();
- clearDebris(ar.scene);
+ arenaPlace();clearDebris(ar.scene);
  for(const d of sparkData)d.life=0;
  ar.prevHit={};ar.prevAct={};
  freeArena();
@@ -536,9 +503,9 @@ export function drawArena(b,t,skins){
  const cam=ar.camera;
  cam.position.copy(ar.base);
  if(b.shake){cam.position.x+=(Math.random()-.5)*b.shake*.012;cam.position.y+=(Math.random()-.5)*b.shake*.012}
- ar.rimE.intensity=14+(b.telegraph>0?22*(.5+.5*Math.sin(t*20)):0);
- ar.key.intensity=2.4+(b.flash||0)*6;
- ar.dust.rotation.y=t*.02;
+ ar.rimE.intensity=5+(b.telegraph>0?22*(.5+.5*Math.sin(t*20)):0);ar.rimE.color.set(b.telegraph>0?0xf0644b:0xffd9b0);
+ ar.key.intensity=(ar.key.userData.base||2.4)+(b.flash||0)*6;
+ stirPlace(ar.place,t,dt);
  updateDebris(dt,ARENA_GROUND);
  updateSparks(dt);
  adapt(r,1,ar.key);

@@ -28,7 +28,7 @@ import { fight3D, pad3D, bindPad } from '../ui/pad3d.js';
 export function startFight(){
  if(battle&&!battle.ended)return;                    /* второй бой поверх идущего не начинается */
  const lost=settleFight();
- if(lost!==null)toast(T('Прошлый бой прерван и засчитан как поражение','Попередній бій перервано й зараховано як поразку','The last fight was interrupted and counts as a defeat')+(lost?` · −${lost} MMR`:''));
+ if(lost!==null)toast(T('Прошлый бой прерван и засчитан как поражение','Попередній бій перервано й зараховано як поразку','The last fight was interrupted and counts as a defeat')+(lost?T(`, −${lost} рейтинга`,`, −${lost} рейтингу`,`, −${lost} rating`):''));
  refreshDay();recoverEnergy();updateHeader();
  if(S.energy<=0){
   modal(T('Нет энергии','Немає енергії','No energy'),`
@@ -146,7 +146,7 @@ export function beginBattle(paid=false){
  portraitRO?.disconnect();
  $('header').style.display='none';$('footer').style.display='none';
  $('main').style.padding='0';
- $('main').classList.add('battle-mode');
+ $('main').classList.add('battle-mode');document.body.dataset.page='fight';
 
  const v3=fight3D();
  if(v3){
@@ -158,10 +158,8 @@ export function beginBattle(paid=false){
  <div class="between">
  ${btn(icon('back',17),'retreat','','ghost')}
  <div class="text-center">
- <span class="label red">BIO ARENA // 1V1</span>
  <h2 id="battleClock" class="text-xl">00:00</h2>
- </div>
- <span class="badge green">LIVE</span></div>
+ </div><span style="width:46px"></span></div>
  <div class="grid grid-cols-2 gap-4 mt-2">
  <div><b id="pName" class="small"></b>
  <div class="hp"><i class="ghost" id="pGhost"></i><i id="pHealth"></i></div>
@@ -179,9 +177,9 @@ export function beginBattle(paid=false){
  <div class="battle-slots row" id="combatSlots"></div>
  <div class="controls v3">
  ${combatButton('attack','sword',T('Атака','Атака','Attack'))}
- ${combatButton('jump','dna',T('Прыжок','Стрибок','Leap'))}
+ ${combatButton('jump','arrow',T('Прыжок','Стрибок','Leap'))}
  ${combatButton('block','shield',T('Блок','Блок','Block'))}
- ${combatButton('parry','shield',T('Парирование','Парирування','Parry'),'<div class="pring" id="parryRing"></div>')}
+ ${combatButton('parry','shield',T('Отбить','Відбити','Parry'),'<div class="pring" id="parryRing"></div>')}
  </div>
  <div class="controls v3 duo">
   ${combatButton('mutate','flask',T('Мутация','Мутація','Mutation'))}
@@ -194,7 +192,7 @@ export function beginBattle(paid=false){
   battle.ctx=makeCanvas($('arena'),360,285);
   battle.gl=mountArena($('arenaWrap'),$('arena'));
  }
- battle.log=T('Арена активирована','Арену активано','Arena online');
+ battle.log=T('Бой начался','Бій почався','Fight!');
  combatSlots();
  battleHUD(true);
  haptic('heavy');sound(120,.25,'triangle');
@@ -204,7 +202,7 @@ export const ULTS=[
  {n:['Гусиный шторм','Гусячий шторм','Goose Storm']},
  {n:['Дзен капибары','Дзен капібари','Capy Zen']},
  {n:['Ночной пикирующий','Нічний пікірувальний','Night Dive']},
- {n:['Ярость россомахи','Лють росомахи','Wolverine Fury']},
+ {n:['Ярость росомахи','Лють росомахи','Wolverine Fury']},
  {n:['Ловкие лапы','Спритні лапи','Sticky Paws']},
  {n:['Каменная шкура','Кам\'яна шкура','Stone Hide']},
  {n:['Ложная смерть','Удавана смерть','Play Dead']},
@@ -269,7 +267,7 @@ export function combatSlots(){
  $('combatSlots').innerHTML=[0,1].filter(hasSlot).map(i=>{
   const p=getItem(S.slots[i]);
   return btn(p?`${T(...PARTS[p.type].n)} · ${p.q}`:
-  T('Нет мутации','Немає мутації','No mutation'),'combatSlot',i,
+  T('Нет сыворотки','Немає сироватки','No serum'),'combatSlot',i,
   'grow '+(b.slot===i?'active':''),!p||!p.q);
  }).join('');
 }
@@ -287,18 +285,18 @@ export function setWidth(id,percent){
  el.style.width=key/10+'%';
 }
 export const BATTLE_STATUS=[
- ['bleed','BLEED',R],['poison','TOXIC','#a3ff44'],['stun','STUN',Y],
- ['regen','REGEN',G],['skin','ARMOR',C],['evasion','EVA+','#ffc95a'],
- ['inv','IMMUNE',C],['speed','SPD+',Y],['slow','SLOW','#7fd4ff'],
- ['suppress','HEAL−','#ff8f6b'],['guard','GUARD',C],['mutated','MUT',G],
- ['burn',['ОГОНЬ','ВОГОНЬ','FIRE'],'#ff8a3c'],['ePo',['ЯД','ОТРУТА','VENOM'],'#8fe35a'],['eBl',['КРОВЬ','КРОВ','BLOOD'],R]
+ ['bleed',['Кровь','Кров','Bleed'],'#ff8a72'],['poison',['Яд','Отрута','Venom'],'#a8d86a'],['stun',['Оглушён','Оглушено','Stunned'],Y],
+ ['regen',['Лечение','Лікування','Healing'],G],['skin',['Броня','Броня','Armor'],'#8cc6ec'],['evasion',['Уклонение','Ухилення','Evasion'],Y],
+ ['inv',['Неуязвим','Невразливий','Immune'],'#8cc6ec'],['speed',['Быстрее','Швидше','Faster'],Y],['slow',['Медленнее','Повільніше','Slower'],'#8cc6ec'],
+ ['suppress',['Лечится слабее','Лікується слабше','Heals less'],'#ff8a72'],['guard',['Блок','Блок','Guard'],'#8cc6ec'],['mutated',['Мутация','Мутація','Mutation'],G],
+ ['burn',['Огонь','Вогонь','Fire'],'#ff9d5c'],['ePo',['Яд','Отрута','Venom'],'#a8d86a'],['eBl',['Кровь','Кров','Bleed'],'#ff8a72']
 ];
 export function statusChips(f){
  let out='';
  for(const [k,label,color] of BATTLE_STATUS){
-  if(f[k]>=.05)out+=`<span class="buff" style="color:${color};border-color:${color}66">${Array.isArray(label)?T(...label):label} ${f[k].toFixed(1)}</span>`;
+  if(f[k]>=.05)out+=`<span class="buff" style="color:${color}">${T(...label)} ${Math.ceil(f[k])}</span>`;
  }
- if(f.bar>=1)out+=`<span class="buff" style="color:#e6dcc2;border-color:#e6dcc266">${T('ЩИТ','ЩИТ','SHIELD')} ${Math.round(f.bar)}</span>`;
+ if(f.bar>=1)out+=`<span class="buff" style="color:#e6dcc2">${T('Щит','Щит','Shield')} ${Math.round(f.bar)}</span>`;
  return out;
 }
 export function battleHUD(force=false){
@@ -327,13 +325,13 @@ export function battleHUD(force=false){
  const logEl=$('battleLog');
  if(logEl){
   const logText=b.telegraph>0&&b.space?
-   T('СИЛЬНЫЙ УДАР: ОТБЕЙ ИЛИ УЙДИ ИЗ ЗОНЫ','СИЛЬНИЙ УДАР: ВІДБИЙ АБО ВИЙДИ ІЗ ЗОНИ','HEAVY STRIKE: PARRY OR LEAVE THE ZONE'):b.telegraph>0?
-   T('! СИЛЬНЫЙ УДАР — ПАРИРОВАНИЕ','! СИЛЬНИЙ УДАР — ПАРИРУВАННЯ','! HEAVY STRIKE — PARRY'):b.log;
+   T('Сильный удар: отбей или отойди!','Сильний удар: відбий або відійди!','Heavy strike: parry or step away!'):b.telegraph>0?
+   T('Сильный удар: отбей!','Сильний удар: відбий!','Heavy strike: parry!'):b.log;
   if(logEl.textContent!==logText){
    logEl.textContent=logText;
    logEl.classList.remove('shake');void logEl.offsetWidth;logEl.classList.add('shake');
   }
-  logEl.style.color=b.telegraph>0?R:'#cbd5e1';
+  logEl.style.color=b.telegraph>0?'#ffb09c':'#f2f5ee';
  }
  const cds=[
   ['attack',clamp(p.cd*effectiveSpeed(p)/.78,0,1)],
@@ -517,7 +515,7 @@ export function strike(a,d,mult=1,opts={}){
  if(d.player){d.combo=0;d.comboT=0}
  impact(d,crit||mult>1.45);
  if(crit)SFX.crit();else SFX.hit(mult>1.45);
- floating(d,(crit?'CRIT ':'')+'−'+damage,crit?Y:'#ff6f7e',crit?1.3:1);
+ floating(d,(crit?T('КРИТ ','КРИТ ','CRIT '):'')+'−'+damage,crit?Y:'#ff6f7e',crit?1.3:1);
  if(back&&!opts.noCrit)floating(a,T('СО СПИНЫ','ЗІ СПИНИ','BACKSTAB'),Y,1.1);
  if(crit)haptic('crit');
 
@@ -706,9 +704,9 @@ export function combatParry(){
   },{speed:18});
   if(p.E?.healParry)heal(p,p.max*p.E.healParry);
   if(brokeUlt){e.adr=0;floating(e,T('УЛЬТА СОРВАНА','УЛЬТУ ЗІРВАНО','ULT BROKEN'),C,1.3)}
-  b.log=perfect?T('ИДЕАЛЬНОЕ ПАРИРОВАНИЕ!','ІДЕАЛЬНЕ ПАРИРУВАННЯ!','PERFECT PARRY!')
+  b.log=perfect?T('Идеально отбил!','Ідеально відбив!','Perfect parry!')
    :T('Парирование!','Парирування!','Parry!');
-  floating(p,perfect?'PERFECT!':'PARRY!',perfect?Y:C,perfect?2:1.6);
+  floating(p,perfect?T('ИДЕАЛЬНО!','ІДЕАЛЬНО!','PERFECT!'):T('ОТБИЛ!','ВІДБИВ!','PARRY!'),perfect?Y:C,perfect?2:1.6);
   if(perfect){
    b.flash=Math.max(b.flash||0,.22);
    b.hitstop=.13;b.shake=Math.max(b.shake||0,6);
@@ -735,7 +733,7 @@ export function mutationEffect(type,p,e,scale=1){
   case 2:p.evasion=8*scale;p.guard=.5;if(b.space)hopBack(p,e,1.6);else p.x=35;break;
   case 3:
    breakWind();stunned(e,2*scale);b.ai=2.35;e.vx=200;
-   floating(e,'FEAR',R);break;
+   floating(e,T('СТРАХ','СТРАХ','FEAR'),R);break;
   case 4:p.regen=5*scale;break;
   case 5:
    engage(p,e,()=>{dash(p,e);queueBurst(p,e,3,1.05*scale)});
@@ -750,9 +748,9 @@ export function mutationEffect(type,p,e,scale=1){
   case 10: /* living shell: barrier + knockback */
    p.shield=Math.max(p.shield,1.5);p.skin=Math.max(p.skin,1.5*scale);
    e.vx=(e.player?-1:1)*260;e.cd+=.6;
-   floating(p,'BARRIER',C,1.3);break;
+   floating(p,T('БАРЬЕР','БАРʼЄР','BARRIER'),C,1.3);break;
   case 11: /* mirror gene: reflect next strike */
-   p.mirror=3.5*scale;floating(p,'MIRROR',C,1.3);break;
+   p.mirror=3.5*scale;floating(p,T('ЗЕРКАЛО','ДЗЕРКАЛО','MIRROR'),C,1.3);break;
   case 12: /* discharger: AoE stun */
    for(const t of [e,...b.enemies.filter(x=>x!==e)]){
     if(!t||t.hp<=0)continue;
@@ -774,18 +772,18 @@ export function mutationEffect(type,p,e,scale=1){
    slowed(e,4*scale);
    e.cd+=.9;b.ai+=.4;
    e.skin=0;
-   floating(e,'FROST',C,1.2);break;
+   floating(e,T('МОРОЗ','МОРОЗ','FROST'),C,1.2);break;
   case 15: /* overclock: reset own cooldowns + speed */
    p.cd=0;b.parryCD=b.blockCD=b.dodgeCD=0;
    p.speed=Math.max(p.speed,5*scale);
-   floating(p,'OVERCLOCK',Y,1.3);break;
+   floating(p,T('ПЕРЕГРУЗКА','ПЕРЕВАНТАЖЕННЯ','OVERCLOCK'),Y,1.3);break;
  }
 }
 export function combatMutate(){
  const b=battle;if(!b||b.ended||b.transition||b.mutCD>0||b.p.stun>0)return;
  const p=getItem(S.slots[b.slot]);
  if(!p||p.q<=0||!hasSlot(b.slot)){
-  return toast(T('Мутация не заряжена — нужен ремнабор','Мутація не заряджена — потрібен ремкомплект','Mutation not charged — use a repair kit'));
+  return toast(T('Сыворотка пустая, нужен ремнабор','Сироватка порожня, потрібен ремкомплект','The serum is empty, use a repair kit'));
  }
  const before=p.q;
  p.q--;
@@ -798,7 +796,7 @@ export function combatMutate(){
  b.mutCD=4.5;
  b.log=partName(p);
  showBuffBanner(T(...PARTS[p.type].n)+(p.lvl?` +${p.lvl}`:''),p.hybrid>=0?C:G);
- floating(b.p,'MUTATION',G,1.35);
+ floating(b.p,T('МУТАЦИЯ','МУТАЦІЯ','MUTATION'),G,1.35);
  b.hitstop=.06;
  SFX.mutation();haptic('mutate');
  save();combatSlots();
@@ -811,7 +809,7 @@ export function updateFighter(f,other,dt){
  /* rune: charged wind-up every 5s */
  if(f.player&&f.mods?.windup>0){
   f.windupT=(f.windupT||0)+dt;
-  if(f.windupT>=5){f.windupT=0;f.charged=true;floating(f,'CHARGED',Y,1.05)}
+  if(f.windupT>=5){f.windupT=0;f.charged=true;floating(f,T('ЗАРЯД','ЗАРЯД','CHARGED'),Y,1.05)}
  }
  if(f.inv<=0){
   const k=1-(f.E?.dotRes||0);
@@ -1009,8 +1007,8 @@ export function updateBattle(dt){
     f.atk=Math.round(f.atk*1.25*ot);
     f.spd=+(f.spd*1.15).toFixed(2);
    }
-   b.log=T('ОВЕРТАЙМ: урон усилен','ОВЕРТАЙМ: шкоду посилено','OVERTIME: damage boosted');
-   showBuffBanner('OVERTIME',R);
+   b.log=T('Время вышло: урон растёт','Час вийшов: шкода зростає','Time is up: damage rises');
+   showBuffBanner(T('УРОН РАСТЁТ','ШКОДА ЗРОСТАЄ','DAMAGE RISES'),R);
    SFX.overtime();haptic('warning');
    return;
   }

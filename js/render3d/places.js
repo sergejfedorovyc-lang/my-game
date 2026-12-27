@@ -12,14 +12,14 @@ const TAU=Math.PI*2;
 /* sky: верх, середина, горизонт; hills: дальние и ближние холмы; earth/edge: круг боя и земля вокруг;
    sun: цвет, сила; air: рассеянный свет сверху и отсвет земли; props: что стоит вокруг */
 export const PLACES=[
- {id:'farm',n:['Ферма','Ферма','Farm'],sky:['#6fa9cf','#a9cbd6','#f3e3bf'],hills:['#a9b98d','#7f9a5e'],trees:'#5f7d46',earth:['#a5835a','#8d6d49','#bd9a6c'],edge:['#86a04c','#728c3e','#9bb35c'],
+ {id:'farm',n:['Ферма','Ферма','Farm'],sky:['#6fa9cf','#a9cbd6','#f3e3bf'],hills:['#a9b98d','#7f9a5e'],trees:'#5f7d46',earth:['#8f7250','#7b6043','#a58761'],edge:['#86a04c','#728c3e','#9bb35c'],
   sun:0xfff0d2,sunI:2.7,air:[0xdcecf2,0x6f6545,1.15],glow:[.26,'#fff2cf'],props:['fence','bale','tuft'],mote:0xfff3c4},
  {id:'wood',n:['Лесная поляна','Лісова галявина','Forest clearing'],sky:['#5f95a3','#9cc3b8','#dfe8c6'],hills:['#7fa387','#527a5a'],trees:'#37593f',earth:['#7b6a4a','#69583c','#8f7d5a'],edge:['#5d7f3e','#4c6b33','#73934c'],
   sun:0xfff3cf,sunI:2.5,air:[0xd2ebdf,0x4d5a38,1.1],glow:[.7,'#fbf6cf'],props:['pine','rock','tuft'],mote:0xf4ffc9},
- {id:'steppe',n:['Каньон','Каньйон','Canyon'],sky:['#4f97b8','#a7cbc9','#ffd59a'],hills:['#d79a68','#b3663c'],trees:'',earth:['#c98f58','#b0773f','#dcab75'],edge:['#c08349','#a86e39','#d39b62'],
+ {id:'steppe',n:['Каньон','Каньйон','Canyon'],sky:['#4f97b8','#a7cbc9','#ffd59a'],hills:['#d79a68','#b3663c'],trees:'',earth:['#a6774f','#8f6340','#ba8a60'],edge:['#a87243','#925f35','#bb8957'],
   sun:0xffe0b0,sunI:2.9,air:[0xe5eef0,0x8a5a34,1.1],glow:[.42,'#fff0c4'],mesa:true,props:['boulder','rock','dry'],mote:0xffe2ab},
- {id:'snow',n:['Снежный перевал','Сніжний перевал','Snow pass'],sky:['#5b93bb','#a5cbe0','#eef4f2'],hills:['#c3d7e0','#93b3c4'],trees:'#5b7f8a',earth:['#cfdce0','#b9cad1','#e3ecee'],edge:['#dfe9ec','#cbd9de','#f0f5f5'],
-  sun:0xfff6e4,sunI:2.3,air:[0xd9ecf8,0x8fa5af,1.05],glow:[.3,'#ffffff'],peaks:true,props:['snowpine','snowrock'],mote:0xffffff,fall:true},
+ {id:'snow',n:['Снежный перевал','Сніжний перевал','Snow pass'],sky:['#5b93bb','#a5cbe0','#eef4f2'],hills:['#c3d7e0','#93b3c4'],trees:'#5b7f8a',earth:['#aebfc8','#98adb8','#c4d2d8'],edge:['#c3d2d9','#afc1ca','#d9e3e7'],
+  sun:0xfff6e4,sunI:2.1,air:[0xd9ecf8,0x8fa5af,.95],glow:[.3,'#ffffff'],peaks:true,props:['snowpine','snowrock'],mote:0xffffff,fall:true},
  {id:'marsh',n:['Туманное болото','Туманне болото','Misty marsh'],sky:['#7fa19a','#b3c6b3','#e6e2bd'],hills:['#94ab93','#6f8b74'],trees:'#506c58',earth:['#6d6a48','#5a583a','#83805a'],edge:['#6b7a45','#586638','#82915a'],
   sun:0xfff0c8,sunI:2.1,air:[0xdde8d6,0x50553a,1.2],glow:[.5,'#fbf3cd'],props:['reed','stump','pool'],mote:0xe9f7b6,near:7},
  {id:'lava',n:['Вулкан','Вулкан','Volcano'],sky:['#33363c','#7d5a4c','#f0a15e'],hills:['#6b4a42','#443436'],trees:'',earth:['#574c49','#463d3b','#6b5e59'],edge:['#3f3a3a','#322e2f','#524a49'],
@@ -141,7 +141,7 @@ function scatter(g,p,r0,back,tall){
   for(let i=0;i<n;i++){
    const far=/pine|boulder|column/.test(kind),a=back?-Math.PI/2+(rnd()-.5)*2.6:rnd()*TAU;
    let r=far?tall+rnd()*8:r0+(grass?-.55+rnd()*6:.55+rnd()*5),y=0,s=.8+rnd()*.55,ry=rnd()*TAU,px=Math.cos(a)*r,pz=Math.sin(a)*r;
-   if(kind==='fence'){const b=(i/n)*TAU,q=r0+.55,b2=((i+1)/n)*TAU,x2=Math.cos(b2)*q,z2=Math.sin(b2)*q;px=Math.cos(b)*q;pz=Math.sin(b)*q;ry=-Math.atan2(z2-pz,x2-px);s=1;SC.set(Math.hypot(x2-px,z2-pz)/2.62,1,1)}
+   if(kind==='fence'){const q=r0+(back?2.3:1.5),k=back?Math.PI/n:TAU/n,b=back?-Math.PI+i*k:i*k,b2=b+k,x2=Math.cos(b2)*q,z2=Math.sin(b2)*q;px=Math.cos(b)*q;pz=Math.sin(b)*q;ry=-Math.atan2(z2-pz,x2-px);s=1;SC.set(Math.hypot(x2-px,z2-pz)/2.62,1,1)}
    else if(kind==='pool'){SC.set(s*(1+rnd()),1,s*(.7+rnd()*.5));y=.012}
    else if(grass)SC.set(s*.62,s*(kind==='reed'?1.15:.42),s*.62);
    else SC.set(s,s*(.85+rnd()*.35),s);

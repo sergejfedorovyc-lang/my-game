@@ -1,8 +1,9 @@
 /* ============================================================
    Экран древа эволюции.
-   Сверху живой 3D-герой, ниже три направления сразу целиком,
-   под ними части тела. Нажатие на мутацию открывает окно: герой
-   с этой мутацией, что она даёт, цена и кнопка «Вырастить».
+   Сверху живой 3D-герой, ниже три пути картинками финальных форм:
+   видно, кем станет зверь. Под ними ступени раскрытого пути, на каждой
+   развилке две картинки. Нажатие на мутацию открывает окно: герой с этой
+   мутацией, что она даёт, цена и кнопка «Вырастить».
    ============================================================ */
 import { SFX, haptic } from '../audio/audio.js';
 import { mountCapsule } from '../render3d/scenes.js';
@@ -10,74 +11,63 @@ import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { LAB, S, save } from '../core/save.js';
 import { $, fmt } from '../core/utils.js';
-import { C, G, Y } from '../data/colors.js';
-import { BODY, BODY_GATE, BODY_MAX, PATH_COST, PATH_GATE, TREES } from '../data/evolution.js';
-import { nameOf, short } from '../data/heroes.js';
+import { G, Y } from '../data/colors.js';
+import { BODY, BODY_GATE, BODY_MAX, PATH_COST, PATH_GATE, TREES, bodyCost } from '../data/evolution.js';
+import { nameOf } from '../data/heroes.js';
 import { blankEvo, canPay, effLines, evoCount, evoEffects, evoLook, evoName, evoOf, evoSteps, findNode, fullLook, growNode, levelEff, missing, nodeState, readBody, resetEvo, resetRefund, swapNode, trophiesFor, writeBody } from '../game/evo.js';
 import { partName } from '../game/genome.js';
 import { removeItem } from '../game/progress.js';
 import { leagueName, LEAGUES, league, newPart, partName as serumName } from '../game/rules.js';
 import { btn, closeModal, error, modal, toast } from './dom.js';
-import { evoSheet, setEvoSheet } from './state.js';
+import { evoSheet, evoWay, setEvoSheet } from './state.js';
+import { picStyle, thumb } from './thumbs.js';
 
-const ROMAN=['I','II','III','IV'];
-/* миниатюры мутаций: у каждого героя свой лист 8×5, порядок — три направления, потом части тела */
-const ATLAS=['goose','capy','owl','wolverine','raccoon','badger','opossum','hamster'];
-const ORDER=TREES.map(t=>{const o={};let n=0;for(const p of t.paths)for(const s of p.steps)for(const x of s)o[p.id+'.'+x.id]=n++;
- for(const b of BODY)for(const q of b.tiers)for(const x of q)o[x.id]=n++;return o});
-const picStyle=(i,ref)=>{const k=ORDER[i][ref]??0;return `background-image:url(img/evo/${ATLAS[i]}.webp);background-position:${(k%8)/7*100}% ${Math.floor(k/8)/4*100}%`};
-const thumb=(i,ref)=>`<i class="evo-pic" style="${picStyle(i,ref)}"></i>`;
-const costRow=c=>`<span class="evo-cost">${icon('gold',14,Y)} ${fmt(c.gold)} ${icon('dna',14,G)} ${fmt(c.dna)}${c.tr?` ${icon('claw',14,C)} ${c.tr}`:''}</span>`;
+const costRow=c=>`<span class="evo-cost">${icon('gold',16,Y)} ${fmt(c.gold)} ${icon('dna',16,G)} ${fmt(c.dna)}${c.tr?` ${icon('chest',16,'#c3d1cb')} ${c.tr}`:''}</span>`;
 const trWord=n=>T(n+' '+(n%10===1&&n%100!==11?'часть зверя':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'части зверей':'частей зверей'),
  n+' '+(n%10===1&&n%100!==11?'частина звіра':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'частини звірів':'частин звірів'),n+(n===1?' animal part':' animal parts'));
 
-function nodeBtn(i,ref,n,big=false){
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+/* картинка мутации, имя и первый её эффект */
+function nodeBtn(i,ref,n,body=false){
  const s=nodeState(i,ref),ready=s.st==='open'&&!s.gated&&canPay(s.cost);
- const cls=s.st+(s.gated?' gated':'')+(ready?' ready':'')+(big?' big':'');
- const mark=s.st==='owned'?(s.lv?`<b class="evo-lv">${s.lv}</b>`:`<b class="evo-lv">${icon('check',11,'#06140b')}</b>`)
-  :s.st==='locked'||s.gated?`<b class="evo-lv off">${icon('lock',10,'#9fb0bd')}</b>`:ready?`<b class="evo-lv go">${icon('plus',11,'#06140b')}</b>`:'';
- return `<button class="evo-node ${cls}" data-a="evoNode" data-v="${ref}" aria-label="${T(...n.n)}">
- <span class="evo-ring">${thumb(i,ref)}${mark}</span><span class="evo-name">${T(...n.n)}</span></button>`;
+ const mark=s.st==='owned'?(s.lv?`<b class="evo-lv">${s.lv}</b>`:`<b class="evo-lv">${icon('check',14)}</b>`)
+  :s.st==='locked'||s.gated?`<b class="evo-lv off">${icon('lock',12)}</b>`:ready?`<b class="evo-lv go">${icon('plus',14)}</b>`:'';
+ const eff=n.ult?T('новая ульта','нова ульта','new ultimate'):effLines(body?levelEff(n.eff,s.lv||1):n.eff)[0]||'';
+ return `<button class="evo-node ${s.st}${s.gated?' gated':''}${ready?' ready':''}" data-a="evoNode" data-v="${ref}">
+ <span class="evo-ring">${thumb(i,ref)}${mark}</span><span class="evo-name">${T(...n.n)}<small>${cap(eff)}</small></span></button>`;
 }
-/* линии между ступенями: выбранный путь светится */
-function links(i,p,step,e){
- const from=step===1?[50]:[25,75],on=e.p===p.id&&evoSteps(i,e)>step,
-  a=step===1?0:(e.s[step-2]==='b'?1:0),b=e.s[step-1]==='b'?1:0;
- return `<svg class="evo-link" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">${
-  from.flatMap((x,fi)=>[25,75].map((y,ti)=>`<path d="M${x} 0C${x} 12 ${y} 8 ${y} 20" class="${on&&fi===a&&ti===b?'on':''}"/>`)).join('')}</svg>`;
-}
+/* одна ступень: номер, уровень героя и цена, под ними одна или две картинки */
+const rung=(k,cls,head,nodes)=>`<div class="rung ${cls}"><span class="num">${k+1}</span><div><div class="rung-h">${head}</div><div class="picks one">${nodes.join('')}</div></div></div>`;
+const lvNeed=(i,g)=>S.native[i]<g?`<span class="red">${T(`Нужен уровень ${g}`,`Потрібен рівень ${g}`,`Needs level ${g}`)}</span>`:'';
+export const wayOf=(i,e=evoOf(i))=>evoWay??Math.max(0,TREES[i].paths.findIndex(p=>p.id===e.p));
 export function treeView(i){
- const e=evoOf(i),paths=TREES[i].paths,steps=evoSteps(i,e),lines=effLines(evoEffects(i));
+ const e=evoOf(i),paths=TREES[i].paths,steps=evoSteps(i,e),lines=effLines(evoEffects(i)),way=wayOf(i,e),mine=paths.find(p=>p.id===e.p);
+ const fin=p=>p.steps[3][e.p===p.id&&e.s[2]==='b'?1:0];
+ let list;
+ if(way<3){
+  const p=paths[way],here=e.p===p.id,other=e.p&&!here;
+  list=`<div class="between mb-3"><div><h3 class="text-lg">${T(...p.n)}</h3><p class="tiny muted">${T(...p.role)}</p></div>${here?`<span class="badge">${steps} ${T('из','з','of')} 4</span>`:''}</div>
+  ${other?`<p class="note mb-3">${T(`Ты растишь путь «${T(...mine.n)}». Другой откроется после сброса древа.`,`Ти ростиш шлях «${T(...mine.n)}». Інший відкриється після скидання древа.`,`You are growing ${T(...mine.n)}. Reset the tree to open another one.`)}</p>`:''}
+  ${p.steps.map((st,k)=>{const done=here&&steps>k,next=!other&&steps===k;
+   return rung(k,done?'done':next?'next':'',done?`<span class="green">${T('Выращено','Вирощено','Grown')}</span>`:(lvNeed(i,PATH_GATE[k])||(k===3?`<span>${T('Финальная форма','Фінальна форма','Final form')}</span>`:st.length>1?`<span>${T('Одно из двух','Одне з двох','One of two')}</span>`:`<span>${T('Начало пути','Початок шляху','The first step')}</span>`))+costRow(PATH_COST[k]),st.map(n=>nodeBtn(i,p.id+'.'+n.id,n)))}).join('')}`;
+ }else{
+  const b=BODY[way-3],rb=readBody(e,way-3);
+  list=`<div class="between mb-3"><div><h3 class="text-lg">${T(...b.n)}</h3><p class="tiny muted">${T('На каждой ступени одно из двух. Каждое растёт до 10 уровня.','На кожному щаблі одне з двох. Кожне росте до 10 рівня.','One of two at every step. Each grows to level 10.')}</p></div></div>
+  ${b.tiers.map((t,k)=>rung(k,rb[k]?'done':k===rb.findIndex(x=>!x)?'next':'',rb[k]?`<span class="green">${T('Выращено, уровень','Вирощено, рівень','Grown, level')} ${rb[k].lv}</span>`:(lvNeed(i,BODY_GATE[k])||`<span>${T('Одно из двух','Одне з двох','One of two')}</span>`)+costRow(bodyCost(k,1)),t.map(n=>nodeBtn(i,n.id,n,true)))).join('')}`;
+ }
  return `
- <div id="evoStage" class="evo-stage"><canvas id="capsuleCanvas"></canvas>
-  <div class="stage-hud"><span class="badge" style="background:#07140fbb;color:${e.p?paths.find(p=>p.id===e.p).color:G}">${e.p?T(...paths.find(p=>p.id===e.p).role):T('Направление не выбрано','Напрямок не обрано','No direction yet')}</span>
-  <span class="badge" style="background:#07140fbb">${T('Мутаций','Мутацій','Mutations')}: ${evoCount(i)}</span></div>
-  <div class="stage-bottom"><h1 class="hero-name">${evoName(i)||nameOf(i)}</h1></div>
- </div>
+ <div id="evoStage" class="evo-stage mt-3" data-bottom="52"><canvas id="capsuleCanvas"></canvas>
+  <div class="plate"><h1>${evoName(i)||nameOf(i)}</h1></div></div>
  ${LAB?labPanel(i):''}
- <div class="card evo-card">
-  <div class="between"><h3 class="text-lg">${T('Направление','Напрямок','Direction')}</h3><span class="badge green">${steps}/4</span></div>
-  <p class="note mt-1">${e.p?T('Мутация IV превращает в финальную форму и меняет ульту.','Мутація IV перетворює на фінальну форму й змінює ульту.','Mutation IV gives the final form and changes the ultimate.')
-   :T('Выбери одно из трёх. Нажми на мутацию, чтобы посмотреть её на герое.','Обери один із трьох. Натисни на мутацію, щоб побачити її на герої.','Pick one of three. Tap a mutation to see it on the hero.')}</p>
-  <div class="evo-grid">
-   ${paths.map(p=>`<div class="evo-head ${e.p&&e.p!==p.id?'dim':''}" style="--pc:${p.color}"><b>${T(...p.n)}</b><span>${T(...p.role)}</span></div>`).join('')}
-   ${[0,1,2,3].map(k=>`
-    <div class="evo-step"><b>${ROMAN[k]}</b><span class="${S.native[i]<PATH_GATE[k]?'red':''}">${T('уровень','рівень','level')} ${PATH_GATE[k]}</span>${steps>k?`<span class="green">${T('есть','є','done')}</span>`:costRow(PATH_COST[k])}</div>
-    ${paths.map(p=>`<div class="evo-cell ${e.p&&e.p!==p.id?'dim':''}" style="--pc:${p.color}">
-     ${k?links(i,p,k,e):''}<div class="evo-pair">${p.steps[k].map(n=>nodeBtn(i,p.id+'.'+n.id,n,k===3)).join('')}</div></div>`).join('')}`).join('')}
-  </div>
- </div>
- ${BODY.map((b,pi)=>`<div class="card evo-card">
-  <div class="between"><h3 class="text-lg">${T(...b.n)}</h3><span class="badge green">${readBody(e,pi).filter(Boolean).length}/4</span></div>
-  <p class="note mt-1">${T('На каждой ступени одно из двух, уровни 1–10.','На кожному щаблі одне з двох, рівні 1–10.','One of two at every tier, levels 1–10.')}</p>
-  <div class="evo-body" style="--pc:${pi?'#7fd0e8':'#f2c14e'}">${b.tiers.map((t,k)=>`<div class="evo-tier">
-   <div class="evo-step"><b>${ROMAN[k]}</b><span class="${S.native[i]<BODY_GATE[k]?'red':''}">LV.${BODY_GATE[k]}</span></div>
-   ${nodeBtn(i,t[0].id,t[0])}<span class="evo-or">${T('или','або','or')}</span>${nodeBtn(i,t[1].id,t[1])}</div>`).join('')}</div></div>`).join('')}
- <div class="card">
-  <h3 class="text-lg">${T('Что даёт древо сейчас','Що дає древо зараз','What the tree gives now')}</h3>
-  ${lines.length?`<ul class="evo-lines">${lines.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p class="small muted mt-2">${T('Пока ничего: вырасти первую мутацию.','Поки нічого: вирости першу мутацію.','Nothing yet: grow the first mutation.')}</p>`}
-  ${evoCount(i)?`<div class="mt-3">${btn(T('Сбросить древо','Скинути древо','Reset the tree'),'evoReset','','ghost full')}</div>`:''}
- </div>`;
+ <h3 class="text-lg">${e.p?T('Путь мутаций','Шлях мутацій','Mutation path'):T('Кем станет?','Ким стане?','What will it become?')}</h3>
+ <div class="ways">${paths.map((p,k)=>`<button class="way ${way===k?'on':''} ${e.p&&e.p!==p.id?'shut':''}" style="--pc:${p.color}" data-a="evoWay" data-v="${k}" aria-pressed="${way===k}">
+  ${thumb(i,p.id+'.'+fin(p).id)}${e.p===p.id?`<span class="mine">${T('мой','мій','mine')}</span>`:''}<b>${T(...p.n)}</b></button>`).join('')}</div>
+ <div class="ways two">${BODY.map((b,pi)=>{const got=readBody(e,pi).filter(Boolean).length,t=b.tiers[Math.min(3,Math.max(0,got-1))][readBody(e,pi)[Math.max(0,got-1)]?.k||0];
+  return `<button class="way ${way===pi+3?'on':''}" style="--pc:${pi?'#6fb7e9':'#f2c14e'}" data-a="evoWay" data-v="${pi+3}" aria-pressed="${way===pi+3}">${thumb(i,t.id)}<span class="grow"><b>${T(...b.n)}</b><span>${got} ${T('из','з','of')} 4</span></span></button>`}).join('')}</div>
+ <div class="card mt-3">${list}</div>
+ ${lines.length?`<div class="card"><h3 class="text-lg">${T('Что уже даёт древо','Що вже дає древо','What the tree gives now')}</h3>
+  <ul class="evo-lines">${lines.map(x=>`<li>${cap(x)}</li>`).join('')}</ul>
+  <div class="mt-3">${btn(T('Сбросить древо','Скинути древо','Reset the tree'),'evoReset','','ghost full')}</div></div>`:''}`;
 }
 
 /* ---------- окно мутации ---------- */
@@ -111,12 +101,12 @@ export function openNode(ref){
   if(m.gold)o.push(`${fmt(m.gold)} ${T('золота','золота','gold')}`);if(m.dna)o.push(`${fmt(m.dna)} ${T('ДНК','ДНК','DNA')}`);if(m.tr)o.push(trWord(m.tr));
   return o.length?`<p class="small red text-center mt-2">${T('Не хватает: ','Не вистачає: ','Missing: ')}${o.join(', ')}</p>`:''};
  if(s.st==='owned'&&!path){
-  act=s.cost?btn(`${T('Поднять до','Підняти до','Raise to')} LV.${lv+1} ${costRow(s.cost)}`,'evoGrow',ref,'greenbtn full',!canPay(s.cost))+miss(s.cost)
+  act=s.cost?btn(`${T(`До уровня ${lv+1}`,`До рівня ${lv+1}`,`To level ${lv+1}`)} ${costRow(s.cost)}`,'evoGrow',ref,'greenbtn full',!canPay(s.cost))+miss(s.cost)
    :`<p class="green text-center">${T('Максимальный уровень','Максимальний рівень','Max level')}</p>`;
  }else if(s.st==='owned')act=`<p class="green text-center">${icon('check',16,G)} ${T('Уже выращена','Уже вирощена','Already grown')}</p>`;
  else if(s.st==='open'){
   if(s.gated){
-   act=btn(`${T('Нужен уровень героя','Потрібен рівень героя','Hero level')} LV.${s.gate}`,'evoGrow',ref,'greenbtn full',true)
+   act=btn(T(`Нужен уровень героя ${s.gate}`,`Потрібен рівень героя ${s.gate}`,`Needs hero level ${s.gate}`),'evoGrow',ref,'greenbtn full',true)
     +`<div class="mt-2">${btn(T('Поднять уровень','Підняти рівень','Level up'),'evoTab',2,'cyanbtn full')}</div>`;
   }else{
    act=btn(`${T('Вырастить','Виростити','Grow')} ${costRow(s.cost)}`,'evoGrow',ref,'greenbtn full',!canPay(s.cost))+miss(s.cost);
@@ -127,14 +117,14 @@ export function openNode(ref){
  }else if(s.st==='other'){
   act=s.swap?btn(`${T('Сменить на эту','Змінити на цю','Switch to this')} ${costRow(s.swap)}`,'evoSwap',ref,'cyanbtn full',!canPay(s.swap))+miss(s.swap)
    :`<p class="small muted text-center">${T('Выбрано другое. Сменить можно через сброс древа.','Обрано інше. Змінити можна через скидання древа.','Another one is chosen. Reset the tree to change it.')}</p>`;
-  if(s.swap)note=`<p class="note mt-2">${T(`Уровень LV.${lv} останется.`,`Рівень LV.${lv} залишиться.`,`Level LV.${lv} stays.`)}</p>`;
- }else act=`<p class="small muted text-center">${icon('lock',14)} ${T(`Сначала вырасти ступень ${ROMAN[f.step-1]}`,`Спочатку вирости щабель ${ROMAN[f.step-1]}`,`Grow tier ${ROMAN[f.step-1]} first`)}</p>`;
+  if(s.swap)note=`<p class="note mt-2">${T(`Уровень ${lv} останется.`,`Рівень ${lv} залишиться.`,`Level ${lv} stays.`)}</p>`;
+ }else act=`<p class="small muted text-center">${icon('lock',14)} ${T(`Сначала вырасти ступень ${f.step}`,`Спочатку вирости щабель ${f.step}`,`Grow step ${f.step} first`)}</p>`;
  modal(T(...n.n),`
   <div class="evo-stage sheet-stage" id="sheetStage"><span class="evo-pic huge" style="display:none"></span></div>
-  <div class="between mt-2"><span class="label">${path?T(...f.path.n):T(...f.part.n)} · ${ROMAN[f.step]}</span>
-   ${!path&&(s.st==='owned'||s.st==='other')?`<span class="badge green">LV.${lv}/${BODY_MAX}</span>`:''}</div>
+  <div class="between mt-2"><span class="label">${path?T(...f.path.n):T(...f.part.n)}, ${T('ступень','щабель','step')} ${f.step+1}</span>
+   ${!path&&(s.st==='owned'||s.st==='other')?`<span class="badge">${T('Уровень','Рівень','Level')} ${lv} ${T('из','з','of')} ${BODY_MAX}</span>`:''}</div>
   <p class="small mt-1">${T(...n.look)}</p>
-  <ul class="evo-lines">${now.map((x,k)=>`<li>${x}${next&&next[k]!==x?` <span class="green">→ ${next[k].replace(/^[^\d]*(?=\d)/,'')}</span>`:''}</li>`).join('')}
+  <ul class="evo-lines">${now.map((x,k)=>`<li>${cap(x)}${next&&next[k]!==x?` <span class="green">→ ${next[k].replace(/^[^\d]*(?=\d)/,'')}</span>`:''}</li>`).join('')}
    ${n.ult?`<li><b class="gold">${T('Ульта','Ульта','Ultimate')} «${T(...n.ult.n)}»:</b> ${T(...n.ult.d)}</li>`:''}</ul>
   <div class="mt-3">${act}</div>${note}`);
  mountSheet(ref);
@@ -184,7 +174,7 @@ function labPanel(i){
  return `<div class="card evo-lab"><div class="between"><b class="gold">${T('Песочница','Пісочниця','Sandbox')}</b><span class="tiny muted">${T('настоящий прогресс не тронут','справжній прогрес не зачеплено','real progress untouched')}</span></div>
  <p class="note mt-1">${T('Готовые формы одним нажатием','Готові форми одним натисканням','Finished forms in one tap')}</p>
  <div class="evo-chips">${TREES[i].paths.flatMap(p=>p.steps[3].map((n,k)=>btn(T(...n.n),'labForm',p.id+':'+(k?'bbb':'aaa'),'ghost'))).join('')}</div>
- <div class="evo-chips mt-2">${btn(T('Голова и спина LV.10','Голова і спина LV.10','Head and back LV.10'),'labBody','a','ghost')}${btn(T('Другой набор','Інший набір','Other set'),'labBody','b','ghost')}${btn(T('Без мутаций','Без мутацій','No mutations'),'labClear','','ghost')}</div>
+ <div class="evo-chips mt-2">${btn(T('Голова и спина 10 ур.','Голова і спина 10 ур.','Head and back 10 ур.'),'labBody','a','ghost')}${btn(T('Другой набор','Інший набір','Other set'),'labBody','b','ghost')}${btn(T('Без мутаций','Без мутацій','No mutations'),'labClear','','ghost')}</div>
  <p class="note mt-2">${T('Соперники как в лиге','Суперники як у лізі','Opponents as in league')}: <b>${leagueName(league())}</b></p>
  <div class="evo-chips">${LEAGUES.map((l,k)=>btn(leagueName(k),'labLeague',k,league()===k?'active':'ghost')).join('')}</div></div>`;
 }

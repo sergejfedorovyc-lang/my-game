@@ -6,9 +6,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self'; connect-src 'self' blob: data:; media-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport"
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#080A0D">
-<meta name="genesis-release" content="1798348102">
-<title>GENESIS // Bio Arena</title>
+<meta name="theme-color" content="#142324">
+<meta name="genesis-release" content="1798353985">
+<title>GENESIS: Bio Arena</title>
 
 <!-- запуск: скрипт Telegram, проверка версии, запас моделей, старт js/main.js -->
 <script src="js/core/boot.js"></script>
@@ -42,34 +42,40 @@
 <link rel="modulepreload" href="js/data/runes.js">
 <link rel="modulepreload" href="js/render3d/models.js">
 <link rel="modulepreload" href="js/render3d/gear.js">
-<link rel="modulepreload" href="js/render3d/evo3d.js">
+<link rel="modulepreload" href="js/art/pics.js">
+<link rel="modulepreload" href="js/render3d/glb.js">
 <link rel="modulepreload" href="js/vendor/addons/GLTFLoader.js">
 <link rel="modulepreload" href="js/vendor/addons/BufferGeometryUtils.js">
+<link rel="modulepreload" href="js/vendor/addons/meshopt_decoder.js">
+<link rel="modulepreload" href="js/render3d/evo3d.js">
 <link rel="modulepreload" href="js/vendor/addons/SkeletonUtils.js">
 <link rel="modulepreload" href="js/render3d/evotint.js">
 <link rel="modulepreload" href="js/render3d/gene3d.js">
 <link rel="modulepreload" href="js/render3d/geneAnchors.js">
-<link rel="modulepreload" href="js/art/animals.js">
-<link rel="modulepreload" href="js/art/primitives.js">
-<link rel="modulepreload" href="js/battle/arena.js">
 <link rel="modulepreload" href="js/game/rules.js">
-<link rel="modulepreload" href="js/game/evo.js">
-<link rel="modulepreload" href="js/game/effects.js">
-<link rel="modulepreload" href="js/game/genome.js">
+<link rel="modulepreload" href="js/render3d/places.js">
 <link rel="modulepreload" href="js/ui/dom.js">
 <link rel="modulepreload" href="js/audio/audio.js">
 <link rel="modulepreload" href="js/core/icons.js">
+<link rel="modulepreload" href="js/art/animals.js">
+<link rel="modulepreload" href="js/art/primitives.js">
+<link rel="modulepreload" href="js/battle/arena.js">
+<link rel="modulepreload" href="js/game/evo.js">
+<link rel="modulepreload" href="js/game/effects.js">
+<link rel="modulepreload" href="js/game/genome.js">
 <link rel="modulepreload" href="js/render3d/arena3d.js">
 <link rel="modulepreload" href="js/battle/space.js">
 <link rel="modulepreload" href="js/render3d/warm.js">
-<link rel="modulepreload" href="js/game/hunt.js">
-<link rel="modulepreload" href="js/game/bots.js">
 <link rel="modulepreload" href="js/battle/engine.js">
 <link rel="modulepreload" href="js/battle/result.js">
+<link rel="modulepreload" href="js/game/goals.js">
+<link rel="modulepreload" href="js/game/hunt.js">
+<link rel="modulepreload" href="js/game/bots.js">
 <link rel="modulepreload" href="js/ui/header.js">
 <link rel="modulepreload" href="js/game/progress.js">
 <link rel="modulepreload" href="js/game/actions.js">
 <link rel="modulepreload" href="js/ui/views.js">
+<link rel="modulepreload" href="js/ui/thumbs.js">
 <link rel="modulepreload" href="js/ui/tree.js">
 <link rel="modulepreload" href="js/ui/genome.js">
 <link rel="modulepreload" href="js/game/ads.js">
@@ -81,9 +87,9 @@
 #bootPic{min-height:70vh;display:flex;align-items:center;justify-content:center}
 #bootHero{width:min(64vw,260px);height:auto}
 #bootHero:not([src]){visibility:hidden}
-#bootHint{position:fixed;inset:0;top:52vh;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9fb3c2;font:16px/1.5 sans-serif;z-index:999;pointer-events:none;opacity:0;animation:bootHint .4s 2s forwards}
-#bootHint.stuck{top:0;background:#0e1418;color:#dfe8ee;pointer-events:auto;opacity:1;animation:none}
-#bootHint button{padding:12px 26px;border:0;border-radius:12px;background:#45e36a;color:#06140b;font:600 16px sans-serif}
+#bootHint{position:fixed;inset:0;top:52vh;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;padding:24px;text-align:center;color:#c3d1cb;font:16px/1.5 SofiaS,sans-serif;z-index:999;pointer-events:none;opacity:0;animation:bootHint .4s 2s forwards}
+#bootHint.stuck{top:0;background:#142324;color:#f2f5ee;pointer-events:auto;opacity:1;animation:none}
+#bootHint button{padding:12px 26px;border:0;border-radius:14px;background:#ff9a2e;color:#221302;font:700 17px SofiaS,sans-serif}
 @keyframes bootHint{to{opacity:1}}
 </style>
 </head>

@@ -4,48 +4,23 @@ import { TAU, curve, ellipse, glow, gradient, shape } from '../art/primitives.js
 import { S } from '../core/save.js';
 import { clamp, rand } from '../core/utils.js';
 import { C, G, R, Y } from '../data/colors.js';
+import { league } from '../game/rules.js';
+import { PLACES } from '../render3d/places.js';
 import { battle } from '../ui/state.js';
 
 /* ------------------ ARENA RENDERER ------------------ */
+/* место лиги рисунком: для боя сбоку и для телефонов без видеокарты. W×H, y0 — где начинается земля */
+export function paintPlace(c,W,H,y0,n=league()){
+ const p=PLACES[n%PLACES.length],hill=(col,y,h,k)=>{c.fillStyle=col;c.beginPath();c.moveTo(0,y0+2);for(let x=0;x<=W;x+=12)c.lineTo(x,y-Math.sin(x/W*5+k)*h-Math.sin(x/W*11+k*2)*h*.35);c.lineTo(W,y0+2);c.fill()};
+ c.fillStyle=gradient(c,0,0,0,y0,p.sky);c.fillRect(0,0,W,y0+2);
+ hill(p.hills[0],y0-H*.06,H*.035,n);hill(p.hills[1],y0-H*.02,H*.025,n+2);
+ c.fillStyle=gradient(c,0,y0,0,H,[p.edge[2],p.edge[0],p.edge[1]]);c.fillRect(0,y0,W,H-y0);
+ ellipse(c,W/2,y0+(H-y0)*.52,W*.47,(H-y0)*.4,p.earth[0]);
+ c.beginPath();c.ellipse(W/2,y0+(H-y0)*.52,W*.44,(H-y0)*.35,0,0,TAU);c.strokeStyle='#f6f3e688';c.lineWidth=2;c.stroke();
+}
 export function buildArenaBg(){
- const layer=document.createElement('canvas');
- layer.width=360;layer.height=285;
- const c=layer.getContext('2d');
-
- c.fillStyle=gradient(c,0,0,0,285,['#0b1017','#151923','#18222a','#080b10']);
- c.fillRect(0,0,360,285);
- glow(c,182,130,154,'#14696b');
-
- for(let i=0;i<7;i++){
-  const x=i*61-3;
-  shape(c,`M${x} 0h45v142l-10 14h-26l-9-14Z`,
-  gradient(c,x,0,x+45,0,['#090d13','#192832','#111920']),'#253541',.8);
-  c.fillStyle='#061119';c.fillRect(x+7,24,30,94);
-  c.fillStyle=i%2?'#267f6b':'#674033';c.fillRect(x+9,28,26,2);
-  for(let j=0;j<7;j++){
-   c.fillStyle='#4d687044';c.fillRect(x+10,40+j*9,24,1);
-  }
- }
- for(let side of [-1,1]){
-  c.save();c.translate(180,0);c.scale(side,1);
-  curve(c,[134,-12,153,58,80,96,169,146],'#080c10',9);
-  curve(c,[134,-12,153,58,80,96,169,146],'#394951',3);
-  curve(c,[134,-12,153,58,80,96,169,146],'#566c75',.8);
-  c.restore();
- }
- c.fillStyle=gradient(c,0,150,0,285,['#24303a','#121c25','#0a0d12']);
- c.fillRect(0,150,360,135);
- for(let i=-5;i<=5;i++){
-  curve(c,[180+i*24,150,180+i*33,186,180+i*50,249,180+i*71,285],'#45606c50',.8);
- }
- for(let i=0;i<6;i++){
-  const y=151+i*i*5.2;
-  c.fillStyle='#52717c38';c.fillRect(0,y,360,1);
- }
- c.beginPath();c.ellipse(180,210,150,46,0,0,TAU);
- c.strokeStyle='#43988a66';c.lineWidth=1.4;c.stroke();
- c.font='bold 12px monospace';c.textAlign='center';
- c.fillStyle='#6ab4ac66';c.fillText('SECTOR // 07',180,22);
+ const layer=document.createElement('canvas');layer.width=720;layer.height=570;
+ const c=layer.getContext('2d');c.scale(2,2);paintPlace(c,360,285,150,battle?.rank??league());
  return layer;
 }
 export function arenaDraw(c,t){
@@ -56,12 +31,8 @@ export function arenaDraw(c,t){
 
  /* in 3D mode the room and the heroes are drawn by the WebGL layer underneath;
     this canvas only adds effects, numbers and warnings on top */
- if(!b.gl)c.drawImage(getArenaBg(),0,0);
+ if(!b.gl)c.drawImage(getArenaBg(),0,0,360,285);
 
- if(!b.gl)for(let i=0;i<15;i++){
-  const x=(i*77+t*7)%370,y=34+((i*37-t*11)%178+178)%178;
-  c.fillStyle='#80d6c458';c.fillRect(x,y,1.2,1.2);
- }
  c.textAlign='center';
 
  const p=b.p,e=b.e;
@@ -97,18 +68,6 @@ export function arenaDraw(c,t){
    focus,wind,vel:f.vx,skin:S.skin[f.id]||0
   });
 
-  const tags=[];
-  if(f.bleed>0)tags.push(['BLEED',R]);
-  if(f.poison>0)tags.push(['TOXIC','#a3ff44']);
-  if(f.stun>0)tags.push(['STUN',Y]);
-  if(f.regen>0)tags.push(['REGEN',G]);
-  if(f.skin>0)tags.push(['ARMOR',C]);
-  if(f.inv>0)tags.push(['IMMUNE',C]);
-  if(f.speed>0)tags.push(['SPD+',Y]);
-  c.font='bold 8px monospace';
-  tags.slice(0,3).forEach(([text,color],j)=>{
-   c.fillStyle=color;c.fillText(text,f.x,238+j*11);
-  });
  }
 
  /* charge / rage aura: canvas-level glow around the fighter */
@@ -166,7 +125,7 @@ export function arenaDraw(c,t){
   c.restore();
   c.save();c.translate(x,66);c.rotate(Math.sin(t*19)*.08);
   shape(c,'M0-25L22 14L-22 14Z','#4a0b18',R,2);
-  c.fillStyle='#fff';c.font='bold 25px sans-serif';c.fillText('!',0,9);
+  c.fillStyle='#fff';c.font='800 27px SofiaX,sans-serif';c.fillText('!',0,9);
   c.restore();
   c.fillStyle=R;c.fillRect(36,268,288*clamp(b.telegraph/.82,0,1),3);
  }
@@ -181,7 +140,7 @@ export function arenaDraw(c,t){
  for(const a of b.texts){
   c.globalAlpha=clamp(a.life*2,0,1);
   const size=Math.round(14*(a.size||1));
-  c.font=`bold ${size}px "Roboto Condensed",sans-serif`;
+  c.font=`800 ${Math.round(size*1.25)}px SofiaX,"Arial Narrow",sans-serif`;
   c.lineWidth=3;c.strokeStyle='#05090d';
   c.strokeText(a.text,a.x,a.y);
   c.fillStyle=a.color;c.fillText(a.text,a.x,a.y);
@@ -197,7 +156,7 @@ export function arenaDraw(c,t){
   c.save();
   c.globalAlpha=Math.min(1,k*2.2);
   c.translate(180+(1-k)*90,145);
-  c.fillStyle='#fff';c.font='bold 23px Oswald';
+  c.fillStyle='#fff';c.font='900 30px SofiaX,sans-serif';
   c.fillText('NEXT GENOME',0,0);
   c.strokeStyle=G;c.lineWidth=2;
   c.beginPath();c.moveTo(-118,12);c.lineTo(118,12);c.stroke();

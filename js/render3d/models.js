@@ -69,7 +69,7 @@ export function mat(kind,color,extra={}){
     normalMap:featherTex(),normalScale:new THREE.Vector2(.5,.5),...extra});break;
   case 'skin':m=new THREE.MeshPhysicalMaterial({color,roughness:.45,clearcoat:.3,clearcoatRoughness:.35,...extra});break;
   case 'metal':m=new THREE.MeshStandardMaterial({color,roughness:.3,metalness:.85,...extra});break;
-  case 'glow':m=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.6),emissive:color,emissiveIntensity:1.35,roughness:.35,toneMapped:false,...extra});break;
+  case 'glow':m=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.6),emissive:color,emissiveIntensity:.7,roughness:.35,...extra});break;
   case 'eye':m=new THREE.MeshPhysicalMaterial({color,roughness:.05,clearcoat:1,clearcoatRoughness:.02,...extra});break;
   case 'bone':m=new THREE.MeshStandardMaterial({color:'#efe6cf',roughness:.55,...extra});break;
   case 'flesh':m=new THREE.MeshStandardMaterial({color:'#5a1f24',roughness:.7,emissive:'#2a0508',emissiveIntensity:.4,...extra});break;
@@ -396,18 +396,18 @@ function bendTail(m,scene){
 /* ---------- описание героев ---------- */
 export const HERO3D=[
  {kind:'goose',fur:'#f3f1eb',fur2:'#c7cbd1',accent:'#7bc96f',iris:'#ff9d2a'},
- {kind:'mammal',name:'capybara',fur:'#a8794a',fur2:'#7a5233',belly:'#c79865',accent:'#ffb547',iris:'#2b1a10',
+ {kind:'mammal',name:'capybara',fur:'#a8794a',fur2:'#7a5233',belly:'#c79865',accent:'#d8a468',iris:'#2b1a10',
   body:[.98,.62,.58],head:[.46,.4,.38],snout:[.3,.3,.3],snoutLen:.3,ear:'round',earSize:.1,tail:'none',legLen:.34,neck:.06},
- {kind:'owl',fur:'#6e5b49',fur2:'#40352c',belly:'#d3bd95',accent:'#ffd34e',iris:'#ffb21e'},
- {kind:'mammal',name:'wolverine',fur:'#4c3629',fur2:'#2a1d18',belly:'#3c2b22',stripe:'#c79a62',accent:'#51ff6e',iris:'#3a2210',
+ {kind:'owl',fur:'#6e5b49',fur2:'#40352c',belly:'#d3bd95',accent:'#d9b36a',iris:'#ffb21e'},
+ {kind:'mammal',name:'wolverine',fur:'#4c3629',fur2:'#2a1d18',belly:'#3c2b22',stripe:'#c79a62',accent:'#9cc46a',iris:'#3a2210',
   body:[.92,.54,.46],head:[.42,.36,.36],snout:[.24,.2,.22],snoutLen:.28,ear:'round',earSize:.1,tail:'bushy',legLen:.4,claws:true,neck:.12},
- {kind:'mammal',name:'raccoon',fur:'#8f989d',fur2:'#5b646c',belly:'#d3d8d8',mask:'#15191d',accent:'#69d6ff',iris:'#1b1410',
+ {kind:'mammal',name:'raccoon',fur:'#8f989d',fur2:'#5b646c',belly:'#d3d8d8',mask:'#15191d',accent:'#8fb7c9',iris:'#1b1410',
   body:[.84,.5,.45],head:[.44,.38,.4],snout:[.2,.16,.18],snoutLen:.32,ear:'pointy',earSize:.16,tail:'ringed',legLen:.4,neck:.12},
- {kind:'mammal',name:'badger',fur:'#26282b',fur2:'#141619',belly:'#1c1e21',stripe:'#e2e0d4',accent:'#ff6b42',iris:'#1a1210',
+ {kind:'mammal',name:'badger',fur:'#26282b',fur2:'#141619',belly:'#1c1e21',stripe:'#e2e0d4',accent:'#dd8257',iris:'#1a1210',
   body:[.95,.52,.5],head:[.4,.34,.36],snout:[.22,.17,.2],snoutLen:.28,ear:'tiny',earSize:.07,tail:'short',legLen:.34,claws:true,neck:.1},
- {kind:'mammal',name:'opossum',fur:'#b5b0ab',fur2:'#7f7c7f',belly:'#efe6da',face:'#f5eee4',accent:'#ff8a6b',iris:'#0e0b0b',
+ {kind:'mammal',name:'opossum',fur:'#b5b0ab',fur2:'#7f7c7f',belly:'#efe6da',face:'#f5eee4',accent:'#dba08c',iris:'#0e0b0b',
   body:[.84,.48,.43],head:[.4,.33,.32],snout:[.3,.15,.16],snoutLen:.42,ear:'leaf',earSize:.15,tail:'bare',legLen:.34,neck:.12},
- {kind:'mammal',name:'hamster',fur:'#e9b46a',fur2:'#c7843f',belly:'#fff1d4',accent:'#ffd34e',iris:'#160e08',
+ {kind:'mammal',name:'hamster',fur:'#e9b46a',fur2:'#c7843f',belly:'#fff1d4',accent:'#e6c163',iris:'#160e08',
   body:[.7,.6,.58],head:[.5,.45,.47],snout:[.2,.17,.22],snoutLen:.22,ear:'round',earSize:.12,tail:'none',legLen:.2,cheeks:true,neck:0}
 ];
 

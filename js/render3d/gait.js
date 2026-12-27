@@ -97,7 +97,7 @@ export function shinBand(rig,k){
    Числа живут в rig.mv.g: когда модель пересобирают посреди боя, зверь продолжает с того же шага */
 const fresh=A=>({init:false,x:0,z:0,y:0,psi:0,vx:0,vz:0,v:0,w:0,ph:0,go:0,turn:0,off:0,way:0,plant:1,drop:0,air:0,slip:0,acc:0,o:A.legs.map((_,i)=>A.G.ways[0].o[i]??.25),
  body:{y:0,z:0,roll:0,pitch:0,yaw:0,sp:0,sr:0,sy:0},
- legs:A.legs.map(()=>({on:true,u:1,done:false,skip:0,x:0,y:0,z:0,psi:0,tilt:0,fx:0,fy:0,fz:0,fpsi:0,ft:0,nx:0,ny:1,nz:0,w:1,held:0,d:0}))});
+ legs:A.legs.map(()=>({on:true,u:1,done:false,skip:0,x:0,y:0,z:0,psi:0,tilt:0,fx:0,fy:0,fz:0,fpsi:0,ft:0,fly:0,nx:0,ny:1,nz:0,w:1,held:0,d:0}))});
 
 /* между соседними ходами всё меняется плавно; порядок лап едет по кругу кратчайшей дорогой */
 function wayAt(G,v,out){
@@ -106,7 +106,7 @@ function wayAt(G,v,out){
  for(const k of ['b','roll','sway','yaw','bob','pitch'])out[k]=mix(a[k],b[k],t);
  out.i=i+t;out.o=a.o.map((x,j)=>x+(fr(b.o[j]-x+.5)-.5)*t);return out;
 }
-const _w={o:[]},_p=V(),_a=V(),_b=V(),_c=V(),_d=V(),_t=V(),_h=V(),_n=V(),_q=Q(),_q2=Q(),_q3=Q(),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_mi=new THREE.Matrix4(),_s=V();
+const FAST=10.5,_w={o:[]},_p=V(),_a=V(),_b=V(),_c=V(),_d=V(),_t=V(),_h=V(),_n=V(),_q=Q(),_q2=Q(),_q3=Q(),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_mi=new THREE.Matrix4(),_s=V();
 
 /* ---------- куда ступить ----------
    Вызывается до позы тела. s.ground(x,z) — высота земли, s.slip — под лапами лёд.
@@ -175,7 +175,8 @@ export function gaitPlan(rig,s,dt,M,air=false){
   }
   if(!q.on){
    const up=ph>=b?(ph-b)/(1-b):ph<.25?1.05:0;q.u=Math.min(1,q.u+dt*rate*cl(1+3*(up-q.u),.6,2.2));
-   if(hop){q.u=Math.min(q.u,.52);q.fx+=g.vx*dt;q.fz+=g.vz*dt}
+   /* взлетел: лапа из того места, где была, подтягивается под тело и ждёт земли */
+   if(hop){if(!q.fly){q.fly=1;q.fx=q.x;q.fy=gy(q.x,q.z);q.fz=q.z;q.fpsi=q.psi;q.ft=q.tilt;q.u=0}q.u=Math.min(q.u,.52);q.fx+=g.vx*dt;q.fz+=g.vz*dt}else q.fly=0;
    /* цель: дом лапы к моменту касания плюс половина будущей опоры по ходу */
    const T=(1-q.u)*Math.min(Tsw,.32),lead=T+Math.min(Tst,R/Math.max(v,.01))*.5,a=g.w*Math.min(T+Tst*.3,.22),ca=cos(a),sa=sin(a);
    let hx=q.hx-X,hz=q.hz-Zw;[hx,hz]=[hx*ca+hz*sa,hz*ca-hx*sa];
@@ -184,7 +185,8 @@ export function gaitPlan(rig,s,dt,M,air=false){
    const lz=-(tx-X-g.vx*T)*sn+(tz-Zw-g.vz*T)*c,mid=A.c.z*S,home=(l.P.z-A.c.z)*S,min=home*.30;
    if((lz-mid)*l.side<min*l.side){const e=mid+min-lz;tx-=sn*e;tz+=c*e}
    for(let n=0;n<3&&abs(gy(tx,tz)-g.y)>.34*S/.88;n++){tx+=(q.hx-tx)*.4+(X-q.hx)*.15;tz+=(q.hz-tz)*.4+(Zw-q.hz)*.15}
-   const e=q.u,h=e*e*e*(e*(e*6-15)+10);q.x=mix(q.fx,tx,h);q.z=mix(q.fz,tz,h);q.psi=q.fpsi+wrap(psi+a-q.fpsi)*sm(e,0,.9);
+   const e=q.u,h=e*e*e*(e*(e*6-15)+10);let nx=mix(q.fx,tx,h)-q.x-g.vx*dt,nz=mix(q.fz,tz,h)-q.z-g.vz*dt;const go=hypot(nx,nz),lim=FAST*S*dt;if(go>lim){nx*=lim/go;nz*=lim/go}   /* быстрее, чем может мышца, лапа не летит */
+   q.x+=nx+g.vx*dt;q.z+=nz+g.vz*dt;q.psi=q.fpsi+wrap(psi+a-q.fpsi)*sm(e,0,.9);
    const y0=mix(q.fy,gy(tx,tz),h),lift=mix(G.up[0],G.up[1],sm(v,1,4))*S/.88*(moving?1:.75);
    q.y=Math.max(y0,gy(q.x,q.z))+lift*Math.pow(sin(PI*Math.pow(e,1.1)),.9)+airY*(hop?1:g.air);q.k=e;
    if(hop){q.nx-=q.nx*k(12);q.nz-=q.nz*k(12);q.ny=Math.sqrt(Math.max(.2,1-q.nx*q.nx-q.nz*q.nz))}else land(q,gy);
@@ -236,7 +238,7 @@ export function gaitLegs(rig,s,dt,M,touch,free){
  /* приседает, если какой-то опоре не хватает длины; на подскоке клипа не мешаем */
  let lack=0;const L=A.legs,jobs=[];
  for(let i=0;i<L.length;i++){
-  const l=L[i],q=g.legs[i],fw=cl(l.extra?sm(abs(M.arm?.[l.extra.i]||0),.16,.55):free?.[l.k]||0),want=(1-fw)*(s.dead?0:1);q.w+=(want-q.w)*k(want<q.w?22:12);if(q.w<.004)q.w=0;
+  const l=L[i],q=g.legs[i],fw=cl(l.extra?sm(abs(M.arm?.[l.extra.i]||0),.16,.55):free?.[l.k]||0),want=(1-fw)*(s.dead?0:1);q.w+=(want-q.w)*k(want<q.w?18:12);if(q.w<.004)q.w=0;
   if(l.extra||!q.w&&(s.dead||M.spin<.34)){jobs.push(null);continue}
   if(!q.w){jobs.push({l,q,h:_h.clone(),T:null,Q:null});continue}
   /* бедро сейчас, в координатах модели */

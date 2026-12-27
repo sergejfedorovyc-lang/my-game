@@ -15,12 +15,15 @@ await pg.evaluate(video=>{                                         /* свои �
  const T=M.arena.cam3D,V=T.cam.position.clone(),P=(x,y,z)=>{V.set(x,y,z).project(T.cam);return[(V.x*.5+.5)*T.cw,(-V.y*.5+.5)*T.ch]};
  const look=()=>{const b=M.state.battle,s=b.space,p=b.p,e=b.e,z=s.zone;
   let inside=0;for(const f of [p,e])if(f.py<.1&&!f.roll&&!f.rush)for(const q of s.F.solids)inside=Math.max(inside,q.r+.3-Math.hypot(f.px-q.x,f.pz-q.z));
-  return{t:b.time,p:[p.px,p.pz],e:[e.px,e.pz],pp:P(p.px,.8+p.py,p.pz),ee:P(e.px,.8+e.py,e.pz),eh:P(e.px,1.7+e.py,e.pz),l:Math.hypot(e.px-p.px,e.pz-p.pz),zone:z?{kind:z.kind,locked:z.locked,in:M.space.inZone(z,p)}:null,
+  /* мешает ли что-то идти туда, куда ведёт палец: камень, ящик, враг или край поля */
+  const l=Math.hypot(s.stick.x,s.stick.y)||1,X=s.stick.x/l,Y=s.stick.y/l,c=Math.cos(s.cam),q=-Math.sin(s.cam),dx=-X*q+Y*c,dz=X*c+Y*q,near=(x,z,r)=>{const u=x-p.px,v=z-p.pz,d=Math.hypot(u,v);return d-r<1&&(u*dx+v*dz)/(d||1)>.1};
+  const shut=[...s.F.solids,...[...s.crates,...s.balls].filter(q=>!q.off).map(q=>({x:q.x,z:q.z,r:.42}))].some(q=>near(q.x,q.z,q.r))||near(e.px,e.pz,.7)||Math.hypot(p.px+dx*.6,p.pz+dz*.6)>M.field.RING-.5;
+  return{shut,wet:M.space.surface?.(s,p)||'',t:b.time,p:[p.px,p.pz],e:[e.px,e.pz],pp:P(p.px,.8+p.py,p.pz),ee:P(e.px,.8+e.py,e.pz),eh:P(e.px,1.7+e.py,e.pz),l:Math.hypot(e.px-p.px,e.pz-p.pz),zone:z?{kind:z.kind,locked:z.locked,in:M.space.inZone(z,p)}:null,
    dcd:b.dodgeCD,pcd:b.parryCD,bcd:b.blockCD||0,adr:p.adr,stun:p.stun,roll:p.roll?(p.roll.dodge?'d':p.roll.jump?'j':'x'):'',rush:!!p.rush,py:p.py,cam:s.cam,ehp:e.hp/e.max,ended:b.ended,inside,stick:[s.stick.x,s.stick.y]}};
  window.GO=(n,dt,s)=>{const b=M.state.battle;for(let i=0;i<n;i++){if(!b.ended)M.engine.updateBattle(dt);window.__t+=dt}draw(s);M.engine.battleHUD();return look()};
 },!!dir);
 await fight(pg,{rank:+(A['лига']||0),hero:+(A['герой']||0),foe:+(A['враг']??3),seed:+(A['зерно']||1)});
-await pg.evaluate(()=>{window.__free=false;M.state.battle.time=0});
+await pg.evaluate(n=>{window.__free=false;M.state.battle.time=0;let s=n*7919+17;Math.random=()=>(s=s*16807%2147483647)/2147483647},+(A['зерно']||1));
 const H=await hands(pg),scr=(x,y)=>mode==='turn'?[w-y,x]:[x,y],K={};for(const k of ['attack','dodge','parry','jump','block','ultimate'])K[k]=await button(pg,k);
 const Wg=mode==='turn'?h:w,Hg=mode==='turn'?w:h,KB=Object.values(K).filter(Boolean).map(([x,y,r])=>mode==='turn'?[y,w-x,r]:[x,y,r]);      /* кнопки в координатах игры */
 const base=[Math.min(110,Wg*.2),Hg*(mode==='tall'?.72:.66)];
@@ -52,7 +55,7 @@ while(!s.ended&&s.t<MAX&&Date.now()-t0<(+(A['предел']||900))*1000){
  R.camMax=Math.max(R.camMax,Math.abs(wrap(s.cam-prev.cam))/(TICKS*STEP));
  const c=Math.cos(prev.cam),q=-Math.sin(prev.cam),dx=s.p[0]-prev.p[0],dz=s.p[1]-prev.p[1],mv=Math.atan2(dx*c+dz*q,-dx*q+dz*c),ml=Math.hypot(dx,dz);   /* ход по полю относительно камеры: 90° — вглубь */
  const real=Math.hypot(...prev.stick)>.5&&Math.hypot(prev.stick[0]-s.stick[0],prev.stick[1]-s.stick[1])<.1?Math.atan2(s.stick[1],s.stick[0]):null;
- if(real!==null&&!s.roll&&!prev.roll&&!s.rush&&!prev.rush&&s.stun<=0&&s.py<.05&&ml>.03){R.walk++;if(Math.abs(wrap(mv-real))>.9){R.walkBad++;}}
+ if(real!==null&&!s.shut&&!prev.shut&&!s.roll&&!prev.roll&&!s.rush&&!prev.rush&&s.stun<=0&&s.py<.05&&ml>.03){R.walk++;if(Math.abs(wrap(mv-real))>.9){R.walkBad++;if(A['подробно'])console.log('мимо',s.t.toFixed(2),'палец',Math.round(real*57.3),'идёт',Math.round(mv*57.3),'скорость',(ml/(TICKS*STEP)).toFixed(1),'до врага',s.l.toFixed(1))}}
  if(watch){if(s.roll==='d'){watch.roll=(watch.roll||0)+1;watch.x=(watch.x||0)+dx*c+dz*q;watch.y=(watch.y||0)-dx*q+dz*c;watch.end=s;watch.was=watch.was||prev}
   else if(watch.roll&&s.t-watch.t>.75){
    const m=Math.atan2(watch.x,watch.y),l=Math.hypot(watch.x,watch.y),off=watch.thumb===null?null:Math.round(Math.abs(wrap(m-watch.thumb))*57.3),d0=watch.was.l,d1=watch.end.l;
@@ -71,7 +74,7 @@ await lift();await stick(null);
 const pct=x=>+(x/R.frames*100).toFixed(1);const errs=pg.errs.filter(Boolean);
 const walk=+(R.walkBad/Math.max(1,R.walk)*100).toFixed(1),why=[];
 if(R.dodgeBad.length)why.push('уклонение не за пальцем '+JSON.stringify(R.dodgeBad));if(R.lunge.length)why.push('после уклонения кинулся на врага '+R.lunge);
-if(walk>12)why.push('идёт не за пальцем '+walk+'%');if(pct(R.inside)>.5)why.push('стоит в камне '+pct(R.inside)+'%');if(pct(R.offscreen)>4)why.push('боец за экраном '+pct(R.offscreen)+'%');
+if(walk>4)why.push('идёт не за пальцем '+walk+'%');if(pct(R.inside)>.5)why.push('стоит в камне '+pct(R.inside)+'%');if(pct(R.offscreen)>4)why.push('боец за экраном '+pct(R.offscreen)+'%');
 if(pct(R.under)>1)why.push('герой под кнопкой '+pct(R.under)+'%');if(pct(R.underE)>6)why.push('враг под кнопкой '+pct(R.underE)+'%');if(errs.length)why.push('ошибки '+errs.slice(0,3));
-console.log(why.length?'ПЛОХО ':'  ок  ',name.padEnd(14),`бой ${s.t.toFixed(0)} с, ${s.ended?(s.ehp<=0?'победа':'поражение'):'не доигран'}; кадров ${R.frames}, уклонений ${R.dodges}; ход мимо пальца ${walk}% (камни и сам враг), за экраном ${pct(R.offscreen)}%, враг под кнопкой ${pct(R.underE)}%`,why.join('; '));
+console.log(why.length?'ПЛОХО ':'  ок  ',name.padEnd(14),`бой ${s.t.toFixed(0)} с, ${s.ended?(s.ehp<=0?'победа':'поражение'):'не доигран'}; кадров ${R.frames}, уклонений ${R.dodges}; ход мимо пальца ${walk}%, за экраном ${pct(R.offscreen)}%, враг под кнопкой ${pct(R.underE)}%`,why.join('; '));
 await b.close();process.exit(why.length?1:0);

@@ -156,10 +156,11 @@ function slip(f,d){
  return{x:x/l,z:z/l};
 }
 /* бросок в камень: если рядом с пальцем (до 50°) есть свободный путь, лучше он */
-function around(f,d,len){
+function around(f,d,len,g=null){
  const S=blocks(battle.space),free=a=>{const x=Math.cos(a),z=Math.sin(a);return Math.min(len,ray(S,f.px,f.pz,x,z,len,GIRTH-.12).d)},a0=Math.atan2(d.z,d.x);
  let best=free(a0),at=a0;if(best>len*.75)return d;
- for(const k of [.3,-.3,.6,-.6,.85,-.85]){const v=free(a0+k)-Math.abs(k)*.5;if(v>best+.25){best=v;at=a0+k}}
+ const foe=a=>g?Math.cos(a)*g.x+Math.sin(a)*g.z:0,was=Math.max(.1,foe(a0));                              /* огибая камень, не сворачивает к врагу */
+ for(const k of [.3,-.3,.6,-.6,.85,-.85]){const v=free(a0+k)-Math.abs(k)*.5-Math.max(0,foe(a0+k)-was)*3;if(v>best+.25){best=v;at=a0+k}}
  return{x:Math.cos(at),z:Math.sin(at)};
 }
 /* ---------- уклонение ----------
@@ -178,7 +179,7 @@ export function dodgeRoll(f,other,sx,sy,held=true){
  const g=toward(f,other);let l=Math.hypot(sx,sy);
  /* палец только что отпустили, и вёл он к врагу: это был разбег, а не направление уклонения */
  if(!held&&l){const q=screenDir(f,g,sx/l,sy/l);if(q.x*g.x+q.z*g.z>.2)l=0}
- const d=l>=.2?around(f,screenDir(f,g,sx/l,sy/l),ROLL_L):escape(f,g);
+ const d=l>=.2?around(f,screenDir(f,g,sx/l,sy/l),ROLL_L,g):escape(f,g);
  hop(f,d,ROLL_L,ROLL_T);
  Object.assign(f.roll,{dodge:true,age:0,led:l>=.2});f.dodge=.36;f.rush=null;f.chase=null;f.saved=false;
 }
@@ -186,7 +187,7 @@ export function dodgeRoll(f,other,sx,sy,held=true){
 function steerRoll(f,other,dt){
  const r=f.roll;r.age+=dt;if(!f.player||r.age>(r.jump?.12:STEER))return;
  const s=battle.space.stick,l=Math.hypot(s.x,s.y);if(l<.35)return;
- const q=screenDir(f,toward(f,other),s.x/l,s.y/l),d=r.jump?q:around(f,q,ROLL_L*.8),v=Math.hypot(r.x,r.z),same=(d.x*r.x+d.z*r.z)/v;if(same>.985)return;
+ const q=screenDir(f,toward(f,other),s.x/l,s.y/l),d=r.jump?q:around(f,q,ROLL_L*.8,toward(f,other)),v=Math.hypot(r.x,r.z),same=(d.x*r.x+d.z*r.z)/v;if(same>.985)return;
  if(same<.4){r.t=r.dur;if(r.dodge)f.dodge=Math.max(f.dodge,.34)}           /* развернулся: бросок начинается заново, полной длины */
  r.x=d.x*v;r.z=d.z*v;r.led=true;
 }

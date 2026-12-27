@@ -39,6 +39,7 @@
 .wide.low .side{top:calc(54px + var(--safeT));gap:6px}.wide.low .side button{width:44px;height:44px}
 .wide.low #stage .plate h1{font-size:28px}.wide.low #stage .plate .facts{height:38px}
 .wide.slim{--dock:272px;--rail:70px}.wide.slim .dock{padding-left:22px}.wide.slim #stage .facts u{display:none}.wide.slim #stage .facts{gap:11px}
+.wide .roster.few{grid-template-columns:repeat(auto-fit,70px);gap:14px;max-width:none}.wide.low .roster.few{grid-template-columns:repeat(auto-fit,58px);gap:12px}
 .wide.big .roster{max-width:none}.wide.big{--dock:380px}.wide.big #stage .plate h1{font-size:48px}
 
 /* ---------- мутации и геном: слева живой герой, справа всё остальное ---------- */
@@ -47,6 +48,7 @@
 .wide body[data-page="1"] #main>.evo-stage{grid-column:1;grid-row:1/span 40;position:sticky;top:0;align-self:start;margin:0;border-radius:18px;height:calc(var(--H) - var(--safeT) - var(--safe) - 76px)}
 .wide .evo-stage:not(.sheet-stage) .gl-canvas,.wide .evo-stage:not(.sheet-stage) #capsuleCanvas{height:100%}
 .wide body[data-page="1"] .roster{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;max-width:none}
+.wide body[data-page="1"] .roster.few,.wide body[data-page="1"][data-tab="2"] .roster.few{grid-template-columns:repeat(auto-fit,54px);justify-content:flex-start;gap:12px}
 .wide body[data-page="1"] #main>.evo-stage~*{margin-top:11px}
 .wide .ways .evo-pic{aspect-ratio:1.25;object-fit:cover}.wide .ways.two .evo-pic{aspect-ratio:1}
 .wide body[data-page="1"][data-tab="2"] #main{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}

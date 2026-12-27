@@ -91,6 +91,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--pale)}
 .dock{flex-shrink:0;padding:10px calc(12px + var(--safeR)) 12px calc(12px + var(--safeL));display:flex;flex-direction:column;gap:10px;background:var(--bg)}
 /* восемь зверей в одну строку: видны все сразу */
 .roster{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;padding:2px}
+.roster.few{grid-template-columns:repeat(auto-fit,72px);justify-content:center;gap:18px;padding:4px 2px}      /* зверей мало: портреты крупнее и по центру */
+.few .lv{min-width:23px;height:23px;font:800 16px/23px var(--fx)}
 .portrait{position:relative;aspect-ratio:1;border-radius:50%;background:#3a5558;overflow:visible;min-width:0}
 .portrait canvas{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
 .portrait.selected{background:#5d8285;box-shadow:0 0 0 3px var(--bg),0 0 0 5.5px var(--text)}
@@ -191,7 +193,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--pale)}
 .evo-lab .btn.ghost{background:#565434;--lip:#2a2918}
 
 /* ---------- геном ---------- */
-.gen-pic{display:block;width:100%;height:100%;border-radius:inherit;background:url(../img/genes.webp) 0 0/800% 800% no-repeat}
+.gen-pic{display:block;width:100%;height:100%;border-radius:inherit;background:url(../img/genes.webp) 0 0/800% 900% no-repeat}
 .gen-node.locked .gen-pic{filter:grayscale(.8) brightness(.65)}
 .gen-node.owned.off{background:var(--well)}.gen-node.owned.off .evo-lv{background:#4a6164;color:#dbe6e0}
 .gen-cnt{position:absolute;left:-5px;top:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;display:grid;place-items:center;background:var(--pale);color:var(--pale-ink);font:800 14.5px/1 var(--fx);box-shadow:0 0 0 2.5px var(--well)}

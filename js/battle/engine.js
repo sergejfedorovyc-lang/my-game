@@ -26,7 +26,7 @@ import { battle, setBattle } from '../ui/state.js';
 import { DODGE_CD, LEAP, REACH, above, behind, chase, dodgeRoll, engage, hop, hopBack, inReach, inZone, leapAway, leads, leapsAside, makeSpace, moveFighter, openZone, releaseZone, sees, shove, stepSpace, thumb, thumbTo, toward } from './space.js';
 import { breakAway, choose, stung, uneasy } from './brain.js';
 import { MIGHT, hitToy, sendBack, toyNear } from './wild.js';
-import { BULK, EDGE, FOE, LIMIT, MINUTE, OVERTIME, ROAM, SERUM_CD, SIDE, over } from './pace.js';
+import { BULK, EDGE, FOE, LIMIT, MINUTE, OVERTIME, PAIR, ROAM, SERUM_CD, SIDE, over } from './pace.js';
 import { fight3D, pad3D, bindPad } from '../ui/pad3d.js';
 
 export function startFight(){
@@ -229,7 +229,7 @@ export function gainAdr(f,v){
 /* во сколько раз этот бой длиннее прежних: на столько слабее удары (js/battle/pace.js) */
 export function setPace(b){
  const rank=clamp(b.rank|0,0,6),h=HEROES[b.p.id],edge=b.space?(EDGE[b.p.id]||1)/(EDGE[b.e.id]||1):1;
- b.len=b.space?MINUTE[rank]*(BULK[0][b.p.id]||1)*(BULK[1][b.e.id]||1)*(h&&!b.p.paced?over(b.p.atk*b.p.spd/(h.atk*h.spd),rank):1):SIDE;for(const f of [b.p,b.e])if(f&&!f.paced){f.paced=true;f.atk*=(f===b.p?edge:1/edge)/b.len}
+ b.len=b.space?MINUTE[rank]*(BULK[0][b.p.id]||1)*(BULK[1][b.e.id]||1)*(PAIR[b.p.id+'-'+b.e.id]||1)*(h&&!b.p.paced?over(b.p.atk*b.p.spd/(h.atk*h.spd),rank):1):SIDE;for(const f of [b.p,b.e])if(f&&!f.paced){f.paced=true;f.atk*=(f===b.p?edge:1/edge)/b.len}
 }
 const long=()=>battle?.len||1;
 /* ---------- только на поле ---------- */
@@ -549,7 +549,8 @@ export function strike(a,d,mult=1,opts={}){
  damage*=1-Math.min(.72,armor);
  if(d.skin>0)damage*=.7;
  if(a.id===0&&d.id===1)damage*=1.32;
- if(a.id===1&&(d.id===2||d.id===8))damage*=1.08;
+ if(a.id===1&&d.id===2)damage*=1.08;
+ if(a.id===1&&d.id===8)damage*=1.22;
  damage*=1-(DE.taken||0);
  const back=b.space&&a.player&&behind(a,d);if(back)damage*=BACKSTAB;
  if(a.counter>0){a.counter=0;damage*=COUNTER;floating(a,T('КОНТРУДАР','КОНТРУДАР','COUNTER'),Y,1.25);if(!opts.noCrit)b.hitstop=Math.max(b.hitstop||0,.09)}

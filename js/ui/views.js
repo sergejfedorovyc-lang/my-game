@@ -44,7 +44,7 @@ function gfxNote(){
 
 /* звери в ряд: имя видно у выбранного, у остальных уровень или замок */
 export function heroRoster(){
- return `<div class="roster" id="roster">
+ return `<div class="roster ${PLAY.length<5?'few':''}" id="roster">
  ${PLAY.map(i=>`<button class="portrait ${S.selected===i?'selected':''} ${available(i)?'':'locked'}"
  data-a="selectHero" data-v="${i}" aria-label="${nameOf(i)}">
  <canvas data-hero="${i}"></canvas>${available(i)?(S.native[i]?`<b class="lv">${S.native[i]}</b>`:''):`<span class="lock">${icon('lock',15)}</span>`}</button>`).join('')}</div>`;

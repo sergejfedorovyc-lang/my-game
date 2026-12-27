@@ -19,7 +19,7 @@ export const TREES=[
      {id:'IIIb',n:['Раскалённая чешуя','Розпечена луска','Molten Scales'],eff:{reflect:.15,arm:8,hp:.02},look:['Тёмная чешуя, между пластинами жар','Темна луска, між пластинами жар','Dark scales with heat between them']}],
     [{id:'IVa',n:['Гусь-Дракон','Гусак-Дракон','Goose Dragon'],eff:{atk:.16,ult:.4},look:['Крупнее, гребень по шее, искры из клюва','Більший, гребінь по шиї, іскри з дзьоба','Bigger, a crest down the neck, sparks from the beak'],
       ult:{fx:'ult_burn',n:['Драконий выдох','Подих дракона','Dragon Breath'],d:['сильно поджигает на 5 с','сильно підпалює на 5 с','sets the enemy ablaze for 5s']}},
-     {id:'IVb',n:['Гусь-Феникс','Гусак-Фенікс','Goose Phoenix'],eff:{revive:.08},look:['Золотые огненные перья, один раз за бой восстаёт из огня','Золоте вогняне пірʼя, раз за бій постає з вогню','Golden fiery feathers, rises from the flames once a fight'],
+     {id:'IVb',n:['Гусь-Феникс','Гусак-Фенікс','Goose Phoenix'],eff:{revive:.03},look:['Золотые огненные перья, один раз за бой восстаёт из огня','Золоте вогняне пірʼя, раз за бій постає з вогню','Golden fiery feathers, rises from the flames once a fight'],
       ult:{fx:'ult_burnheal',n:['Огненный круг','Вогняне коло','Circle of Fire'],d:['поджигает и лечит 5% здоровья','підпалює й лікує 5% здоровʼя','burns and heals 5% health']}}]
    ]},
    {id:'armor',color:'#c8cfd6',n:['Бронегусь','Бронегусак','Armor Goose'],role:['Броня и удар в ответ','Броня й удар у відповідь','Armor and hitting back'],steps:[
@@ -28,9 +28,9 @@ export const TREES=[
      {id:'IIb',n:['Гребень-таран','Гребінь-таран','Ram Crest'],eff:{first:1,atk:.095},look:['Острый костяной клин от клюва до затылка','Гострий кістяний клин від дзьоба до потилиці','A sharp bone wedge from beak to nape']}],
     [{id:'IIIa',n:['Шипы на боках','Шипи на боках','Side Spikes'],eff:{reflect:.16,hp:.09},look:['Два ряда шипов вдоль тела','Два ряди шипів уздовж тіла','Two rows of spikes along the body']},
      {id:'IIIb',n:['Каменные лапы','Камʼяні лапи','Stone Feet'],eff:{taken:.09,ccRes:.6,hp:.04},look:['Лапы толстые и каменные','Лапи товсті й камʼяні','Thick legs of stone']}],
-    [{id:'IVa',n:['Гусь-Крепость','Гусак-Фортеця','Goose Fortress'],eff:{barrier:{t:9,v:.036},hp:.045},look:['Башня из костяных колец вокруг шеи, сам крупнее','Вежа з кістяних кілець навколо шиї, сам більший','A tower of bone rings around the neck, bigger body'],
+    [{id:'IVa',n:['Гусь-Крепость','Гусак-Фортеця','Goose Fortress'],eff:{barrier:{t:9,v:.042},hp:.055},look:['Башня из костяных колец вокруг шеи, сам крупнее','Вежа з кістяних кілець навколо шиї, сам більший','A tower of bone rings around the neck, bigger body'],
       ult:{fx:'ult_barrier',n:['Стальной строй','Сталевий стрій','Steel Rank'],d:['даёт щит на 8% здоровья','дає щит на 8% здоровʼя','grants a shield worth 8% health']}},
-     {id:'IVb',n:['Гусь-Таран','Гусак-Таран','Goose Ram'],eff:{atk:.115,parry:.39},look:['Рога вперёд, грудь клином','Роги вперед, груди клином','Horns forward, wedge-shaped chest'],
+     {id:'IVb',n:['Гусь-Таран','Гусак-Таран','Goose Ram'],eff:{atk:.145,parry:.39},look:['Рога вперёд, грудь клином','Роги вперед, груди клином','Horns forward, wedge-shaped chest'],
       ult:{fx:'ult_stun',n:['Снос стены','Знесення стіни','Wallbreaker'],d:['оглушает на 1,3 с','оглушує на 1,3 с','stuns for 1.3s']}}]
    ]},
    {id:'hydra',color:'#7fd66b',n:['Гидрогусь','Гідрогусак','Hydra Goose'],role:['Много голов и яд','Багато голів і отрута','Many heads and venom'],steps:[
@@ -84,7 +84,16 @@ export function bodyCost(tier,lvl){
 }
 export const RESET_REFUND=.8,RESET_REFUND_AD=.9,SWITCH_COST=.25;
 /* ---------- лестница соперников: во сколько раз враг сильнее базового героя ---------- */
-export const FOE_LADDER=[[0,1.2],[150,1.9],[300,2.4],[600,3.2],[1000,4.4],[1500,6],[2100,8.2],[2800,11],[3600,15],[4600,20],[6500,30],[9000,45],[13000,70]];
+export const FOE_LADDER=[[0,1.15],[150,1.6],[300,2.1],[600,2.9],[1000,4.1],[1500,6.1],[2100,8.7],[2800,12],[3600,17],[4600,24],[6500,38],[9000,60],[13000,100]];
+/* обратно: при каком рейтинге соперник сильнее в k раз */
+export function mmrOfK(k){
+ const L=FOE_LADDER;if(k<=L[0][1])return 0;
+ for(let i=1;i<L.length;i++){
+  const [a,x]=L[i-1],[b,y]=L[i];
+  if(k<y)return a+(b-a)*(Math.log(k)-Math.log(x))/(Math.log(y)-Math.log(x));
+ }
+ return L[L.length-1][0];
+}
 export function foeK(mmr){
  const L=FOE_LADDER;
  for(let i=1;i<L.length;i++){

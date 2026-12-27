@@ -1,6 +1,6 @@
 import { T } from '../core/i18n.js';
 import { S } from '../core/save.js';
-import { unique } from '../core/utils.js';
+import { dayKey, unique } from '../core/utils.js';
 import { HEROES, short } from '../data/heroes.js';
 import { MAX_CHARGES, PARTS, PART_LVL_EFFECT, PART_LVL_MULT } from '../data/parts.js';
 
@@ -17,7 +17,7 @@ export function leagueName(n){
 }
 /* лиги: порог рейтинга, награда за победу и сколько рейтинга снимает поражение */
 export const LEAGUES=[
- {mmr:0,gold:100,dna:35,loss:0},{mmr:300,gold:130,dna:40,loss:15},{mmr:600,gold:170,dna:45,loss:30},
+ {mmr:0,gold:100,dna:35,loss:0},{mmr:300,gold:130,dna:40,loss:24},{mmr:600,gold:170,dna:45,loss:33},
  {mmr:1000,gold:250,dna:50,loss:38},{mmr:1500,gold:300,dna:55,loss:40},{mmr:2100,gold:350,dna:60,loss:42},{mmr:2800,gold:400,dna:70,loss:45}
 ];
 export const LOSS_DNA=10;
@@ -52,7 +52,9 @@ export function newPart(type,hybrid=-1){
  return part;
 }
 export function partPrice(p){
- return Math.round(PARTS[p.type].price*(p.hybrid>=0?2.5:1)*Math.pow(PART_LVL_MULT[2],p.lvl||0));
+ /* почти пустая сыворотка стоит дешевле полной */
+ const full=Math.min(1,Math.max(0,p.q??1e9)/Math.max(1,partMaxCharges(p)));
+ return Math.round(PARTS[p.type].price*(p.hybrid>=0?2.5:1)*Math.pow(PART_LVL_MULT[2],p.lvl||0)*(.4+.6*full));
 }
 export function partEffectMult(p){
  return PART_LVL_EFFECT[p.lvl||0]??1;
@@ -71,5 +73,10 @@ export function currentStats(i,lv=S.native[i],star=S.ascend[i]||0){
  spd:+(h.spd*(1+lv*.025)*(1+star*.03)).toFixed(2),
  eva:h.eva+lv+star*2,crit:h.crit+lv+star*2};
 }
+/* энергетик за золото дорожает с каждой покупкой за день: 150, 300, 600, дальше 1200. Иначе энергия ничего не ограничивает:
+   пять боёв приносят больше золота, чем стоит пять энергии */
+const ebToday=()=>S.eb?.d===dayKey()?Math.max(0,Math.floor(Number(S.eb.n)||0)):0;
+export const energyPrice=()=>150*2**Math.min(3,ebToday());
+export function energyBought(){S.eb={d:dayKey(),n:ebToday()+1}}
 export function skinOf(i){return S.skin[i]||0}
 export function skinOwned(i,k){return k===0||((S.skinOwned[i]||0)>>k&1)===1}

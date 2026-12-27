@@ -7,13 +7,15 @@ import { skinOf, mutationCount } from './game/rules.js';
 import { acResume, audioSuspend, audioUnlocked } from './audio/audio.js';
 import { arenaDraw } from './battle/arena.js';
 import { battleHUD, updateBattle } from './battle/engine.js';
+import { settleFight } from './battle/result.js';
+import { T } from './core/i18n.js';
 import { S, S_LOADED, TEST_MODE, cloudPull, enableCloud, loadSave, save, setS } from './core/save.js';
 import { initTelegram, syncBackButton } from './core/telegram.js';
 import { initEvents } from './events.js';
 import { $ } from './core/utils.js';
 import { adTick } from './game/ads.js';
 import { auctionTick, energyText, recoverEnergy, refreshDay } from './game/progress.js';
-import { overlayOpen } from './ui/dom.js';
+import { overlayOpen, toast } from './ui/dom.js';
 import { updateHeader } from './ui/header.js';
 import { battle, evoSheet, evoTab, marketTab, page } from './ui/state.js';
 import { labStart, mountTreeStage, sheetLook } from './ui/tree.js';
@@ -36,6 +38,7 @@ labStart();
 if(TEST_MODE){const b=document.createElement('div');b.textContent='Пробный режим · прогресс не сохраняется';
  b.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:50;padding:3px 10px;border-radius:10px;background:rgba(10,14,18,.78);color:#9fb3c2;font:12px/1.4 sans-serif;pointer-events:none';
  document.body.appendChild(b)}
+const lostFight=settleFight();                    /* игру закрыли посреди боя */
 refreshDay();recoverEnergy();auctionTick();save();
 setInterval(adTick,250);
 initEvents();
@@ -138,7 +141,8 @@ window.addEventListener('pagehide',()=>{save();audioSuspend()});
  finally{enableCloud()}
 })();
 render(true);
+if(lostFight!==null)toast(T('Прошлый бой прерван и засчитан как поражение','Попередній бій перервано й зараховано як поразку','The last fight was interrupted and counts as a defeat')+(lostFight?` · −${lostFight} MMR`:''));
 requestAnimationFrame(frame);
 window.__booted=true;document.getElementById('bootHint')?.remove();   /* медленный интернет: игра всё же загрузилась, подсказку убираем */
 /* гусь из Blender подгружается в фоне; когда готов — перерисовываем экран */
-if(use3D())loadAssets([S.selected]).then(ok=>{if(ok&&!battle&&!overlayOpen)render(true);if(!battle)warmFoe()});
+if(use3D())loadAssets([S.selected]).then(()=>{if(!battle)warmFoe()});

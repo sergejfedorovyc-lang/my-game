@@ -59,11 +59,13 @@ export function pad3D(){
 export function bindPad(){
  const root=document.querySelector('.battle-screen.b3d'),stick=$('stick3');if(!root||!stick)return;
  S.tips3d=Math.min(2,(S.tips3d||0)+1);
- const knob=stick.firstElementChild,RAD=46;let id=null,x0=0,y0=0,t0=0;
+ const knob=stick.firstElementChild,RAD=46;let hold=0,holdId=null,id=null,x0=0,y0=0,t0=0;
  const put=(x,y)=>{if(battle?.space){battle.space.stick.x=x;battle.space.stick.y=y}};
  const show=(dx,dy)=>{knob.style.transform=`translate(${dx}px,${dy}px)`};
  root.addEventListener('pointerdown',e=>{
   const k=e.target.closest?.('.k3,.slots3 [data-a]');
+  /* «Атаку» можно держать: удары идут сами, пока палец на кнопке */
+  if(k?.dataset.a==='attack'){clearInterval(hold);hold=setInterval(()=>{if(!k.isConnected)return clearInterval(hold);document.dispatchEvent(new CustomEvent('combat-tap',{detail:{a:'attack',v:''}}))},110);holdId=e.pointerId}
   if(k){e.preventDefault();if(!k.disabled)document.dispatchEvent(new CustomEvent('combat-tap',{detail:{a:k.dataset.a,v:k.dataset.v||''}}));k.classList.add('down');setTimeout(()=>k.classList.remove('down'),130);return}
   if(id!==null||e.target.closest?.('[data-a]'))return;
   id=e.pointerId;x0=e.clientX;y0=e.clientY;t0=e.timeStamp;$('tip3')?.classList.add('off');
@@ -77,6 +79,7 @@ export function bindPad(){
   show(dx,dy);const k=Math.min(1,l/RAD);put(k<.16?0:dx/RAD,k<.16?0:-dy/RAD);
  });
  const end=e=>{
+  if(e.pointerId===holdId){clearInterval(hold);holdId=null}
   if(e.pointerId!==id)return;id=null;
   const dx=e.clientX-x0,dy=e.clientY-y0;
   if(e.type==='pointerup'&&e.timeStamp-t0<230&&Math.hypot(dx,dy)>26)combatDodge(dx,-dy);     /* взмах */

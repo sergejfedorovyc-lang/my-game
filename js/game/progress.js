@@ -13,10 +13,11 @@ import { updateHeader } from '../ui/header.js';
 import { updateView } from '../ui/views.js';
 
 /* новый день по часам телефона: контракты и счётчик рекламы с нуля. Награда за вход здесь не трогается:
-   она доступна, пока S.lastDaily не равен сегодняшнему дню */
+   она доступна раз в календарный день, см. dailyReady */
 export function refreshDay(){
  const today=dayKey();
  if(S.day!==today){S.day=today;S.ads=0;S.contracts=[]}
+ if(S.lastDaily>dayKey(Date.now()+7*864e5))S.lastDaily=today;      /* часы телефона стояли сильно вперёд */
  if(S.contracts.length!==3){
   const pool=[0,1,2,3,4,5,6,7];
   const rng=seeded(Number(today.replaceAll('-','')));
@@ -70,12 +71,14 @@ export function energyText(){
  const m=Math.floor(left/60000),sec=Math.floor(left/1000)%60;
  return `${S.energy}/${ENERGY_CAP} · ${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
 }
+/* награду дают раз в календарный день; часы, переведённые назад, второй раз её не откроют */
+export const dailyReady=()=>!S.lastDaily||dayKey()>S.lastDaily;
 export const DAILY=[
  ['gold',200],['dna',100],['gems',2],['gold',500],
  ['energy',3],['dna',300],['gems',7]
 ];
 export function dailyModal(){
- const claimed=S.lastDaily===dayKey();
+ const claimed=!dailyReady();
  const current=claimed?(S.daily+6)%7:S.daily%7;
  modal(T('Ежедневный вход','Щоденний вхід','Daily login'),
  `<div class="calendar">${DAILY.map(([k,v],i)=>`
@@ -195,14 +198,13 @@ export function listModal(){
  modal(T('Продать сыворотку','Продати сироватку','Sell a serum'),`
  <div class="stack">
  <select id="sellItem">${S.inventory.map(p=>`<option value="${esc(p.id)}">${partName(p)} · ${p.q}</option>`).join('')}</select>
- <select id="sellCurrency"><option value="gold">${T('Золото','Золото','Gold')}</option>
- <option value="gems">${T('Алмазы','Діаманти','Diamonds')}</option></select>
+ <select id="sellCurrency" hidden><option value="gold">${T('Золото','Золото','Gold')}</option></select>
  <label class="small">${T('Стартовая ставка','Стартова ставка','Starting bid')}
  <input id="sellBid" type="number" inputmode="numeric" pattern="[0-9]*" min="1" value="100"></label>
  <label class="small">${T('Мгновенный выкуп','Миттєвий викуп','Buyout')}
  <input id="sellBuy" type="number" inputmode="numeric" pattern="[0-9]*" min="2" value="250"></label>
  <div id="sellHint" class="small gold"></div>
- <div class="note">${T('Допустимый диапазон: 50–150% оценки.','Допустимий діапазон: 50–150% оцінки.','Allowed range: 50–150% of estimate.')}</div>
+ <div class="note">${T('Допустимый диапазон: 30–60% оценки.','Допустимий діапазон: 30–60% оцінки.','Allowed range: 30–60% of estimate.')}</div>
  ${btn(T('Выставить на 5 минут','Виставити на 5 хвилин','List for 5 minutes'),'listConfirm','','greenbtn full')}
  </div>`);
  updateSellHint();
@@ -220,6 +222,6 @@ export function updateSellHint(){
    `Estimate: ${v} · bid ${lo}–${hi-1} · buyout up to ${hi}`);
  }
  const bid=$('sellBid'),buy=$('sellBuy');
- if(bid)bid.value=clamp(Math.floor(v*.7),lo,hi-1);
- if(buy)buy.value=clamp(Math.ceil(v*1.3),lo+1,hi);
+ if(bid)bid.value=clamp(Math.floor(v*.45),lo,hi-1);
+ if(buy)buy.value=hi;
 }

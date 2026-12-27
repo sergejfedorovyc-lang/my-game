@@ -7,7 +7,7 @@ import { Y } from '../data/colors.js';
 import { HEROES, nameOf, passive } from '../data/heroes.js';
 import { DNA_COST, NATIVE_COST, PART_LVL_COST, PART_MAX_LEVEL } from '../data/parts.js';
 import { addEnergy, removeItem } from './progress.js';
-import { available, getItem, hasSlot, leagueName } from './rules.js';
+import { available, energyBought, energyPrice, getItem, hasSlot, leagueName } from './rules.js';
 import { btn, error, modal, toast } from '../ui/dom.js';
 import { floatDelta, snapshotResources, updateHeader } from '../ui/header.js';
 import { commit, itemCard, stats, updateView } from '../ui/views.js';
@@ -78,7 +78,7 @@ export function upgrade(){
  floatDelta(before,'#ffb379');
 }
 export function buyConsumable(i){
- const price=[150,450,220][i];
+ const price=[energyPrice(),450,220][i];
  if(S.gold<price){
   const need=fmt(price-S.gold);
   return error(T(`Не хватает ${need} золота`,`Не вистачає ${need} золота`,`Missing ${need} gold`));
@@ -93,7 +93,7 @@ export function buyConsumable(i){
  if(i===1&&S.boost)return error(T('Стабилизатор уже активен','Стабілізатор уже активний','Stabilizer already active'));
  const before=snapshotResources();
  S.gold-=price;
- if(i===0)addEnergy(5);
+ if(i===0){addEnergy(5);energyBought()}
  else S.boost=15;
  toast(T('Покупка выполнена','Покупку здійснено','Purchased'));
  haptic('success');save();updateView();updateHeader();

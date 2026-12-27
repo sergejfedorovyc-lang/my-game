@@ -80,8 +80,11 @@
 <!-- /модули -->
 <style>
 /* строка загрузки: видна через 2 секунды даже без скриптов, main.js убирает её, когда игра запустилась */
-#bootHint{position:fixed;inset:0;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9fb3c2;font:16px/1.5 sans-serif;z-index:999;pointer-events:none;opacity:0;animation:bootHint .4s 2s forwards}
-#bootHint.stuck{background:#0e1418;color:#dfe8ee;pointer-events:auto;opacity:1;animation:none}
+#bootPic{min-height:70vh;display:flex;align-items:center;justify-content:center}
+#bootHero{width:min(64vw,260px);height:auto}
+#bootHero:not([src]){visibility:hidden}
+#bootHint{position:fixed;inset:0;top:52vh;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;padding:24px;text-align:center;color:#9fb3c2;font:16px/1.5 sans-serif;z-index:999;pointer-events:none;opacity:0;animation:bootHint .4s 2s forwards}
+#bootHint.stuck{top:0;background:#0e1418;color:#dfe8ee;pointer-events:auto;opacity:1;animation:none}
 #bootHint button{padding:12px 26px;border:0;border-radius:12px;background:#45e36a;color:#06140b;font:600 16px sans-serif}
 @keyframes bootHint{to{opacity:1}}
 </style>
@@ -90,7 +93,7 @@
 <body>
 <div id="app">
   <header id="header"></header>
-  <main id="main"></main>
+  <main id="main"><div id="bootPic"><img id="bootHero" alt="" width="260" height="260"></div></main>
   <footer id="footer"></footer>
 </div>
 <div id="overlay"></div>

@@ -2,10 +2,10 @@ import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S } from '../core/save.js';
 import { user, username } from '../core/telegram.js';
-import { $, clamp, dayKey, esc, fmt } from '../core/utils.js';
+import { $, clamp, esc, fmt } from '../core/utils.js';
 import { G } from '../data/colors.js';
 import { LEAGUE_COLORS } from '../data/heroes.js';
-import { energyText } from '../game/progress.js';
+import { dailyReady, energyText } from '../game/progress.js';
 import { league, leagueName } from '../game/rules.js';
 import { battle, page } from './state.js';
 
@@ -24,8 +24,8 @@ export function header(){
  <div class="row">
  ${S.premium?'<span class="badge gold">PREMIUM</span>':'<span class="label">GENESIS<span class="green">.X</span></span>'}
  <button class="btn ghost relative" data-a="daily" aria-label="${T('Ежедневная награда','Щоденна нагорода','Daily reward')}">
- ${icon('calendar',20,S.lastDaily!==dayKey()?G:'#94a1b4')}
- ${S.lastDaily!==dayKey()?'<i class="live absolute top-1 right-1"></i>':''}
+ ${icon('calendar',20,dailyReady()?G:'#94a1b4')}
+ ${dailyReady()?'<i class="live absolute top-1 right-1"></i>':''}
  </button></div></div>
  <div class="resources">
  <div class="resource gold">${icon('gold',16)}<span class="counter" id="hdrGold">${fmt(S.gold)}</span></div>

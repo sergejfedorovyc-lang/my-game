@@ -10,7 +10,7 @@ import { HEROES, LEAGUE_COLORS, nameOf, passive, short } from '../data/heroes.js
 import { ASCEND_COST, ASCEND_DNA, DNA_COST, NATIVE_COST, PARTS } from '../data/parts.js';
 import { RUNES, RUNE_BY_ID, SKIN_NAMES, SKIN_PRICE, SYNERGIES } from '../data/runes.js';
 import { BOT_NAMES } from '../game/progress.js';
-import { LEAGUES, available, getItem, hasSlot, league, leagueName, partName, partPrice, skinOwned } from '../game/rules.js';
+import { LEAGUES, available, energyPrice, getItem, hasSlot, league, leagueName, partName, partPrice, skinOwned } from '../game/rules.js';
 import { evoCount, evoName, evoUlt, hasTree, heroStats, pathOf } from '../game/evo.js';
 import { btn, modal, segment, statBar } from './dom.js';
 import { gearList } from '../render3d/gear.js';
@@ -18,7 +18,7 @@ import { footer, header, updateHeader } from './header.js';
 import { battle, evoTab, marketTab, metaLeague, page, rankTab } from './state.js';
 import { treeView } from './tree.js';
 import { genomeTab } from './genome.js';
-import { active, allBits, hybridName, kinship } from '../game/genome.js';
+import { active, allBits, hybridName, kinship, runeSets } from '../game/genome.js';
 import { LOOT_CHANCE } from '../data/genes.js';
 import { use3D } from '../render3d/scenes.js';
 import { GFX, gfxNow } from '../render3d/quality.js';
@@ -134,7 +134,7 @@ export function levelView(){
  const i=S.selected,lv=S.native[i];
  const nextHero=HEROES.findIndex((h,j)=>!available(j)&&j!==i);
  const curL=league();
- const needMmr=curL>=3?0:LEAGUES[curL+1].mmr-Math.max(...S.mmr);
+ const needMmr=nextHero<0?0:LEAGUES[HEROES[nextHero].league].mmr-S.mmr[0];
  return `
  ${nextHero>=0?`<div class="card next-unlock" style="margin-top:10px">
   <div class="row">
@@ -176,7 +176,7 @@ export function itemCard(p,actions='',highlight=false){
 }
 export function shopView(){
  const goods=[
- ['energy',T('Энергетик','Енергетик','Energy drink'),T('+5 энергии','+5 енергії','+5 energy'),150,'#ffad37'],
+ ['energy',T('Энергетик','Енергетик','Energy drink'),T('+5 энергии. Каждая следующая за день дороже','+5 енергії. Кожна наступна за день дорожча','+5 energy. Each next one today costs more'),energyPrice(),'#ffad37'],
  ['dna',T('Стабилизатор ДНК','Стабілізатор ДНК','DNA stabilizer'),T('+15% к следующей попытке взять ген','+15% до наступної спроби взяти ген','+15% to the next gene attempt'),450,C],
  ['flask',T('Ремнабор','Ремкомплект','Repair kit'),T('+2 заряда сыворотке','+2 заряди сироватці','+2 serum charges'),220,G]
  ];
@@ -268,7 +268,7 @@ export function bountyView(){
  return `<div class="card mb-3 small muted">${T('Новые контракты в полночь','Нові контракти опівночі','New contracts at midnight')}</div>
  ${S.contracts.map((b,i)=>`<div class="card">
  <div class="row">
- <div style="width:75px"><canvas data-hero="${b.hero}" style="width:75px;height:70px"></canvas></div>
+ <div style="width:75px"><canvas data-hero="${b.hero}" data-plain="1" style="width:75px;height:70px"></canvas></div>
  <div class="grow"><span class="label red">BOUNTY / 0${i+1}</span>
  <h3 class="text-lg">${nameOf(b.hero)}</h3>
  <div class="between small my-2"><span>${Math.min(b.done,b.need)} / ${b.need}</span>
@@ -325,13 +325,11 @@ export function skinsView(i){
 /* ---------- rune loadout ---------- */
 export function runesView(){
  const owned=RUNES.filter(r=>S.runeOwned.includes(r.id));
- const counts={};
- for(const id of S.runes){if(!id)continue;const r=RUNE_BY_ID[id];counts[r.donor]=(counts[r.donor]||0)+1}
- const active=SYNERGIES.filter(s=>counts[s.donor]>=s.need);
+ const active=runeSets(),donorOf=id=>SYNERGIES.find(s=>s.donor===RUNE_BY_ID[id].donor);
  return `<div class="stack">
-  <p class="note">${T('4 слота рун. Две руны одного происхождения дают синергию.',
-   '4 слоти рун. Дві руни одного походження дають синергію.',
-   'Four rune slots. Two runes of the same origin unlock a synergy.')}</p>
+  <p class="note">${T('4 слота рун. Руна зверя даёт ещё и синергию, если герой той же породы или носит его ген.',
+   '4 слоти рун. Руна звіра дає ще й синергію, якщо герой тієї ж породи або носить його ген.',
+   'Four rune slots. A rune also gives its synergy when the hero is that animal or wears its gene.')}</p>
   <div class="grid-4">${S.runes.map((id,k)=>`
    <button class="rune-slot ${id?'on':''}" data-a="runeSlot" data-v="${k}">
     <span class="rune-ic" style="color:${id?RUNE_BY_ID[id].color:'#3b4b58'}">${icon('star',22)}</span>
@@ -349,7 +347,8 @@ export function runesView(){
     <div class="row">
      <span style="color:${r.color};background:#0a1119;padding:10px;border-radius:10px">${icon('star',22)}</span>
      <div class="grow"><b>${T(...r.n)}${cnt>1?` ×${cnt}`:''}</b>
-      <div class="tiny muted">${T(...r.d)}</div></div>
+      <div class="tiny muted">${T(...r.d)}</div>
+      <div class="tiny ${active.includes(donorOf(r.id))?'green':'muted'}">${T('Синергия','Синергія','Synergy')} (${short(r.donor)}): ${T(...donorOf(r.id).d)}</div></div>
      ${ownedIt
       ?(cnt>0?btn(T('Снять','Зняти','Remove'),'runeToggle',r.id,'ghost'):btn(T('Надеть','Вдягти','Equip'),'runeToggle',r.id,'cyanbtn'))
       :btn(`${icon('gold',13,Y)} ${fmt(r.price)}`,'runeBuy',r.id,'ghost')}

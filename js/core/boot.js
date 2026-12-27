@@ -119,6 +119,8 @@ function start(){
  setTimeout(tidy,20000);
 }
 var ready=new Promise(function(ok){D.readyState==='loading'?D.addEventListener('DOMContentLoaded',ok):ok()});
+/* заставка: герой, которым играли в прошлый раз (имя пишет js/art/capsule.js) */
+ready.then(function(){var i=D.getElementById('bootHero'),h=ls('genesis_hero');if(i)i.src='img/heroes/'+(/^[a-z]+$/.test(h||'')?h:'goose')+'-full.webp'});
 var relDone=live&&net?limit(net('release.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}),2500,null)
  .then(function(r){B.rel=r||mem;return check(r)}).catch(function(){return true}):Promise.resolve(true);
 Promise.all([tgDone,relDone,ready]).then(function(a){if(a[1]!==false)start()});

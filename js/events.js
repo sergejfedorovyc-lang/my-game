@@ -12,7 +12,7 @@ import { ASCEND_COST, ASCEND_DNA, MAX_CHARGES, MAX_LIST_FACTOR, MIN_LIST_FACTOR,
 import { RUNE_BY_ID, SKIN_NAMES, SKIN_PRICE } from './data/runes.js';
 import { buyConsumable, chestAdd, chestRemove, heroSelect, inventoryModal, upgrade } from './game/actions.js';
 import { showAd } from './game/ads.js';
-import { DAILY, addEnergy, bidLot, dailyModal, listModal, removeItem, updateSellHint } from './game/progress.js';
+import { DAILY, addEnergy, bidLot, dailyModal, dailyReady, listModal, removeItem, updateSellHint } from './game/progress.js';
 import { available, getItem, hasSlot, maxLeague, partMaxCharges, partPrice, skinOwned } from './game/rules.js';
 import { btn, closeModal, error, modal, overlayOpen, toast } from './ui/dom.js';
 import { floatDelta, snapshotResources, updateHeader } from './ui/header.js';
@@ -237,7 +237,7 @@ export async function handleAction(action,v){
   case 'daily':dailyModal();break;
 
   case 'claimDaily':{
-   if(S.lastDaily===dayKey())return;
+   if(!dailyReady())return;
    const [key,value]=DAILY[S.daily%7];
    const before=snapshotResources();
    if(key==='energy')addEnergy(value);else S[key]+=value;
@@ -268,7 +268,7 @@ export async function handleAction(action,v){
   case 'listConfirm':{
    const p=getItem($('sellItem')?.value);
    if(!p)return error(T('Сыворотка не найдена','Сироватку не знайдено','Serum not found'));
-   const currency=$('sellCurrency')?.value==='gems'?'gems':'gold';
+   const currency='gold';
    const start=Number($('sellBid')?.value),buy=Number($('sellBuy')?.value);
    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(buy)||start<1||buy<=start){
     return error(T('Некорректная цена','Некоректна ціна','Invalid price'));
@@ -473,7 +473,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='KeyE')combatMutate();
  if(e.code==='KeyR')combatUltimate();
  if(e.code==='KeyW'){e.preventDefault();combatJump()}
- if(e.code==='KeyR')combatBlock();
+ if(e.code==='KeyF')combatBlock();
  if(e.code==='KeyA')handleAction('autofight','');
  if(e.code==='ShiftLeft')combatDodge();
  arrow(e.code,1);

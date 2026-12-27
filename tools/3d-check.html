@@ -1,17 +1,7 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Проверка 3D</title>
+<!doctype html><meta charset="utf-8">
+<!-- те же правила безопасности, что в index.html: страница проверяет именно их -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self'; connect-src 'self' blob: data: https://raw.githubusercontent.com; media-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Проверка 3D</title>
 <style>body{font:15px/1.45 system-ui;margin:16px;background:#142324;color:#eef4ee}pre{white-space:pre-wrap;word-break:break-word}</style>
 <h1>Проверка 3D</h1><pre id="o">Проверяю…</pre>
-<script type="module">
-const o=document.getElementById('o'),out=[],say=t=>{out.push(t);o.textContent=out.join('\n')};
-say(navigator.userAgent);
-const c=document.createElement('canvas'),g=c.getContext('webgl2');say('WebGL2: '+(g?'есть':'НЕТ'));
-if(g){const e=g.getExtension('WEBGL_debug_renderer_info');say('видеокарта: '+(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'?')+', картинка до '+g.getParameter(g.MAX_TEXTURE_SIZE))}
-say('WebAssembly: '+(typeof WebAssembly==='object'?'есть':'НЕТ'));
-for(const f of ['models/wings.glb','models/goose_meshy.glb','models/raccoon.glb','img/heroes/goose.webp','fonts/sofia-x-cyrillic.woff2','js/main.js']){
- const t=performance.now();
- try{const r=await fetch('../'+f+'?p='+Date.now());const b=await r.arrayBuffer();
-  say(`\n${f}: ${r.status} ${r.type}, ${b.byteLength} байт, ${Math.round(performance.now()-t)} мс\n  тип ${r.headers.get('content-type')}\n  ${r.redirected?'ПЕРЕНАПРАВЛЕНО на '+r.url:'без перенаправления'}\n  начало ${new TextDecoder().decode(b.slice(0,4))}`)}
- catch(e){say(`\n${f}: ОШИБКА ${e.name} ${e.message}`)}
-}
-say('\nГотово');
-</script>
+<script type="module" src="3d-check.js"></script>

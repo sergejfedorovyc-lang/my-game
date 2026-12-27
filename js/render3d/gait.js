@@ -72,8 +72,14 @@ function anatomy(rig){
     return{k,H:h.p,K:n.p,A:a.p,qH:h.q,qK:n.q,qA:a.q,P,l1:t1.length(),l2:t2.length(),t1:t1.normalize(),t2:t2.normalize(),pole,nor,side:0,
      fwd:toe.clone().sub(P),up:a.p.clone().sub(toe),fwdH:heel.clone().sub(P),upH:a.p.clone().sub(heel),leg:bone['leg_'+k],shin:bone['shin_'+k],paw:bone['foot_'+k],shinP:bone['shin_'+k].position.clone(),pawP:bone['foot_'+k].position.clone()};
    }),c:new THREE.Vector3(cx,0,cz)};
-   for(const l of A.legs){l.side=Math.sign(l.P.z-cz)||1;l.fore=l.P.x>cx?1:-1}
-   A.hip=(Math.min(...A.legs.map(l=>l.H.y))+Math.max(...A.legs.map(l=>l.H.y)))/2;
+   for(const l of A.legs)if(!l.extra){l.side=Math.sign(l.P.z-cz)||1;l.fore=l.P.x>cx?1:-1}
+   /* лишняя пара лап из чужих генов: она цельная, поэтому поворачивается от бока к своей опоре и чуть вытягивается */
+   if(G.L.length===4)for(const m of rig.gen?.move||[])if(m.kind==='leg'){
+    let len=0;for(const o of m.g.children){o.geometry.computeBoundingBox();len=Math.max(len,-o.geometry.boundingBox.min.y)}len*=m.s.y;
+    const p=m.g.position.clone(),d=new THREE.Vector3(0,-1,0).applyQuaternion(m.q),P=p.clone().addScaledVector(d,len);P.y=0;
+    const side=Math.sign(P.z-cz)||1;A.legs.push({k:'X'+m.i,extra:m,p,d,len,P,side,fore:0,b:side<0?0:1,f:side<0?2:3});
+   }
+   
   }
  }
  RIGS.set(rig,A);return A;
@@ -82,7 +88,7 @@ export const canWalk=rig=>!!anatomy(rig);
 
 /* ---------- состояние ----------
    Числа живут в rig.mv.g: когда модель пересобирают посреди боя, зверь продолжает с того же шага */
-const fresh=A=>({init:false,x:0,z:0,y:0,psi:0,vx:0,vz:0,v:0,w:0,ph:0,go:0,turn:0,off:0,way:0,plant:1,drop:0,air:0,slip:0,acc:0,o:A.legs.map((_,i)=>A.G.ways[0].o[i]),
+const fresh=A=>({init:false,x:0,z:0,y:0,psi:0,vx:0,vz:0,v:0,w:0,ph:0,go:0,turn:0,off:0,way:0,plant:1,drop:0,air:0,slip:0,acc:0,o:A.legs.map((_,i)=>A.G.ways[0].o[i]??.25),
  body:{x:0,y:0,z:0,roll:0,pitch:0,yaw:0},
  legs:A.legs.map(()=>({on:true,u:1,done:false,skip:0,x:0,y:0,z:0,psi:0,tilt:0,fx:0,fy:0,fz:0,fpsi:0,ft:0,nx:0,ny:1,nz:0,w:1,held:0,d:0}))});
 
@@ -126,6 +132,7 @@ export function gaitPlan(rig,s,dt,M,air=false){
  /* ход по скорости; боком и назад — без галопа */
  const straight=moving?cl(cos(wrap(Math.atan2(-g.vz,g.vx)-psi))):1,vg=Math.min(v,mix(G.ways[1].v,99,sm(straight,.80,.95)));
  g.way+=(vg-g.way)*k(7);const w=wayAt(G,g.way,_w);
+ A.legs.forEach((l,i)=>{if(l.extra)w.o[i]=w.o[l.b]+fr(w.o[l.f]-w.o[l.b])/2});              /* средняя лапа ступает между задней и передней */
  for(let i=0;i<g.o.length;i++)g.o[i]+=(fr(w.o[i]-g.o[i]+.5)-.5)*k(6);
  /* сколько кругов в секунду: опора не длиннее, чем достаёт лапа */
  const cs=abs(straight),R=G.reach*S/.88*mix(.62,1,cs)*(1-.25*g.slip),ve=v*(1-.55*g.slip);
@@ -214,8 +221,8 @@ export function gaitLegs(rig,s,dt,M,touch,free){
  /* приседает, если какой-то опоре не хватает длины; на подскоке клипа не мешаем */
  let lack=0;const L=A.legs,jobs=[];
  for(let i=0;i<L.length;i++){
-  const l=L[i],q=g.legs[i],fw=cl(free?.[l.k]||0),want=(1-fw)*(s.dead?0:1);q.w+=(want-q.w)*k(want<q.w?22:12);if(q.w<.004)q.w=0;
-  if(!q.w){jobs.push(null);continue}
+  const l=L[i],q=g.legs[i],fw=cl(l.extra?sm(abs(M.arm?.[l.extra.i]||0),.16,.55):free?.[l.k]||0),want=(1-fw)*(s.dead?0:1);q.w+=(want-q.w)*k(want<q.w?22:12);if(q.w<.004)q.w=0;
+  if(!q.w||l.extra){jobs.push(null);continue}
   /* бедро сейчас, в координатах модели */
   _h.copy(l.leg.position).applyMatrix4(rootM);
   /* перекат: опора позади — пятка отрывается */
@@ -258,6 +265,16 @@ export function gaitLegs(rig,s,dt,M,touch,free){
   l.leg.quaternion.copy(qrI).multiply(q1);l.shin.quaternion.copy(q1).invert().multiply(q2);l.paw.quaternion.copy(q2).invert().multiply(q3);
   l.shin.position.copy(l.shinP).multiplyScalar(st);l.paw.position.copy(l.pawP).multiplyScalar(st);
  }
+ for(let i=0;i<L.length;i++)if(L[i].extra)extraLeg(rig,L[i],g.legs[i],M.arm?.[L[i].extra.i]||0);
+}
+
+/* цельная лапа из генов: от места на боку к опоре */
+function extraLeg(rig,l,q,arm){
+ const m=l.extra;if(!q.w||!m.g.parent)return;
+ _m.copy(m.g.parent.matrix);for(let p=m.g.parent.parent;p&&p!==rig.scene;p=p.parent){p.updateMatrix();_m.premultiply(p.matrix)}
+ _t.set(q.x,q.y,q.z).applyMatrix4(_mi).applyMatrix4(_m2.copy(_m).invert()).sub(l.p);const d=_t.length();if(d<.05)return;
+ const w=sm(q.w,0,1);_q2.setFromUnitVectors(l.d,_t.multiplyScalar(1/d)).multiply(m.q);
+ _q.setFromAxisAngle(Z,arm).premultiply(m.q).slerp(_q2,w);m.g.quaternion.copy(_q);m.g.scale.copy(m.s);m.g.scale.y=m.s.y*mix(1,cl(d/l.len,.72,1.15),w);m.steps=true;
 }
 /* поворот стопы: куда смотрит, наклон земли, отрыв пятки */
 function footQ(q,psi,tilt,qw,out){

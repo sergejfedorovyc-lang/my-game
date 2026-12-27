@@ -158,7 +158,7 @@ export function movesFrame(rig,t,dt,s){
  const H=HAB[rig.id];if(!H)return;
  const M=rig.mv||(rig.mv=fresh(rig)),w=M.w,c=M.c,act=abs(s.action||0),fight=s.action!=null;
  for(const k of CH)w[k]=0;
- let rate=20;
+ let rate=20;if(rig.gen)for(const m of rig.gen.move)m.steps=false;
  if(s.roll&&!M.roll)M.spin=0;
  /* походка: где стоят лапы и как качается тело. Кувырком и прыжком лапы от земли отрываются */
  const B=fight?gaitPlan(rig,s,dt,M,M.spin<.30):null,G=B?M.g:null;
@@ -203,8 +203,9 @@ export function movesFrame(rig,t,dt,s){
  if(B)gaitLegs(rig,s,dt,M,b=>touch(rig,b),freeLegs(rig,c,M));
 }
 /* какие лапы сейчас заняты не ходьбой: бьют, машут, оторвались вместе с телом (0 — стоит на земле, 1 — свободна) */
-const FREE={};
+const FREE={},HOVER={FL:1,FR:1,BL:1,BR:1,L:1,R:1};
 function freeLegs(rig,c,M){
+ if(rig.evo?.lift)return HOVER;                                         /* сова-призрак парит, лапы висят */
  const id=rig.id,roll=M.spin<.34&&id>=5?1:0,up=HIP[id]?sm(c.rear,.12,.42):0,on=(a,b=0)=>Math.max(roll,sm(abs(a)+abs(b),.16,.55));
  if(HIP[id]){FREE.FL=Math.max(up,on(c.Lz,c.Lx));FREE.FR=Math.max(up,on(c.Rz,c.Rx));FREE.BL=on(c.lz);FREE.BR=on(c.rz)}
  else if(id===4){FREE.BL=on(c.lz);FREE.BR=on(c.rz)}else{FREE.L=on(c.lz);FREE.R=on(c.rz)}

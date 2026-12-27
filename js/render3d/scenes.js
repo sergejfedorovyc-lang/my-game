@@ -7,6 +7,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { keepMoves } from './moves.js';
 import { TIERS, due, measure, ratio, settle, tier } from './quality.js';
+import { stage } from '../battle/voice.js';
 import { buildHero, animateHero, assetKey, damageHero, ensureAsset, heroFile, heroReady, updateDebris, clearDebris, disposeHero, HERO_GLB, SHELLS } from './models.js';
 import { evoAsset } from './evo3d.js';
 import { geneAsset, hasGenes, onlyEvo } from './gene3d.js';
@@ -482,7 +483,7 @@ export function drawArena(b,t,skins){
   const action=(f.action||0)/.24;
   m.position.set((f.x-180)/ARENA_UNIT,ARENA_GROUND+Math.sin(action*Math.PI)*.18,0);
   animateHero(m,{t:t+f.id*.5,flip:!f.player,action,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24,
-   dead:f.hp<=0,stun:f.stun,power:f.mutated>0||(f.charged&&f.player),vel:f.vx,adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1,ground:FLAT,flat:true});
+   dead:f.hp<=0,stun:f.stun,power:f.mutated>0||(f.charged&&f.player),vel:f.vx,adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1,ground:FLAT,flat:true,...stage(f)});
   evoSparks(f,m,dt);
   /* искры при попадании и пыль при рывке */
   const hitNow=f.hit||0,prevHit=ar.prevHit[slot]||0;

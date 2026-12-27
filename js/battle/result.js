@@ -2,6 +2,7 @@ import { unmountArena } from '../render3d/scenes.js';
 import { unmountArena3D } from '../render3d/arena3d.js';
 import { SFX, haptic, sound, musicMenu } from '../audio/audio.js';
 import { hudCache } from './engine.js';
+import { victory } from './voice.js';
 import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S, save } from '../core/save.js';
@@ -88,7 +89,8 @@ export function showResult(){
   battle.cutShown=true;
   const draw=showResult;           /* same function redrawn after the finisher card */
   cutIn();
-  setTimeout(()=>{if(battle&&battle.award===a)draw()},1050);
+  const later=()=>{if(battle&&battle.award===a)draw()};
+  if(!victory(later))setTimeout(later,1050);          /* гусь сначала танцует, окно откроет касание или конец круга */
   return;
  }
  const up=(a.league??0)<league()&&a.win,down=(a.league??0)>league(),l=league(),goal=nextGoal();

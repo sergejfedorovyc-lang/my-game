@@ -246,8 +246,8 @@ export function tintWings(rig){
   if(s[7]>.35||s[11]>.35)for(const q of O.wings)q.g.children[0].geometry=grey(q.g.children[0].geometry)}      /* перекрашенному телу — перья без своего узора */
  const b=m.material;if(b.transparent){w.transparent=true;w.opacity=b.opacity}
 }
-/* f: 0 сложены, 1 раскрыты; a: угол взмаха (+ вниз и в стороны), y: отвод вперёд */
-export function poseWings(rig,f,a,y){
+/* f: 0 сложены, 1 раскрыты; a: угол взмаха (+ вниз и в стороны), y: отвод вперёд, d: левое ниже правого, big: расправлены во всю длину */
+export function poseWings(rig,f,a,y,d=0,big=0){
  const O=rig.open,on=f>.04;
  if(on!==O.on){
   O.on=on;O.shut.forEach((o,i)=>{const p=o.isSkinnedMesh||!rig.parts.some(q=>q.obj===o&&q.off);O.bare[i].visible=on&&p;if(p)o.visible=!on});
@@ -257,7 +257,7 @@ export function poseWings(rig,f,a,y){
  if(!on)return;
  O.wings.forEach((w,i)=>{
   const k=i?-1:1,c=1-f,torn=rig.parts.some(q=>q.off&&q.obj.name===w.tip)?.72:1;        /* оторванный кончик: крыло короче */
-  w.g.rotation.set(-k*(a*f+c*.35),k*(y*f+c*.10),c*1.55,'ZYX');
-  w.g.scale.set(w.s*(1-.25*c),w.s*(1-.45*c)*torn,w.s*(1-.45*c));
+  w.g.rotation.set(-k*((a-k*d)*f+c*.35),k*(y*f+c*.10),c*1.55,'ZYX');
+  const L=w.s*(1+.24*big);w.g.scale.set(L*(1-.25*c),L*(1-.45*c)*torn,L*(1-.45*c));
  });
 }

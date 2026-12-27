@@ -91,7 +91,7 @@ export function noise({dur=.12,peak=.2,f=900,q=1.2,type='bandpass',t=0,bus=null,
 export function busDuck(amount=.6,time=.14){
  if(!musBus||!audio)return;
  try{
-  const now=audio.currentTime,target=musBus.gain.value;
+  const now=audio.currentTime,target=MUS.on?MUS.vol:musBus.gain.value;      /* возвращаемся к полной громкости: удары подряд не должны утишать музыку насовсем */
   musBus.gain.cancelScheduledValues(now);
   musBus.gain.setValueAtTime(target,now);
   musBus.gain.linearRampToValueAtTime(Math.max(.05,target*(1-amount)),now+.02);
@@ -199,7 +199,7 @@ export const SFX={
 };
 /* --- generative music loop (bass + pad + arp), runs on a lookahead scheduler --- */
 export const MUS={
- on:false,step:0,next:0,timer:null,bpm:96,
+ on:false,step:0,next:0,timer:null,bpm:96,vol:.55,
  bass:[0,0,7,0, -2,-2,5,-2, 3,3,10,3, 5,5,12,7],
  arp:[12,15,19,15, 12,17,19,22, 15,19,22,19, 17,22,24,22],
  pad:[0,-2,3,5]
@@ -210,7 +210,7 @@ export function musicStart(){
  MUS.on=true;MUS.next=a.currentTime+.08;
  try{musBus.gain.cancelScheduledValues(a.currentTime);
   musBus.gain.setValueAtTime(.0001,a.currentTime);
-  musBus.gain.linearRampToValueAtTime(.55,a.currentTime+1.2);
+  musBus.gain.linearRampToValueAtTime(MUS.vol,a.currentTime+1.2);
  }catch{}
  clearInterval(MUS.timer);
  MUS.timer=setInterval(musicSchedule,140);

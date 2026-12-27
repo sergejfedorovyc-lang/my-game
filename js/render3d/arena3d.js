@@ -19,6 +19,7 @@ import { HOLE, SUN, buildField, chalkGeo, drapeZone, dropField, FIND_COLOR, grou
 import { overlayOpen } from '../ui/dom.js';
 import { animateHero, assetKey, buildHero, clearDebris, damageHero, disposeHero, updateDebris } from './models.js';
 import { due, settle } from './quality.js';
+import { dancing, stage, stageCam } from '../battle/voice.js';
 import { ask3D, why } from './why.js';
 import { FX_BURST, adapt, footShadow, getRenderer, glOn, onGL, pin, readyHero, rehearse, sizeTo, use3D, useEnv } from './scenes.js';
 
@@ -288,9 +289,9 @@ function tellWhy(b,t){
  if(el.hidden!==!bad)el.hidden=!bad;if(bad&&el.textContent!==bad)el.textContent=bad;
 }
 export function drawArena3D(b,t,skins){
- const fps=b.ended||overlayOpen?30:60;a3.drawn=due(1,fps);if(!a3.drawn)return;                 /* экраны на 120 Гц и окно поверх боя: лишних кадров не рисуем */
+ const fps=b.ended&&!dancing()||overlayOpen?30:60;a3.drawn=due(1,fps);if(!a3.drawn)return;                 /* экраны на 120 Гц и окно поверх боя: лишних кадров не рисуем */
  const dt=a3.lastT?Math.min(.05,Math.max(0,t-a3.lastT)):0;a3.lastT=t;
- moveCamera(b,dt,t);
+ moveCamera(b,dt,t);stageCam(a3,dt);
  const r=a3.gl&&glOn()?getRenderer():null;
  if(!r||!r.domElement.isConnected){b.gl=false;b.space.hits.length=0;b.space.fx.length=0;return}
  for(const [slot,f,o] of [['p',b.p,b.e],['e',b.e,b.p]]){
@@ -315,7 +316,7 @@ export function drawArena3D(b,t,skins){
   if(m.userData.rig.card){const e=a3.cam.matrixWorld.elements;m.userData.rig.flip=c*e[0]+s*e[2]<0}
   const heavy=f===b.e&&b.telegraph>0?clamp(1-b.telegraph/(b.space.zone?.total||.82),.05,1):f.rush?.arc||f.roll?.arc?.8:0;
   animateHero(m,{t:t+f.id*.5,heavy,roll:!!f.roll?.dodge,won:f.hp>0&&o.hp<=0,intro:b.time<1.15&&speed<.3&&act<=0&&!heavy,flip:false,action:act,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24*.36*Math.max(0,1-(pv.out||0)*3),
-   dead:f.hp<=0,stun:f.stun,power:f.mutated>0||f.might>0||(f.charged&&f.player),vel:b.hitstop>0||b.ended?0:Math.min(90,speed*32),adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1,ground:gy,slip:f.py<.1&&poolAt(a3.F,f.px,f.pz)==='ice'});
+   dead:f.hp<=0,stun:f.stun,power:f.mutated>0||f.might>0||(f.charged&&f.player),vel:b.hitstop>0||b.ended?0:Math.min(90,speed*32),adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1,ground:gy,slip:f.py<.1&&poolAt(a3.F,f.px,f.pz)==='ice',...stage(f)});
   m.rotation.y=0;
   /* искры мутаций */
   for(const [ch,cl] of [['burn',0xff7a22],['ePo',0x7dff3a],['eBl',0xf0644b]])if(f[ch]>0&&Math.random()<dt*9)burst(f.px+(Math.random()-.5)*.6,.4+Math.random()*.8,f.pz+(Math.random()-.5)*.6,c,s,1,cl);

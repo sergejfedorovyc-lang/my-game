@@ -22,7 +22,7 @@ if(!META.test(html)||!LIST.test(html))throw new Error('в index.html нет ме
 const list=modules().map(f=>`<link rel="modulepreload" href="${f}">\n`).join('');
 html=html.replace(LIST,(m,a,b)=>a+list+b);
 const files={'index.html':hash(html.replace(META,'$1$2'))};
-for(const d of ['css','fonts','img','js','models'])for(const f of walk(d))if(!/\.(txt|md)$/.test(f))files[f]=hash(fs.readFileSync(at(f)));
+for(const d of ['css','fonts','img','js','models','sounds'])for(const f of walk(d))if(!/\.(txt|md)$/.test(f))files[f]=hash(fs.readFileSync(at(f)));
 let old=null;try{old=JSON.parse(fs.readFileSync(at('release.json'),'utf8'))}catch{}
 const same=old&&JSON.stringify(old.files)===JSON.stringify(files)&&html.match(META)[0].includes(`"${old.n}"`)&&html===fs.readFileSync(at('index.html'),'utf8');
 if(same)console.log('release.json свежий, номер',old.n);

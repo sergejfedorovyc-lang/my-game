@@ -255,7 +255,7 @@ function hidden(geo,id,d,lv,skel){
  g.setIndex(geo.index);g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;
  const P=geo.attributes.position,SI=geo.attributes.skinIndex,SW=geo.attributes.skinWeight,names=skel?skel.bones.map(b=>b.name):null,A=ANCHORS[id],n=P.count,arr=new Uint8Array(n*4),o=[0,0,0,0];
  const wOf=names?names.map(b=>/^(body|tail)/.test(b)?1:/^neck/.test(b)?(id===2?.25:.75):/^wing/.test(b)?.85:/^(leg|shin|arm)/.test(b)||id>0&&/^foot/.test(b)?.35:0):null;
- const hOf=names?names.map(b=>/^(head|neck2)$/.test(b)?1:0):null;
+ const hOf=names?names.map(b=>/^(head|jaw|neck2)$/.test(b)?1:0):null;
  /* границы туловища по высоте в каждом сечении вдоль тела */
  let x0=9,x1=-9;const B=24,lo=new Float32Array(B).fill(9),hi=new Float32Array(B).fill(-9),W=new Float32Array(n),HW=new Float32Array(n);
  for(let i=0;i<n;i++){let w=0,hw=0;if(names)for(let q=0;q<4;q++){const s=SW.getComponent(i,q);if(s){const b=SI.getComponent(i,q);w+=wOf[b]*s;hw+=hOf[b]*s}}else w=1;W[i]=w;HW[i]=hw;if(w>.7){const x=P.getX(i);x0=Math.min(x0,x);x1=Math.max(x1,x)}}

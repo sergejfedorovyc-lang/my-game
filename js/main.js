@@ -8,6 +8,7 @@ import { acResume, audioSuspend, audioUnlocked } from './audio/audio.js';
 import { arenaDraw } from './battle/arena.js';
 import { battleHUD, updateBattle } from './battle/engine.js';
 import { settleFight } from './battle/result.js';
+import { voiceFrame } from './battle/voice.js';
 import { T } from './core/i18n.js';
 import { S, S_LOADED, TEST_MODE, cloudPull, enableCloud, loadSave, save, setS } from './core/save.js';
 import { guardExit, initTelegram, syncBackButton } from './core/telegram.js';
@@ -53,6 +54,7 @@ function frame(now){
  const t=now/1000;
 
  if(!hidden){
+  voiceFrame(now,overlayOpen);
   if(battle){
    const paused=overlayOpen&&!battle.ended;
    if(!paused&&!battle.ended){

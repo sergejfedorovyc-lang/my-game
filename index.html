@@ -7,7 +7,7 @@
 <meta name="viewport"
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#142324">
-<meta name="genesis-release" content="1798390984">
+<meta name="genesis-release" content="1798403882">
 <title>GENESIS: Bio Arena</title>
 
 <!-- запуск: скрипт Telegram, проверка версии, запас моделей, старт js/main.js -->
@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/battle.css">
 <link rel="stylesheet" href="css/battle3d.css">
+<link rel="stylesheet" href="css/voice.css">
 <!-- модули: список пишет node tools/release.mjs, руками не править -->
 <link rel="modulepreload" href="js/main.js">
 <link rel="modulepreload" href="js/art/capsule.js">
@@ -27,6 +28,8 @@
 <link rel="modulepreload" href="js/vendor/three.module.min.js">
 <link rel="modulepreload" href="js/render3d/moves.js">
 <link rel="modulepreload" href="js/render3d/strip.js">
+<link rel="modulepreload" href="js/render3d/gait.js">
+<link rel="modulepreload" href="js/render3d/dance.js">
 <link rel="modulepreload" href="js/render3d/quality.js">
 <link rel="modulepreload" href="js/core/save.js">
 <link rel="modulepreload" href="js/core/telegram.js">
@@ -40,9 +43,19 @@
 <link rel="modulepreload" href="js/data/colors.js">
 <link rel="modulepreload" href="js/data/parts.js">
 <link rel="modulepreload" href="js/data/runes.js">
+<link rel="modulepreload" href="js/battle/voice.js">
+<link rel="modulepreload" href="js/audio/goose.js">
+<link rel="modulepreload" href="js/audio/audio.js">
+<link rel="modulepreload" href="js/ui/dom.js">
+<link rel="modulepreload" href="js/art/pics.js">
+<link rel="modulepreload" href="js/core/icons.js">
+<link rel="modulepreload" href="js/render3d/field3d.js">
+<link rel="modulepreload" href="js/battle/field.js">
+<link rel="modulepreload" href="js/render3d/places.js">
+<link rel="modulepreload" href="js/render3d/wincam.js">
+<link rel="modulepreload" href="js/battle/lines.js">
 <link rel="modulepreload" href="js/render3d/models.js">
 <link rel="modulepreload" href="js/render3d/gear.js">
-<link rel="modulepreload" href="js/art/pics.js">
 <link rel="modulepreload" href="js/render3d/glb.js">
 <link rel="modulepreload" href="js/vendor/addons/GLTFLoader.js">
 <link rel="modulepreload" href="js/vendor/addons/BufferGeometryUtils.js">
@@ -54,10 +67,6 @@
 <link rel="modulepreload" href="js/render3d/geneAnchors.js">
 <link rel="modulepreload" href="js/render3d/why.js">
 <link rel="modulepreload" href="js/game/rules.js">
-<link rel="modulepreload" href="js/render3d/places.js">
-<link rel="modulepreload" href="js/ui/dom.js">
-<link rel="modulepreload" href="js/audio/audio.js">
-<link rel="modulepreload" href="js/core/icons.js">
 <link rel="modulepreload" href="js/art/animals.js">
 <link rel="modulepreload" href="js/art/primitives.js">
 <link rel="modulepreload" href="js/battle/arena.js">
@@ -67,7 +76,6 @@
 <link rel="modulepreload" href="js/game/genome.js">
 <link rel="modulepreload" href="js/render3d/arena3d.js">
 <link rel="modulepreload" href="js/battle/space.js">
-<link rel="modulepreload" href="js/battle/field.js">
 <link rel="modulepreload" href="js/battle/brain.js">
 <link rel="modulepreload" href="js/battle/wild.js">
 <link rel="modulepreload" href="js/battle/engine.js">
@@ -85,7 +93,6 @@
 <link rel="modulepreload" href="js/ui/genome.js">
 <link rel="modulepreload" href="js/game/ads.js">
 <link rel="modulepreload" href="js/ui/pad3d.js">
-<link rel="modulepreload" href="js/render3d/field3d.js">
 <link rel="modulepreload" href="js/events.js">
 <!-- /модули -->
 <style>

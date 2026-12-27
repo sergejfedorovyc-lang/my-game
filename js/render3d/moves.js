@@ -11,6 +11,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { poseWings } from './strip.js';
 import { gaitLegs, gaitPlan } from './gait.js';
+import { voicePose } from './dance.js';
 
 const X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1);
 const _q=new THREE.Quaternion(),_p=new THREE.Quaternion(),_pi=new THREE.Quaternion(),_v=new THREE.Vector3(),_m=new THREE.Matrix4(),_s=new THREE.Vector3(),_o=new THREE.Vector3(),PV=new THREE.Vector3();
@@ -45,8 +46,8 @@ function shift(rig,name,x,y,z){
 
 /* ---------- каналы ----------
    rear подъём, low приседание, px/py сдвиг, roll/pitch/yaw всё тело, bx/by/bz туловище, n* шея, h* голова,
-   tx/ty/tz хвост, L/R передние лапы (z вперёд, x в сторону), l/r задние, wf/wa/wy крылья, ear уши, sq объём */
-const CH=['rear','low','px','py','roll','pitch','yaw','bx','by','bz','nx','ny','nz','hx','hy','hz','tx','ty','tz','Lz','Rz','Lx','Rx','lz','rz','wf','wa','wy','ear','sq'];
+   tx/ty/tz хвост, L/R передние лапы (z вперёд, x в сторону), l/r задние, wf/wa/wy крылья (wd: насколько левое ниже правого, wb: расправлены во всю длину), ear уши, sq объём, jaw клюв (0 закрыт, 1 настежь) */
+const CH=['rear','low','px','py','roll','pitch','yaw','bx','by','bz','nx','ny','nz','hx','hy','hz','tx','ty','tz','Lz','Rz','Lx','Rx','lz','rz','wf','wa','wy','wd','wb','ear','sq','jaw'];
 const zero=()=>{const o={};for(const k of CH)o[k]=0;return o};
 const fresh=rig=>({saved:new Map(),c:zero(),w:zero(),cur:null,u:0,wait:.9+(rig.id*.37)%1,last:-1,act:0,st:9,sk:0,big:false,spin:9,seed:rig.id*7.3+1,flap:0,spread:0});
 const rnd=M=>{M.seed=(M.seed*16807+11)%2147483647;return (M.seed%1000)/1000};
@@ -64,12 +65,12 @@ export const HAB=[
  /* гусь: бьёт крыльями, шипит с вытянутой шеей, чистит перья, трясёт хвостом */
  {home:[
   [2.9,(c,u,t)=>{const e=env(u,.14,.86);beat(c,t,e);c.rear+=.30*e;c.nz+=.12*e;c.hz+=.10*e;c.py+=.035*abs(sin(t*11))*e;c.ty+=sin(t*9)*.15*e}],
-  [2.6,(c,u,t)=>{const e=env(u,.2,.82);c.nz-=1.30*e;c.hz+=1.10*e;c.ny+=sin(t*3.4)*.22*e;c.rear-=.08*e;c.wf+=.55*e;c.wa+=(.25+.10*sin(t*16))*e;c.tz-=.2*e}],
+  [2.6,(c,u,t)=>{const e=env(u,.2,.82);c.nz-=1.30*e;c.hz+=1.10*e;c.ny+=sin(t*3.4)*.22*e;c.rear-=.08*e;c.wf+=.55*e;c.wa+=(.25+.10*sin(t*16))*e;c.tz-=.2*e;c.jaw+=.62*e}],
   [3.2,(c,u,t)=>{const e=env(u,.22,.80);c.ny+=2.3*e;c.hy+=.55*e;c.nz+=.62*e;c.hz+=(.70+.18*sin(t*13))*e}],
   [1.5,(c,u,t)=>{const e=env(u,.2,.75);c.ty+=sin(t*24)*.45*e;c.bx+=sin(t*24)*.05*e;c.tz+=.15*e;c.nz+=.1*e}]],
-  hit:[(c,e,t)=>{c.nz-=.85*e;c.hz+=.35*e;c.px+=.10*e;c.wf+=.8*e;c.wa+=.25*e},
-       (c,e,t)=>{c.rear+=.25*e;c.wf+=e;c.wa+=1.35*e;c.wy-=.55*e;c.py+=.10*e;c.nz-=.25*e}],
-  big:(c,p,t)=>{beat(c,t,p,14,.30,.60);c.rear+=.42*p;c.nz+=.18*p;c.hz+=.15*p;c.py+=.10*p},
+  hit:[(c,e,t)=>{c.jaw+=.55*e;c.nz-=.85*e;c.hz+=.35*e;c.px+=.10*e;c.wf+=.8*e;c.wa+=.25*e},
+       (c,e,t)=>{c.jaw+=.45*e;c.rear+=.25*e;c.wf+=e;c.wa+=1.35*e;c.wy-=.55*e;c.py+=.10*e;c.nz-=.25*e}],
+  big:(c,p,t)=>{c.jaw+=.7*p;beat(c,t,p,14,.30,.60);c.rear+=.42*p;c.nz+=.18*p;c.hz+=.15*p;c.py+=.10*p},
   run:(c,v,p)=>{const r=sm(v,.35,.95);c.wf+=.85*r;c.wa+=(.40+.42*sin(2*p))*r;c.nz-=(.06*v+.46*r);c.hz+=(.05*v+.40*r);c.px+=.03*r},win:0},
  /* капибара: садится, стрижёт ушами, отряхивается, зевает */
  {home:[
@@ -162,7 +163,7 @@ export function movesFrame(rig,t,dt,s){
  if(s.roll&&!M.roll)M.spin=0;
  /* походка: где стоят лапы и как качается тело. Кувырком и прыжком лапы от земли отрываются */
  const B=fight?gaitPlan(rig,s,dt,M,M.spin<.30):null,G=B?M.g:null;
- if(s.dead){w.wf=.9;w.wa=1.25;w.nz=-.25;w.Lz=.3;w.Rz=.2;rate=5;M.cur=null}
+ if(s.dead){w.wf=.9;w.wa=1.25;w.nz=-.25;w.jaw=.30;w.Lz=.3;w.Rz=.2;rate=5;M.cur=null}
  else if(!fight){
   /* капсула: повадки по очереди, между ними герой просто дышит */
   if(!M.cur){M.wait-=dt;if(M.wait<=0){let k=M.last<0?0:Math.floor(rnd(M)*H.home.length);if(k===M.last)k=(k+1)%H.home.length;M.last=k;M.cur=H.home[k];M.u=0}}
@@ -175,7 +176,8 @@ export function movesFrame(rig,t,dt,s){
   M.roll=!!s.roll;M.spin+=dt;
   const p=Math.max(s.heavy||0,s.wind&&s.heavy==null?s.wind:0);
   if(p>.3)M.big=true;else if(M.st>.6)M.big=false;
-  if(s.won){const h=H.home[H.win];M.cur=null;M.u=(M.u+dt/h[0]);if(M.u>.78)M.u=.24;h[1](w,M.u,t);rate=9}
+  if(s.dance){const d=s.dance.w;for(const q in d)w[q]+=d[q];M.cur=null;rate=26}
+  else if(s.won){const h=H.home[H.win];M.cur=null;M.u=(M.u+dt/h[0]);if(M.u>.78)M.u=.24;h[1](w,M.u,t);rate=9}
   else if(s.intro){const h=H.home[H.win];M.u=Math.min(1,M.u+dt/h[0]*1.25);h[1](w,M.u,t);rate=11}
   else if(stun){w.low+=.05;w.nz-=.28;w.nx+=sin(t*7)*.28;w.hx+=sin(t*7-.7)*.22;w.roll+=sin(t*3.5)*.09;w.wf+=.6;w.wa+=1.1+.1*sin(t*5);w.ear-=.5;w.tz-=.3}
   else{
@@ -187,7 +189,8 @@ export function movesFrame(rig,t,dt,s){
     if(rig.id===0||rig.id===2){w.wf+=.5*sm(q,.2,.8);w.wa+=.2*q}else if(rig.id===4){w.Lz+=.45+.12*sin(t*5);w.Rz+=.45-.12*sin(t*5)}else w.rear+=.30*q;
    }
   }
-  const h=Math.min(1,(s.hit||0)*2.6);if(h){w.rear+=.22*h;w.nz+=.20*h;w.hz-=.25*h;w.px-=.08*h;w.wf+=.6*h;w.wa+=.9*h;w.Lz+=.35*h;w.Rz+=.2*h;rate=30}
+  const h=Math.min(1,(s.hit||0)*2.6);if(h){w.rear+=.22*h;w.nz+=.20*h;w.hz-=.25*h;w.px-=.08*h;w.wf+=.6*h;w.wa+=.9*h;w.Lz+=.35*h;w.Rz+=.2*h;w.jaw+=.5*h;rate=30}
+  if(s.voice&&!s.dance){const e=M.st<.5?sm(M.st,0,.07)*(1-sm(M.st,.16,.48)):0;voicePose(w,s.voice,Math.max(e,p,stun?1:0),v)}
   if(M.spin<.34){w.wf+=1;w.wa+=.4+.9*sin(M.spin*20);w.low+=rig.id===0||rig.id===2?0:.06;w.py+=(rig.id===0||rig.id===2?.30:.12)*sin(M.spin/.34*PI);rate=30}
  }
  /* чужие крылья на звере без своих: он взмахивает ими в повадках, на бегу и в ударе */
@@ -198,6 +201,7 @@ export function movesFrame(rig,t,dt,s){
   else{const v=G?sm(G.v,.5,3)*G.go:Math.min(1,abs(s.vel||0)/70),e=M.st<.5?sm(M.st,0,.07)*(1-sm(M.st,.16,.48)):0,p=M.big||s.heavy>0?1:0;w.wa+=e*1.1+(1-e)*Math.max(v,p)*(.42+.55*sin(t*14))}
  }
  const k=1-Math.exp(-dt*rate);for(const q of CH){c[q]+=(w[q]-c[q])*k;if(abs(c[q])<1e-4)c[q]=0}
+ const say=s.dead?0:Math.max(s.voice?.beak||0,s.dance?.beak||0);if(say>c.jaw)c.jaw=say;            /* клюв успевает за каждым слогом */
  M.flap=c.wa*Math.min(1,c.wf);M.spread=Math.min(1,c.wf);M.sweep=c.wy;M.arm=[c.Lz,c.Rz];      /* этим же машут крылья мутаций и чужие крылья */
  apply(rig,c,M,B);
  /* упавший лежит на земле боком, а не наполовину в ней */
@@ -252,11 +256,21 @@ function apply(rig,c0,M,W){
  }
  rot(rig,'tail',AX(rig,Z),-c.tz-(hip?Math.min(hip[2],c.rear)*(id===6?.95:.7):0));      /* встал на задние лапы — хвост не уходит под пол */
 rot(rig,'tail',AX(rig,Y),c.ty);rot(rig,'tail',AX(rig,X),c.tx);
+ if(B.jaw)beak(rig,B.jaw,c.jaw);
  if(c.ear){rot(rig,'ear_L',AX(rig,X),-c.ear);rot(rig,'ear_R',AX(rig,X),c.ear*.8)}
 /* крылья феникса и костяные щиты сидят на костях старых крыльев */
- if(rig.cut?.wing&&!rig.cut.geneWing&&id===0){const f=Math.max(-.2,Math.min(1,M.flap))*(/dragon/.test(rig.look)?1:.45)+M.spread*.12;for(const [n,k] of [['wing_L',1],['wing_R',-1]])rot(rig,n,AX(rig,X),k*f)}
- if(rig.open)poseWings(rig,M.spread,c.wa,c.wy);
+ if(rig.cut?.wing&&!rig.cut.geneWing&&id===0){const f=Math.max(-.2,Math.min(1,M.flap))*(/dragon/.test(rig.look)?1:.45)*(1-c.wb)+M.spread*.12+c.wb*(1.7-1.3*c.wa);for(const [n,k] of [['wing_L',1],['wing_R',-1]])rot(rig,n,AX(rig,X),k*f)}
+ if(rig.open)poseWings(rig,M.spread,c.wa,c.wy,c.wd,c.wb);
 }
+/* клюв: нижняя половина ходит на своей кости, рот внутри рисуется, только пока открыт */
+const GAPE=.80;
+function beak(rig,b,k){
+ const J=rig.jaw||(rig.jaw={ax:Z.clone().applyQuaternion(_q.setFromRotationMatrix(_m.copy(skel(rig).boneInverses[skel(rig).bones.indexOf(b)]))),in:[]});
+ if(!J.on){J.on=true;rig.scene.traverse(o=>{if(/^mouth_/.test(o.name))J.in.push(o)})}
+ const on=k>.012;for(const o of J.in)o.visible=on;if(!on)return;
+ touch(rig,b);b.quaternion.multiply(_q.setFromAxisAngle(J.ax,-GAPE*Math.min(1.1,k)));
+}
+const skel=rig=>rig.skl||(rig.skl=rig.scene.getObjectByProperty('isSkinnedMesh',true).skeleton);
 /* шея держит голову ровно, когда тело поднимается; длинная шея гуся гнётся в двух местах */
 function neck(rig,c,lvl){
  if(rig.stiff==null)rig.stiff=/armor\.IVa/.test(rig.look||'')?.35:1;                 /* шея в костяных кольцах гнётся мало */

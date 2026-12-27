@@ -150,8 +150,10 @@ export function gaitPlan(rig,s,dt,M,air=false){
  A.legs.forEach((l,i)=>{
   const q=g.legs[i],hx=l.P.x*S,hz=(A.c.z+(l.P.z-A.c.z)*wide)*S;q.hx=X+hx*c-hz*sn;q.hz=Zw+hx*sn+hz*c;          /* дом лапы сейчас */
   if(jump){q.x=q.hx;q.z=q.hz;q.y=gy(q.x,q.z);q.psi=psi;q.on=true;q.u=1;q.d=0;land(q,gy)}
+  if(s.dance)return;
   q.e=hypot(q.x-q.hx,q.z-q.hz);if(!q.on||q.e>tol||abs(wrap(q.psi-psi))>.30)need=Math.max(need,1+q.e/tol*.1);
  });
+ if(s.dance)return stomp(A,g,s,face,k,gy);
  if(!moving){b=Math.max(b,G.L.length===2?.62:.70);f=need?cl(1.9+abs(g.w)*.45+need*.25,0,G.f[1]):0}
  if(hop){b=Math.min(b,.35)}
  g.f=f;g.b=b;g.go+=((moving?sm(v,.2,1.1):0)*(1-g.air)*(1-glide*.8)-g.go)*k(9);
@@ -194,6 +196,26 @@ export function gaitPlan(rig,s,dt,M,air=false){
   }
  });
  return sway(A,g,G,w,b,k,s);
+}
+/* ---------- танец ----------
+   Лапы поднимает не путь, а музыка: s.dance.feet говорит, какая лапа и насколько сейчас в воздухе. Стоящая лапа держит
+   своё место, даже когда гусь поворачивается; переставляется она только с шагом */
+function stomp(A,g,s,face,k,gy){
+ const D=s.dance,S=g.S,c=cos(face),sn=-sin(face),B=g.body;
+ g.v=g.vx=g.vz=g.w=g.way=g.glide=0;g.off+=(0-g.off)*k(12);g.psi=face;g.go+=(0-g.go)*k(9);g.turn=0;g.live=false;g.air+=(0-g.air)*k(12);
+ A.legs.forEach((l,i)=>{
+  const q=g.legs[i],F=D.feet[(l.extra?i+1:i)%2],hx=l.P.x*S,hz=(A.c.z+(l.P.z-A.c.z)*D.wide)*S,x=g.x+hx*c-hz*sn,z=g.z+hx*sn+hz*c;
+  if(F.up>.004){
+   if(!q.dan){q.dan=1;q.on=false;q.fx=q.x;q.fz=q.z;q.fpsi=q.psi;q.ft=q.tilt}
+   const h=sm(F.u,0,.85);q.x=mix(q.fx,x,h);q.z=mix(q.fz,z,h);q.psi=q.fpsi+wrap(face-q.fpsi)*h;q.y=gy(q.x,q.z)+F.up*S/.88;q.k=.5*Math.min(1,F.up*8);land(q,gy);
+  }else{
+   if(q.dan||!q.on){q.dan=0;q.on=true;q.u=1;q.d=0;q.done=false;if(hypot(q.x-x,q.z-z)<.12){q.x=x;q.z=z;q.psi=face}land(q,gy)}
+   q.y=gy(q.x,q.z);
+  }
+  q.hx=q.x;q.hz=q.z;
+ });
+ const e=k(34);for(const n of ['y','z','roll','yaw'])B[n]+=(D[n]-B[n])*e;B.pitch*=1-e;for(const n of ['sp','sr','sy'])B[n]*=1-k(4);
+ return B;
 }
 /* наклон земли под лапой */
 function land(q,gy){const e=.12,nx=gy(q.x-e,q.z)-gy(q.x+e,q.z),nz=gy(q.x,q.z-e)-gy(q.x,q.z+e),l=hypot(nx,e*2,nz);q.nx=nx/l;q.ny=e*2/l;q.nz=nz/l}

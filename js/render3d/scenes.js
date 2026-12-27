@@ -71,7 +71,7 @@ function onBack(){
  clearTimeout(revive);lost=false;renderer.domElement.style.display='';
  envCache.delete(renderer);const env=studioEnv(renderer);      /* карта бликов жила только в видеопамяти */
  for(const q of envScenes)q.environment=env;
- applied='';settle(60);last=null;
+ applied='';settle(60);last=null;calm.fn=calm.keep;
  if(battle?.hadGL)battle.gl=true;
  for(const fn of watch)fn(true);
 }
@@ -103,7 +103,7 @@ export async function readyHero(o,scene,cam){
  if(o.userData.gone)disposeHero(o);
 }
 /* Подстройка под телефон (ступени — в quality.js): sc 0 — капсула, 1 — бой */
-let applied='',last=null;
+let applied='',last=null,odd=0;
 export function adapt(r,sc=0,key=null,fps=60){
  measure(sc,fps);
  const t=tier(sc),pr=ratio(sc),id=sc+'|'+t+'|'+pr;
@@ -114,7 +114,17 @@ export function adapt(r,sc=0,key=null,fps=60){
   if(r.shadowMap.type!==type){r.shadowMap.type=type;r.shadowMap.needsUpdate=true}
   SHELLS.on=q.fur;
  }
- if(key&&key.shadow.mapSize.x!==TIERS[t].shadow){key.shadow.mapSize.setScalar(TIERS[t].shadow);key.shadow.map?.dispose();key.shadow.map=null}
+ /* экономный бой: тени обновляются через кадр, это почти половина треугольников */
+ const lite=sc===1&&t===2;r.shadowMap.autoUpdate=!lite;if(lite)r.shadowMap.needsUpdate=!!((odd^=1));
+ if(key)fitShadow(key,sc);
+}
+function fitShadow(key,sc){const n=TIERS[tier(sc)].shadow;if(key.shadow.mapSize.x!==n){key.shadow.mapSize.setScalar(n);key.shadow.map?.dispose();key.shadow.map=null}}
+/* Репетиция: один кадр сцены в уголок 2×2 точки, чтобы шейдеры теней и карта теней были готовы до боя */
+export function rehearse(scene,cam,key,sc){
+ const r=renderer;if(!glOn()||!r.domElement.isConnected||!last)return;
+ const z=r.getSize(new THREE.Vector2()),p=r.getPixelRatio();fitShadow(key,sc);
+ r.setViewport(0,0,2/p,2/p);r.setScissor(0,0,2/p,2/p);r.setScissorTest(true);
+ try{r.render(scene,cam);pin()}finally{r.setScissorTest(false);r.setViewport(0,0,z.x,z.y);last();settle(20)}
 }
 export function sizeTo(el,w,h){
  const r=getRenderer();if(!r)return;

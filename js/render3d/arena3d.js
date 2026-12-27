@@ -16,7 +16,7 @@ import { keepMoves } from './moves.js';
 import { overlayOpen } from '../ui/dom.js';
 import { animateHero, assetKey, buildHero, clearDebris, damageHero, disposeHero, updateDebris } from './models.js';
 import { due, settle } from './quality.js';
-import { FX_BURST, adapt, footShadow, getRenderer, glOn, glowMat, metalMat, pin, readyHero, sizeTo, use3D, useEnv } from './scenes.js';
+import { FX_BURST, adapt, footShadow, getRenderer, glOn, glowMat, metalMat, onGL, pin, readyHero, rehearse, sizeTo, use3D, useEnv } from './scenes.js';
 
 const TAU=Math.PI*2,SIZE=.88,TILT=.72;      /* TILT: камера сбоку от линии боя, чтобы свой герой не закрывал врага */
 const a3={scene:null,cam:new THREE.PerspectiveCamera(50,.6,.1,40),holders:{},models:{},keys:{},next:{},prev:{},ready:{},drawn:true,W:360,H:640,yaw:0,look:new THREE.Vector3(),init:false,cine:0,end:0};
@@ -251,6 +251,7 @@ function put(slot,q){
 }
 /* Заранее, пока игрок смотрит на капсулу: собрать арену, шейдеры и обоих бойцов. Тогда бой открывается без рывка. */
 let preparing=false;
+onGL(ok=>{if(ok)a3.warm=a3.tried=false});
 const breath=()=>new Promise(r=>setTimeout(r,30));
 export async function prepareArena(p,e,skins,free){
  if(preparing||!glOn()||battle)return;preparing=true;
@@ -262,6 +263,10 @@ export async function prepareArena(p,e,skins,free){
    if(!free()||battle)return;
    if(q){drop(q);delete a3.ready[slot]}
    const n=make(f,skins);n.key=key;a3.ready[slot]=n;while(!n.ok&&!battle)await breath();
+  }
+  if(!battle&&free()&&!a3.tried){
+   a3.tried=true;const hs=Object.values(a3.ready).map(q=>q.h);for(const h of hs)h.visible=true;
+   a3.cam.position.set(4,3,4);a3.cam.lookAt(0,.6,0);rehearse(a3.scene,a3.cam,a3.key,1);for(const h of hs)h.visible=false;
   }
  }catch{}finally{preparing=false}
 }

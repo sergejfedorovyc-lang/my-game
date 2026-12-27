@@ -22,7 +22,7 @@ const mem=nav.deviceMemory||8;
 export const SMALL_TEX=mem<=3||PHONE==='LOW';       /* картинки шкуры вдвое мельче: 2 ГБ памяти не тянут полные */
 const first=()=>{const a=mem<=3?[1,2]:mem<=4?[0,1]:[0,0],b={LOW:[1,2],AVERAGE:[1,1]}[PHONE]||[0,0];return a.map((v,i)=>Math.max(v,b[i]))};
 const start=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(v)&&v.length===2)return v.map(n=>Math.min(2,Math.max(0,n|0)))}catch{}return first()};
-const st={lv:start(),n:0,slow:0,late:0,even:0,last:0,skip:60,good:0,wait:[600,600],sc:-1,fps:0,acc:0,drawn:[0,0],half:false,was:null};
+const st={lv:start(),n:0,slow:0,late:0,even:0,last:0,skip:60,good:0,wait:[1800,1800],sc:-1,fps:0,acc:0,drawn:[0,0],half:false,was:null};
 const forced=()=>{const i=GFX.indexOf(S.gfx);return i>0?i-1:-1};
 export const tier=sc=>{const f=forced();return f>=0?f:st.lv[sc]};
 export const ratio=sc=>Math.min((typeof devicePixelRatio==='number'&&devicePixelRatio)||1,TIERS[tier(sc)][sc?'fight':'cap']);
@@ -42,10 +42,11 @@ export function measure(sc,fps=60){
  if(st.sc!==sc){st.sc=sc;st.was=null;settle(60);return true}
  if(document.visibilityState!=='visible'||dt>250){settle(20);return false}
  st.acc+=(dt-st.acc)*.05;st.fps=st.acc?Math.round(1000/st.acc):0;
- if(st.skip>0){st.skip--;return false}
+ if(st.skip>0){st.skip-=Math.max(1,dt/17);return false}
  const want=fps<=30||st.half?1000/30:1000/60;
  st.n++;if(dt>want*1.62)st.slow++;if(dt>want*1.14)st.late++;if(Math.abs(dt-1000/30)<2.6)st.even++;
- if(st.n<100)return false;
+ /* обычно судим по сотне кадров; если явно не успевает — сразу по тридцати, чтобы не мучить слабый телефон */
+ if(st.n<100&&!(st.n>=30&&st.slow>st.n*.75&&st.even<st.n*.85))return false;
  const slow=st.slow/st.n,late=st.late/st.n,even=st.even/st.n,lv=st.lv[sc];st.n=st.slow=st.late=st.even=0;
  if(forced()>=0)return false;
  if(slow>.4&&lv<2){                                  /* не успевает: ступень вниз; вернёмся не раньше, чем через wait хороших кадров */

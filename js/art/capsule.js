@@ -1,6 +1,6 @@
 import { mountCapsule, onGL, portrait, use3D } from '../render3d/scenes.js';
 import { heroReady } from '../render3d/models.js';
-import { keepPic, ownPic, pic } from './pics.js';
+import { HERO_KEYS, keepPic, ownPic, pic } from './pics.js';
 import { fighter } from './animals.js';
 import { TAU, curve, ellipse, glow, gradient, metal, radial, seeded, shape } from './primitives.js';
 import { buildArenaBg } from '../battle/arena.js';
@@ -153,6 +153,7 @@ export function mountArt(){
  stageCtx=makeCanvas($('capsuleCanvas'),360,290);
  const stage=$('stage')||$('evoStage');
  stage3D=!!stage&&mountCapsule(stage);
+ try{localStorage.setItem('genesis_hero',HERO_KEYS[S.selected])}catch{}      /* заставка в index.html сразу покажет этого героя */
  portraitContexts=[];
  portraitRO?.disconnect();
  const els=document.querySelectorAll('canvas[data-hero]');
@@ -189,6 +190,8 @@ const lookOf=id=>{const a=[skinOf(id),S.native[id]||0,S.ascend[id]||0,fullLook(i
 export function drawPortraits(t){
  if(document.hidden||overlayOpen||battle)return;
  let shot=false;
+ /* когда главное уже загружено, понемногу берём большие картинки открытых героев (по 40 КБ): выбрал другого — он виден сразу */
+ if(t-born>5&&more<HEROES.length&&heroReady(S.selected)){if(S.unlocked.includes(more))pic(more,true);more++}
  for(const p of portraitContexts){
   const {c,id,visible,plain}=p;
   if(visible===false)continue;
@@ -203,7 +206,7 @@ export function drawPortraits(t){
   c.drawImage(im,0,0,80,80);
  }
 }
-const born=performance.now()/1000;
+const born=performance.now()/1000;let more=0;
 /* видеокарта пропала или вернулась, пока открыта капсула */
 onGL(ok=>{
  if(battle)return;const stage=$('stage')||$('evoStage'),flat=$('capsuleCanvas');if(!stage||!flat)return;

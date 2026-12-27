@@ -11,6 +11,7 @@
 import { LOOP, cackle, flap, gabble, has, hissing, honk, play, prep, prepTune, slap, tuneLevel, tuneStart, tuneStop } from '../audio/goose.js';
 import { musicStop } from '../audio/audio.js';
 import { S } from '../core/save.js';
+import { rect } from '../core/shape.js';
 import { T } from '../core/i18n.js';
 import { overlayOpen } from '../ui/dom.js';
 import { battle } from '../ui/state.js';
@@ -202,11 +203,11 @@ function place(dt,hide){
  if(!box.classList.contains('on'))box.classList.add('on');
  const wrap=box.parentNode,W=wrap.clientWidth,H=wrap.clientHeight,now=performance.now();
  if(now-rectAt>700){                                  /* где сейчас кнопки и полоски */
-  rectAt=now;const A=wrap.getBoundingClientRect();rects=[];
-  for(const e of document.querySelectorAll('.b3d .hud3,.b3d .combat-btn,.b3d .slots3 .btn,.b3d .stick3,.b3d .tip3:not(.off),#overlay.open .sheet,#danceTip')){const r=e.getBoundingClientRect(),o=getComputedStyle(e).opacity;if(r.width&&o>.05)rects.push({l:r.left-A.left-4,r:r.right-A.left+4,t:r.top-A.top-4,b:r.bottom-A.top+4})}
+  rectAt=now;const A=rect(wrap);rects=[];
+  for(const e of document.querySelectorAll('.b3d .hud3,.b3d .log3,.b3d .combat-btn,.b3d .slots3 .btn,.b3d .stick3,.b3d .tip3:not(.off),#overlay.open .sheet,#danceTip')){const r=rect(e),o=getComputedStyle(e).opacity;if(r.width&&o>.05)rects.push({l:r.left-A.left-4,r:r.left+r.width-A.left+4,t:r.top-A.top-4,b:r.top+r.height-A.top+4})}
  }
  const me=body(q.f,W,H),he=body(q.o,W,H),w=box.w,h=box.h,cut=(x,y,r)=>Math.max(0,Math.min(x+w,r.r)-Math.max(x,r.l))*Math.max(0,Math.min(y+h,r.b)-Math.max(y,r.t))/(w*h);
- const cost=(x,y)=>{let c=2.6*cut(x,y,me)+2.4*cut(x,y,he);for(const r of rects)c+=5*cut(x,y,r);const X=clamp(me.x,x,x+w),Y=clamp(me.y,y,y+h);return c+Math.hypot(X-me.x,Y-me.y)/230};
+ const cost=(x,y)=>{let c=2.6*cut(x,y,me)+2.4*cut(x,y,he);for(const r of rects)c+=5*cut(x,y,r);const far=q=>Math.hypot(clamp(q.x,x,x+w)-q.x,clamp(q.y,y,y+h)-q.y),d=far(me);return c+d/230+(d>far(he)?.7:0)};      /* у чужой головы слова кажутся чужими */
  const fit=(x,y)=>[clamp(x,8,W-w-8),clamp(y,6,H-h-6)];
  const L=[];for(const dy of [-h-15,-h*2-20,-h*.35,h*.7,h*1.9])for(const kx of [.5,.82,.18])L.push(fit(me.x-w*kx,me.y+dy));
  for(const dy of [-h*1.2,-h*.2,h*.9,h*2])L.push(fit(me.l-w-10,me.y+dy),fit(me.r+10,me.y+dy));

@@ -3,6 +3,7 @@
    части экрана, пока снизу или сбоку открыто окно итога. Работает после обычной камеры боя (arena3d.js).
    ============================================================ */
 import { SUN, groundAt } from './field3d.js';
+import { rect } from '../core/shape.js';
 
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,abs=Math.abs;
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(x,a,b)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*t;
@@ -27,7 +28,7 @@ function pick(a3,f,o,D,H){
 /* свободная часть арены: без окна итога (оно снизу или сбоку) */
 function room(a3){
  const W=a3.cw,H=a3.ch,tip=document.getElementById('danceTip')?54:0,all={x:0,y:H*.05,w:W,h:H*.92-tip},el=document.getElementById('arenaWrap'),s=document.querySelector('#overlay.open .sheet');if(!s||!el)return all;
- const A=el.getBoundingClientRect(),r=s.getBoundingClientRect(),k=[{x:0,y:H*.02,w:W,h:r.top-A.top-H*.02},{x:0,y:H*.04,w:r.left-A.left,h:H*.92},{x:r.right-A.left,y:H*.04,w:A.right-r.right,h:H*.92}];
+ const A=rect(el),r=rect(s),R=r.left+r.width,k=[{x:0,y:H*.02,w:W,h:r.top-A.top-H*.02},{x:0,y:H*.04,w:r.left-A.left,h:H*.92},{x:R-A.left,y:H*.04,w:A.left+A.width-R,h:H*.92}];
  let b=null,bs=0;for(const q of k){const v=Math.min(q.w/SPAN,q.h/TALL);if(v>bs){bs=v;b=q}}
  return b&&bs*TALL>H*.16?b:{x:0,y:0,w:W,h:H*.34};
 }

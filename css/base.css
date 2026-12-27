@@ -9,12 +9,18 @@
  --green:#7bc96f;--red:#f0644b;--gold:#f2c14e;--cyan:#6fb7e9;
  --fx:SofiaX,'Arial Narrow',system-ui,sans-serif;--fs:SofiaS,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
  --r:18px;
- --safe:max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px));
- --safeT:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px));
- --safeL:max(env(safe-area-inset-left,0px),var(--tg-safe-area-inset-left,0px));
- --safeR:max(env(safe-area-inset-right,0px),var(--tg-safe-area-inset-right,0px));
- --tg-vvh:100dvh;
+ /* края экрана телефона: вырез, полоска внизу, кнопки Telegram */
+ --iT:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px));
+ --iB:calc(max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px));
+ --iL:calc(max(env(safe-area-inset-left,0px),var(--tg-safe-area-inset-left,0px)) + var(--tg-content-safe-area-inset-left,0px));
+ --iR:calc(max(env(safe-area-inset-right,0px),var(--tg-safe-area-inset-right,0px)) + var(--tg-content-safe-area-inset-right,0px));
+ /* то же в координатах игры; --W и --H ставит js/core/boot.js */
+ --safeT:var(--iT);--safe:var(--iB);--safeL:var(--iL);--safeR:var(--iR);
+ --W:100vw;--H:100vh;
 }
+/* телефон стоит, а игра лежит: вся страница нарисована повёрнутой, верх телефона становится левым краем */
+.turn{--safeL:var(--iT);--safeR:var(--iB);--safeT:var(--iR);--safe:var(--iL)}
+.turn body{position:absolute;left:0;top:0;width:var(--W);height:var(--H);transform-origin:0 0;transform:translateX(var(--H)) rotate(90deg)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{
  margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;
@@ -32,7 +38,7 @@ h1,h2,h3,p{margin:0}
 h1,h2,h3,.display{font-family:var(--fx);font-weight:800;line-height:1.02;letter-spacing:0}
 b{font-weight:700}
 #app{
- height:100%;height:100dvh;height:var(--tg-vvh,100dvh);
+ height:var(--H);
  max-width:640px;margin:auto;display:flex;flex-direction:column;position:relative;background:var(--bg);
 }
 /* ---------- шапка: одна строка ---------- */

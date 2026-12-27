@@ -1,16 +1,8 @@
+import { shape } from './shape.js';
 /* скрипт Telegram ставит js/core/boot.js; если он опоздал, TG появится позже и подхватится на ходу (событие tg-ready) */
 export let TG = window.Telegram?.WebApp;
 const ONTIME=!!TG;
-export function stableViewport(vh){
- const inner=Math.round(window.innerHeight||window.visualViewport?.height||0);
- let h=Math.round(vh||0);
- if(!(h>0))h=inner;
- if(inner>0){
-  if(h>inner+1)h=inner;            /* never exceed the real window */
-  if(h<inner-140)h=inner;          /* ignore collapsed/animated sheet values */
- }
- if(h>0)document.documentElement.style.setProperty('--tg-vvh',h+'px');
-}
+export const stableViewport=vh=>shape.fit(vh);      /* размеры и поворот страницы считает js/core/boot.js */
 export const tgAtLeast = v => {
   try { return !!TG && (TG.isVersionAtLeast ? TG.isVersionAtLeast(v) : true); }
   catch { return false; }
@@ -39,18 +31,18 @@ try {
   }
   stableViewport(TG?.viewportStableHeight);
   stableViewport(TG?.viewportHeight);
+  for(const n of ['fullscreenChanged','safeAreaChanged','contentSafeAreaChanged'])TG?.onEvent?.(n,()=>shape.fit(TG?.viewportStableHeight));
   TG?.onEvent?.('viewportChanged', e => {
     if(e?.isStateStable) stableViewport(e.viewportHeight || TG?.viewportStableHeight || TG?.viewportHeight);
   });
 } catch {}
-try {
-  if(!TG?.viewportStableHeight){
-    const sync = () => stableViewport(window.visualViewport?.height || window.innerHeight);
-    sync();
-    window.addEventListener('resize', sync);
-    window.visualViewport?.addEventListener('resize', sync);
-  }
-} catch {}
+fullScreen(shape.mode==='wide'&&shape.phone());
+}
+/* лёжа экран низкий, и строка Telegram съедала бы седьмую часть: просим весь экран (Telegram с версии 8.0). Кнопки Telegram
+   остаются поверх игры, место под них — в отступах --safe… */
+export const canFull=()=>tgAtLeast('8.0')&&!!TG?.requestFullscreen;
+export function fullScreen(on){
+ try{if(!canFull()||!!TG.isFullscreen===on)return;on?TG.requestFullscreen():TG.exitFullscreen()}catch{}
 }
 
 /* в бою Telegram переспрашивает, прежде чем закрыть игру: случайный выход считается поражением */

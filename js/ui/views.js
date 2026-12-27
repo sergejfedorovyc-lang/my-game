@@ -1,8 +1,9 @@
 import { mountArt } from '../art/capsule.js';
 import { T } from '../core/i18n.js';
+import { shape } from '../core/shape.js';
 import { icon } from '../core/icons.js';
 import { LAB, S, prevSave, save } from '../core/save.js';
-import { uid, user, username } from '../core/telegram.js';
+import { canFull, uid, user, username } from '../core/telegram.js';
 import { $, esc, fmt, DEBUG } from '../core/utils.js';
 import { C, G, R, Y } from '../data/colors.js';
 import { HEROES, LEAGUE_COLORS, nameOf, passive, short } from '../data/heroes.js';
@@ -26,7 +27,7 @@ import { getRenderer, use3D } from '../render3d/scenes.js';
 import { GFX, gfxNow } from '../render3d/quality.js';
 import { report3D } from '../render3d/why.js';
 import { ULTS } from '../battle/engine.js';
-export const VERSION='6.2';
+export const VERSION='6.3';
 /* сводка для снимка экрана: что с 3D на этом телефоне */
 export function check3D(){
  modal(T('Проверка 3D','Перевірка 3D','3D check'),`<div class="rep3d">${[[T('Версия игры','Версія гри','Game version'),VERSION],...report3D(getRenderer()?.getContext())].map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
@@ -73,6 +74,8 @@ export function mutationSlots(){
  }).join('')}</div>`;
 }
 /* ---------- главный экран: зверь на своём месте лиги, снизу герои, цель и кнопка боя. Ничего не прокручивается ---------- */
+/* лёжа сцена занимает весь экран, а справа поверх неё лежит панель: герой стоит в свободной части */
+export const dock=()=>shape.W<700?272:shape.H>=620?380:318;      /* то же число, что --dock в css/wide.css */
 export const heroTitle=i=>evoName(i)||hybridName(i)||nameOf(i);
 const goalPic=g=>g.ref?thumb(g.hero,g.ref):g.gem?icon('gem',30,C):`<canvas data-hero="${g.hero}" style="width:100%;height:100%"></canvas>`;
 export function goalView(g=nextGoal()){
@@ -85,7 +88,7 @@ export function goalView(g=nextGoal()){
 export function homeView(){
  const i=S.selected,tree=pathOf(i),h=heroStats(i,S.native[i]),star=S.ascend[i]||0,tasks=S.contracts.some(c=>!c.claimed&&c.done>=c.need);
  return `
- <div id="stage" data-top="58" data-bottom="126">
+ <div id="stage" ${shape.wide?`data-top="46" data-bottom="${shape.H>430?90:46}" data-right="${dock()}"`:'data-top="58" data-bottom="126"'}>
   <canvas id="capsuleCanvas"></canvas><div class="fx-layer"></div>
   <button class="hop l" data-a="heroStep" data-v="-1" aria-label="${T('Предыдущий зверь','Попередній звір','Previous animal')}">${icon('left',30)}</button>
   <button class="hop r" data-a="heroStep" data-v="1" aria-label="${T('Следующий зверь','Наступний звір','Next animal')}">${icon('right',30)}</button>
@@ -323,6 +326,7 @@ export function profileView(){
  ${use3D()||/[?&]fight=/.test(location.search)?`<div class="mt-4"><span>${T('Вид боя','Вид бою','Fight view')}</span><div class="mt-2">${segment([T('Объёмный 3D','Обʼємний 3D','Full 3D'),T('Прежний сбоку','Попередній збоку','Side view')],S.fight3d?0:1,'fightView')}</div></div>
  <div class="mt-4"><span>${T('Качество картинки','Якість картинки','Picture quality')}</span><div class="mt-2">${segment([T('Авто','Авто','Auto'),T('Высокое','Висока','High'),T('Среднее','Середня','Medium'),T('Эконом','Економ','Light')],Math.max(0,GFX.indexOf(S.gfx)),'gfx')}</div>
  <div class="note mt-2">${gfxNote()}</div></div>`:''}
+ ${shape.phone()||shape.mode==='tall'?`<div class="mt-4"><span>${T('Как держать телефон','Як тримати телефон','How to hold the phone')}</span><div class="mt-2">${segment([T('Лёжа, 16:9','Лежачи, 16:9','Sideways, 16:9'),T('Стоя','Стоячи','Upright')],shape.mode==='tall'?1:0,'screen')}</div></div>`:canFull()?`<div class="between mt-4"><span>${T('Игра на весь экран','Гра на весь екран','Full screen')}</span>${btn(T('Развернуть','Розгорнути','Expand'),'fullscreen','','ghost')}</div>`:''}
  <div class="between mt-4"><span>${T('Если зверь плоский','Якщо звір плаский','If the animal looks flat')}</span>${btn(T('Проверить 3D','Перевірити 3D','Check 3D'),'check3d','','ghost')}</div>
  </div>
  <div class="card between">
@@ -345,7 +349,7 @@ const VIEWS=[homeView,evolutionView,marketView,rankView,profileView];
 export function render(resetScroll=false){
  if(battle)return;
  const scroll=resetScroll?0:$('main').scrollTop,focusId=activeInputId();
- document.body.dataset.page=page;
+ document.body.dataset.page=page;document.body.dataset.tab=page===1?evoTab:page===2?marketTab:page===3?rankTab:0;
  header();footer();
  $('main').innerHTML=VIEWS[page]();
  $('main').scrollTop=scroll;
@@ -364,6 +368,7 @@ export function updateView(){
  const values={};
  document.querySelectorAll('#main select,#main input,#main textarea').forEach(el=>{if(el.id)values[el.id]=el.value});
  const donors=document.querySelector('.gen-donors')?.scrollLeft||0;
+ document.body.dataset.tab=page===1?evoTab:page===2?marketTab:page===3?rankTab:0;
  footer();
  $('main').innerHTML=VIEWS[page]();
  if(donors){const row=document.querySelector('.gen-donors');if(row)row.scrollLeft=donors}

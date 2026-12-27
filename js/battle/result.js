@@ -51,7 +51,7 @@ export function computeAward(win){
 }
 export function endBattle(win){
  const b=battle;if(!b||b.ended)return;
- b.ended=true;
+ b.ended=true;b.telegraph=0;if(b.space)b.space.zone=null;
  const award=computeAward(win);award.from=S.mmr[0];award.league=league();
  const before=snapshotResources();
  S.fight=null;
@@ -93,6 +93,7 @@ export function showResult(){
   if(!victory(later))setTimeout(later,1050);          /* гусь сначала танцует, окно откроет касание или конец круга */
   return;
  }
+ document.querySelector('.battle-screen')?.classList.add('over');      /* бой кончился: кнопки и полосы уходят, виден победитель */
  const up=(a.league??0)<league()&&a.win,down=(a.league??0)>league(),l=league(),goal=nextGoal();
  modal('',`
  <h1 class="res-t">${a.win?T('Победа','Перемога','Victory'):T('Поражение','Поразка','Defeat')}</h1>

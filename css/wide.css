@@ -1,0 +1,141 @@
+/* ============================================================
+   Лёжа, 16:9 — главный вид игры. Класс wide ставит js/core/boot.js, когда ширина игры больше высоты в 1.2 раза.
+   Слева столбик меню, сверху шапка, остальное — содержимое. low — низкий экран (телефон с открытой строкой браузера),
+   big — большой экран (планшет, компьютер).
+   ============================================================ */
+.wide{--rail:76px;--dock:318px}
+.wide #app{max-width:none;display:grid;grid-template:auto minmax(0,1fr)/calc(var(--rail) + var(--safeL)) minmax(0,1fr)}
+.wide header{grid-area:1/2;padding:calc(6px + var(--safeT)) calc(14px + var(--safeR)) 6px 14px;gap:14px}
+.wide .who-l{flex:0 1 150px}
+.wide .purse{gap:8px}
+.wide #main{grid-area:2/2;padding:4px calc(14px + var(--safeR)) calc(18px + var(--safe)) 14px}
+.wide footer{grid-area:1/1/3/2;padding:var(--safeT) 0 var(--safe) var(--safeL)}
+.wide .nav{height:100%;padding:0;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.wide .nav button{height:auto;flex:0 1 82px;min-height:0;font-size:13.5px}
+.wide .dot{right:calc(50% - 28px)}
+.wide #main.battle-mode{grid-area:1/1/3/3;padding:0}
+.wide body[data-page="fight"] footer,.wide body[data-page="fight"] header{display:none}
+
+/* ---------- главный: сцена во весь экран, справа панель с героями и кнопкой боя ---------- */
+.wide body[data-page="0"] header{position:relative;left:auto;right:auto;top:auto}
+.wide body[data-page="0"] #main{grid-area:1/2/3/3;padding:0;position:relative;display:block}
+.wide #stage{position:absolute;inset:0;min-height:0}
+.wide .dock{position:absolute;right:0;top:0;bottom:0;width:calc(var(--dock) + var(--safeR));padding:calc(60px + var(--safeT)) calc(14px + var(--safeR)) calc(12px + var(--safe)) 34px;justify-content:flex-end;gap:10px;background:linear-gradient(90deg,#14232400,#142324a6 12%,#142324e6 26%,#142324f2 60%)}
+.wide .roster{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;padding:3px;margin-bottom:auto;width:100%;max-width:256px;margin-inline:auto}
+.wide .dock .goal{min-height:56px;padding-block:6px}.wide .dock .goal .gp{width:44px;height:44px}
+.wide .dock .fight-btn{min-height:66px}
+.wide #stage .plate{right:0;left:0;padding:30px calc(var(--dock) + var(--safeR)) calc(12px + var(--safe)) 14px;background:linear-gradient(0deg,#142324b3,#14232400)}
+.wide #stage .plate h1{font-size:34px}
+.wide #stage .plate .facts{width:auto;display:inline-flex;height:42px;margin-top:7px}
+.wide #stage .plate .facts em{margin-left:6px}
+.wide .side{right:calc(var(--dock) + var(--safeR) - 14px);top:calc(62px + var(--safeT))}
+.wide .hop{display:none}      /* все восемь зверей и так перед глазами */
+
+.wide #stage .spin-hint{left:calc((100% - var(--dock)) / 2);bottom:36%}
+.wide.low .dock{padding-top:calc(52px + var(--safeT));gap:7px}
+.wide.low .roster{max-width:204px;gap:6px 9px}
+.wide.low .dock .goal{min-height:50px;padding-block:4px}.wide.low .dock .goal .gp{width:40px;height:40px}
+.wide.low .dock .fight-btn{min-height:56px;font-size:30px}
+.wide.low .side{top:calc(54px + var(--safeT));gap:6px}.wide.low .side button{width:44px;height:44px}
+.wide.low #stage .plate h1{font-size:28px}.wide.low #stage .plate .facts{height:38px}
+.wide.slim{--dock:272px;--rail:70px}.wide.slim .dock{padding-left:22px}.wide.slim #stage .facts u{display:none}.wide.slim #stage .facts{gap:11px}
+.wide.big .roster{max-width:none}.wide.big{--dock:380px}.wide.big #stage .plate h1{font-size:48px}
+
+/* ---------- мутации и геном: слева живой герой, справа всё остальное ---------- */
+.wide body[data-page="1"] #main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);column-gap:14px;align-content:start}
+.wide body[data-page="1"] #main>*{grid-column:2;min-width:0}
+.wide body[data-page="1"] #main>.evo-stage{grid-column:1;grid-row:1/span 40;position:sticky;top:0;align-self:start;margin:0;border-radius:18px;height:calc(var(--H) - var(--safeT) - var(--safe) - 76px)}
+.wide .evo-stage:not(.sheet-stage) .gl-canvas,.wide .evo-stage:not(.sheet-stage) #capsuleCanvas{height:100%}
+.wide body[data-page="1"] .roster{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;max-width:none}
+.wide body[data-page="1"] #main>.evo-stage~*{margin-top:11px}
+.wide .ways .evo-pic{aspect-ratio:1.25;object-fit:cover}.wide .ways.two .evo-pic{aspect-ratio:1}
+.wide body[data-page="1"][data-tab="2"] #main{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}
+.wide body[data-page="1"][data-tab="2"] #main>*{grid-column:1/-1}
+.wide body[data-page="1"][data-tab="2"] .roster{grid-template-columns:repeat(8,50px);justify-content:space-between}
+.wide body[data-page="1"][data-tab="2"] #main>.card{grid-column:1}
+.wide body[data-page="1"][data-tab="2"] #main>.card+.card{grid-column:2;margin-top:.8rem}
+
+/* ---------- рынок, лиги, профиль: карточки в два столбца ---------- */
+.wide .section-title{margin:2px 2px 8px}.wide .section-title h2{font-size:28px}
+/* заголовок и вкладки в одной строке: высоты лёжа мало */
+.wide body[data-page="2"] #main,.wide body[data-page="3"] #main{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:18px;align-content:start;align-items:center}
+.wide body[data-page="2"] #main>.mt-3,.wide body[data-page="3"] #main>.mt-3{grid-column:1/-1;margin-top:10px}
+.wide body[data-page="2"] .section-title,.wide body[data-page="3"] .section-title{margin:0 2px}
+.wide body[data-page="2"] #main>.mt-3,.wide body[data-page="3"][data-tab="0"] #main>.mt-3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+.wide body[data-page="2"] #main>.mt-3>*,.wide body[data-page="3"] #main>.mt-3>*{margin:0}
+.wide body[data-page="2"] #main>.mt-3>.between,.wide body[data-page="2"] #main>.mt-3>.note,.wide body[data-page="3"][data-tab="0"] #main>.mt-3>.note{grid-column:1/-1}
+.wide body[data-page="4"] #main{columns:2;column-gap:12px}
+.wide body[data-page="4"] #main>.section-title{column-span:all}
+.wide body[data-page="4"] #main>.card{break-inside:avoid;margin:0 0 10px}
+.wide.big #main{padding-inline:28px calc(28px + var(--safeR))}
+
+/* ---------- окна: по центру, а не снизу ---------- */
+.wide #overlay{align-items:center;padding:calc(8px + var(--safeT)) calc(14px + var(--safeR)) calc(8px + var(--safe)) calc(14px + var(--safeL))}
+.wide .sheet{max-width:620px;max-height:100%;border-radius:22px;padding:14px 16px 18px;animation-name:sheetW}
+@keyframes sheetW{from{transform:scale(.96);opacity:.4}}
+.wide .sheet h2{font-size:26px}
+/* окно мутации и гена: слева герой с ней, справа слова и кнопка */
+.wide #overlay.duo .sheet{max-width:800px;height:100%;max-height:min(100%,560px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);column-gap:16px;align-content:start}
+.wide #overlay.duo .sheet>*{grid-column:2;min-width:0}
+.wide #overlay.duo .sheet-stage{grid-column:1;grid-row:1/span 30;position:sticky;top:0;align-self:start;margin:0;min-height:0;height:min(calc(var(--H) - var(--safeT) - var(--safe) - 48px),528px)}
+.wide #overlay.duo .sheet-stage .gl-canvas{height:100%}
+.wide #toast{top:calc(12px + var(--safeT))}
+.wide .calendar{grid-template-columns:repeat(8,1fr)}.wide .day{min-height:84px}
+
+/* ---------- итог боя: победитель слева, всё остальное справа ---------- */
+.wide #overlay.result{justify-content:flex-end;align-items:stretch;padding:0;background:linear-gradient(90deg,#14232400 34%,#142324e0 58%,#142324f5)}
+.wide #overlay.result .sheet{max-width:none;width:calc(min(46%,460px) + var(--safeR));max-height:var(--H);border-radius:0;display:flex;flex-direction:column;padding:calc(12px + var(--safeT)) calc(16px + var(--safeR)) calc(12px + var(--safe)) 8px}
+.wide #overlay.result .sheet>:first-child{margin-top:auto}.wide #overlay.result .sheet>:last-child{margin-bottom:auto}
+.wide #overlay.result .sheet>*{flex:none}
+.wide .res-t{font-size:52px}.wide .res-row{font-size:25px;margin-top:4px}.wide .res-l{margin:9px 0}
+.wide .res-btns{margin-top:10px}.wide #overlay.result .card{padding:10px 12px}.wide #overlay.result .card+.card{margin-top:7px}
+.wide:not(.big) .res-t{font-size:44px}.wide:not(.big) .res-row{margin-top:0}.wide:not(.big) .res-l{margin:6px 0}.wide:not(.big) .res-btns{margin-top:8px}.wide:not(.big) .res-btns .fight-btn,.wide:not(.big) .res-btns .btn{min-height:54px}
+.wide #overlay.result .res-btns{position:sticky;bottom:calc(-12px - var(--safe));z-index:2;padding:8px 0;margin-bottom:-8px;background:linear-gradient(#14232400,#142324 10px)}      /* «Ещё бой» всегда под рукой, даже если текста много */
+.wide.low .res-t{font-size:36px;line-height:1}.wide.low #overlay.result .card{padding:7px 10px}.wide.low .res-btns .fight-btn,.wide.low .res-btns .btn{min-height:52px}
+
+/* ============================================================ БОЙ ЛЁЖА: полосы сверху, стик слева, кнопки веером вокруг правого пальца */
+.wide .hud3{padding:calc(7px + var(--safeT)) calc(12px + var(--safeR)) 0 calc(12px + var(--safeL))}
+.wide .hud3-row{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px}
+.wide .hud3-side{max-width:330px}.wide .hud3-side.right{justify-self:end;width:100%}
+.wide .hud3-side b{font-size:18px;line-height:1.1}
+.wide .hud3-mid{min-height:44px;width:58px}
+.wide .log3{position:absolute;left:50%;transform:translateX(-50%);top:calc(59px + var(--safeT));margin:0;white-space:nowrap}
+.wide .b3d .buffbars{margin-top:5px}
+.wide .pad3{top:0;height:auto}
+.wide .stick3{left:calc(96px + var(--safeL));top:calc(100% - 96px - var(--safe))}
+.wide .combat-btn.k3{right:calc(var(--x)*1px - var(--k)/2 + var(--safeR));bottom:calc(var(--y)*1px - var(--k)/2 + var(--safe))}
+.wide .k3.attack{--k:96px;--x:76;--y:76}
+.wide .k3.dodge{--k:72px;--x:176;--y:52}
+.wide .k3.parry{--k:72px;--x:152;--y:138}
+.wide .k3.jump{--k:64px;--x:68;--y:172}
+.wide .k3.block{--k:58px;--x:246;--y:92}
+.wide .k3.ultimate{--k:72px;--x:232;--y:170}
+.wide .k3.mutate{--k:60px;--x:148;--y:220}
+.wide .combat-btn.k3.autofight{--k:50px;right:auto;left:calc(12px + var(--safeL));bottom:auto;top:calc(96px + var(--safeT))}
+.wide .k3.autofight span{font-size:12.5px}
+.wide .slots3{left:auto;right:calc(292px + var(--safeR));bottom:calc(12px + var(--safe));flex-direction:column}
+.wide.low .slots3{display:none}
+.wide.low .k3.jump{--y:166}.wide.low .k3.mutate{--y:212}
+.wide .tip3{left:50%;right:auto;transform:translateX(-50%);width:min(440px,56%);top:calc(86px + var(--safeT))}
+.wide .b3d .buff-banner{top:36%}
+.wide .cutin b{font-size:74px}
+.wide.big .k3{zoom:1.15}
+
+/* прежний вид сбоку лёжа: слева арена, справа здоровье и кнопки */
+.wide .battle-screen:not(.b3d){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,1fr);grid-template-rows:auto auto auto 1fr auto auto;column-gap:14px;row-gap:7px;padding-right:calc(14px + var(--safeR))}
+.wide .battle-screen:not(.b3d)>*{grid-column:2;margin-top:0}
+.wide .battle-screen:not(.b3d)>.arena-wrap{grid-column:1;grid-row:1/-1;height:100%}
+.wide .battle-screen:not(.b3d) #arena{width:auto;height:100%;max-width:100%;max-height:100%}
+.wide .battle-screen:not(.b3d) .controls.v3{align-self:end}
+
+/* повёрнутая страница: «вниз» для браузера теперь вбок, вращение и прокрутку героя ведёт scenes.js */
+.turn #stage,.turn .evo-stage{touch-action:none}
+
+/* ============================================================ подсказка «положи телефон набок»: прямо для того, кто держит его стоя */
+#turnHint{position:fixed;inset:0;z-index:200;background:#0a1414e0}
+.th-card{position:absolute;left:50%;top:50%;width:min(calc(var(--H) - 36px),340px);transform:translate(-50%,-50%) rotate(-90deg);background:#223638;border-radius:24px;padding:20px 18px 20px;text-align:center;display:flex;flex-direction:column;gap:11px;align-items:center}
+.th-card h2{font-size:28px}.th-card p{font-size:16px;line-height:1.35;color:var(--soft)}
+.th-phone{animation:thPhone 2.6s ease-in-out infinite}
+@keyframes thPhone{0%,22%{transform:rotate(0)}52%,86%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+
+.wide.slim body[data-page="2"] #main>.mt-3,.wide.slim body[data-page="3"][data-tab="0"] #main>.mt-3{grid-template-columns:minmax(0,1fr)}

@@ -18,6 +18,7 @@ export const REACH=1.12;           /* с какого расстояния до�
 export const LUNGE=1.9;            /* с такого расстояния удар ещё и сам подтягивает к врагу; дальше надо добежать */
 const BODY=.95;                    /* ближе бойцы не сходятся */
 export const DODGE_CD=1.25;
+const ROLL_T=.3,ROLL_L=2.1,STEER=.15;       /* уклонение: сколько длится, как далеко, и сколько времени после нажатия его ещё ведёт палец */
 export const LEAP=4.6;             /* докуда достаёт прыжок-удар */
 
 const TAU=Math.PI*2;
@@ -33,9 +34,9 @@ function place(f,x){
 export function makeSpace(b,seed=Math.floor(Math.random()*2**31)){
  place(b.p,-START);place(b.e,START);
  const F=field(b.rank||0,seed);
- b.space={F,stick:{x:0,y:0},goal:null,cam:null,zone:null,shots:[],hits:[],fx:[],calm:0,hpP:b.p.hp};
+ b.space={F,stick:{x:0,y:0},thumb:{x:0,y:0,at:-9},goal:null,cam:null,zone:null,shots:[],hits:[],fx:[],calm:0,hpP:b.p.hp};
  makeWild(b.space,seed);b.e.max=Math.round(b.e.max*FOE.hp);b.e.hp=b.e.max;
- b.dodgeCD=0;b.slow=0;
+ b.dodgeCD=0;b.slow=0;b.hush=0;b.wantDodge=null;
 }
 /* всё, во что можно упереться: укрытия, целые ящики и предметы на своих местах */
 export const blocks=sp=>sp.F.solids.concat(sp.crates,sp.balls);
@@ -58,7 +59,7 @@ export function engage(a,d,fn,o={}){
  if(a.rush&&!a.rush.to){a.rush.fns.push(fn);return}
  const g=toward(a,d);
  a.roll=null;a.chase=null;
- a.rush={d,fns:[fn],t:0,arc:o.arc||0,speed:o.speed||10,max:o.max||.62,dur:o.arc?clamp(g.l/9,.24,.62):0};
+ a.rush={d,fns:[fn],t:0,arc:o.arc||0,jump:!!o.jump,speed:o.speed||10,max:o.max||.62,dur:o.arc?clamp(g.l/9,.24,.62):0};
 }
 /* рывок в точку: сильный удар врага. По пути задевает только того, кто в опасной зоне */
 function charge(a,d,x,z,fn,o={}){
@@ -131,26 +132,74 @@ function screenDir(f,g,x,y){
  const cam=battle.space.cam,ux=cam===null?g.x:Math.cos(cam),uz=cam===null?g.z:-Math.sin(cam);
  return{x:-uz*x+ux*y,z:ux*x+uz*y};
 }
-/* ---------- уклонение ---------- */
-export function dodgeRoll(f,other,sx,sy){
- const g=toward(f,other),l=Math.hypot(sx,sy);let d;
- if(l>=.25)d=f.player?screenDir(f,g,sx/l,sy/l):{x:(-g.z*sx+g.x*sy)/l,z:(g.x*sx+g.z*sy)/l};
- else{                                               /* без направления — туда, где свободно и куда не бьют */
-  const z=battle.space.zone,S=blocks(battle.space);let best=-9;
-  for(let i=0;i<8;i++){
-   const a=i*TAU/8,x=Math.cos(a),q=Math.sin(a),nx=f.px+x*1.9,nz=f.pz+q*1.9,r=Math.hypot(nx,nz);
-   let v=Math.min(1.9,ray(S,f.px,f.pz,x,q,1.9,GIRTH-.1).d)-(r>RING?2:0)-Math.abs(x*g.x+q*g.z)*.35-(poolAt(battle.space.F,nx,nz)==='lava'?3:0);
-   if(z&&!inZone(z,{px:nx,pz:nz,dodge:0,py:0}))v+=1.5;
-   v+=Math.random()*.2;if(v>best){best=v;d={x,z:q}}
-  }
- }
- hop(f,d,1.9,.24);
- f.roll.dodge=true;f.dodge=.32;f.rush=null;f.chase=null;f.saved=false;
+/* куда показывает большой палец: сам стик или то, где он был только что (палец часто соскальзывает за миг до кнопки) */
+export function thumb(late=.2){
+ const sp=battle.space,s=sp.stick;if(Math.hypot(s.x,s.y)>=.2)return s;
+ return battle.time-sp.thumb.at<late?sp.thumb:null;
 }
-/* прыжок, когда враг далеко: просто перелететь вперёд, хоть через укрытие */
+/* палец на стике и куда он ведёт: 1 — прямо на врага, -1 — прочь от него; без пальца null */
+export function thumbTo(f,other){
+ const s=battle.space.stick,l=Math.hypot(s.x,s.y);if(l<.2)return null;
+ const g=toward(f,other),d=screenDir(f,g,s.x/l,s.y/l);return d.x*g.x+d.z*g.z;
+}
+/* палец ведёт в камень: герой не упирается и не дёргается, а плавно огибает его с той стороны, что ближе к пальцу */
+function slip(f,d){
+ let near=null,gap=.45,side=0;
+ for(const s of blocks(battle.space)){
+  if(s.off)continue;const x=s.x-f.px,z=s.z-f.pz,l=Math.hypot(x,z)||1e-3,R=s.r+GIRTH,g=l-R;if(g>=gap||x*d.x+z*d.z<=0)continue;
+  const c=(d.x*z-d.z*x)/l;if(Math.abs(c)*l>R)continue;                       /* мимо */
+  near={s,x:x/l,z:z/l};gap=g;side=Math.abs(c)<.2&&f.slipOn===s?f.slip:c>0?1:-1;
+ }
+ if(!near){f.slipOn=null;return d}
+ f.slipOn=near.s;f.slip=side;
+ const tx=near.z*side,tz=-near.x*side,w=smoothstep(1-Math.max(0,gap)/.45),x=d.x*(1-w)+tx*w,z=d.z*(1-w)+tz*w,l=Math.hypot(x,z)||1;
+ return{x:x/l,z:z/l};
+}
+/* бросок в камень: если рядом с пальцем (до 50°) есть свободный путь, лучше он */
+function around(f,d,len,g=null){
+ const S=blocks(battle.space),free=a=>{const x=Math.cos(a),z=Math.sin(a);return Math.min(len,ray(S,f.px,f.pz,x,z,len,GIRTH-.12).d)},a0=Math.atan2(d.z,d.x);
+ let best=free(a0),at=a0;if(best>len*.75)return d;
+ const foe=a=>g?Math.cos(a)*g.x+Math.sin(a)*g.z:0,was=Math.max(.1,foe(a0));                              /* огибая камень, не сворачивает к врагу */
+ for(const k of [.3,-.3,.6,-.6,.85,-.85]){const v=free(a0+k)-Math.abs(k)*.5-Math.max(0,foe(a0+k)-was)*3;if(v>best+.25){best=v;at=a0+k}}
+ return{x:Math.cos(at),z:Math.sin(at)};
+}
+/* ---------- уклонение ----------
+   Палец показывает — герой летит туда, куда показывает палец. Пальца нет — всегда прочь от врага, никогда к нему. */
+function escape(f,g){
+ const sp=battle.space,z=sp.zone,S=blocks(sp),away=Math.atan2(-g.z,-g.x);let best=-99,d=null;
+ for(let i=-4;i<=4;i++){
+  const a=away+i*.36,x=Math.cos(a),q=Math.sin(a),nx=f.px+x*ROLL_L,nz=f.pz+q*ROLL_L,r=Math.hypot(nx,nz);
+  let v=Math.min(ROLL_L,ray(S,f.px,f.pz,x,q,ROLL_L,GIRTH-.1).d)-Math.max(0,r-RING)*1.5-Math.abs(i)*.12-(poolAt(sp.F,nx,nz)==='lava'?3:0)+Math.random()*.15;
+  if(z&&!inZone(z,{px:nx,pz:nz,dodge:0,py:0}))v+=1.6;
+  if(v>best){best=v;d={x,z:q}}
+ }
+ return d;
+}
+export function dodgeRoll(f,other,sx,sy,held=true){
+ const g=toward(f,other);let l=Math.hypot(sx,sy);
+ /* палец только что отпустили, и вёл он к врагу: это был разбег, а не направление уклонения */
+ if(!held&&l){const q=screenDir(f,g,sx/l,sy/l);if(q.x*g.x+q.z*g.z>.2)l=0}
+ const d=l>=.2?around(f,screenDir(f,g,sx/l,sy/l),ROLL_L,g):escape(f,g);
+ hop(f,d,ROLL_L,ROLL_T);
+ Object.assign(f.roll,{dodge:true,age:0,led:l>=.2});f.dodge=.36;f.rush=null;f.chase=null;f.saved=false;
+}
+/* палец довернули в самый миг нажатия: пока бросок только начался, он идёт за пальцем */
+function steerRoll(f,other,dt){
+ const r=f.roll;r.age+=dt;if(!f.player||r.age>(r.jump?.12:STEER))return;
+ const s=battle.space.stick,l=Math.hypot(s.x,s.y);if(l<.35)return;
+ const q=screenDir(f,toward(f,other),s.x/l,s.y/l),d=r.jump?q:around(f,q,ROLL_L*.8,toward(f,other)),v=Math.hypot(r.x,r.z),same=(d.x*r.x+d.z*r.z)/v;if(same>.985)return;
+ if(same<.4){r.t=r.dur;if(r.dodge)f.dodge=Math.max(f.dodge,.34)}           /* развернулся: бросок начинается заново, полной длины */
+ r.x=d.x*v;r.z=d.z*v;r.led=true;
+}
+/* прыжок туда, куда показывает палец, хоть через укрытие; без пальца — вперёд, к врагу */
 export function leapAway(f,other){
- const s=battle.space.stick,g=toward(f,other),l=Math.hypot(s.x,s.y),d=l>.25?screenDir(f,g,s.x/l,s.y/l):g;
- f.chase=null;hop(f,d,3.4,.42,{arc:1.25});
+ const s=thumb(),g=toward(f,other),l=s?Math.hypot(s.x,s.y):0,d=l?screenDir(f,g,s.x/l,s.y/l):g;
+ f.rush=null;f.chase=null;hop(f,d,3.4,.42,{arc:1.25});f.roll.age=0;f.roll.jump=true;
+}
+/* палец ведёт не к врагу: прыжок должен идти за пальцем, а не бить */
+export function leapsAside(f,other){
+ const s=thumb();if(!s)return false;const l=Math.hypot(s.x,s.y),g=toward(f,other),d=screenDir(f,g,s.x/l,s.y/l);
+ return d.x*g.x+d.z*g.z<.6;
 }
 
 /* ---------- движение за кадр ---------- */
@@ -164,6 +213,7 @@ function softLand(f,k){
 const smoothstep=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 function stepRush(f,dt){
  const r=f.rush,sp=battle.space;r.t+=dt;
+ if(r.jump&&r.t<.13&&leapsAside(f,r.d)){leapAway(f,r.d);return}      /* прыжок-удар: палец довернули в сторону */
  const g=toward(f,r.d),ox=f.px,oz=f.pz;let done=false,ok=false;
  if(r.to){
   const k=Math.min(1,r.t/r.dur);
@@ -202,15 +252,19 @@ export function moveFighter(f,other,dt){
  f.dodge=Math.max(0,f.dodge-dt);f.might=Math.max(0,f.might-dt);
  if(out){if(f.rush){f.rush=null;f.py=0;if(sp.zone&&!f.player)sp.zone=null}f.windE=0;f.chase=null}
  if(f.rush){stepRush(f,dt);clampRing(f);return}
- let vx=0,vz=0,face=0,free=false,run=g.l>3,arc=0,slam=null;
+ let vx=0,vz=0,face=null,free=false,run=g.l>3,arc=0,slam=null,quick=0;
  if(f.roll){
-  const r=f.roll;vx=r.x;vz=r.z;r.t-=dt;arc=r.arc;slam=r.slam;
+  const r=f.roll;if(r.dodge||r.jump){steerRoll(f,other,dt);face=yawOf(r.x,r.z);quick=26}
+  vx=r.x;vz=r.z;r.t-=dt;arc=r.arc;slam=r.slam;
   if(arc)f.py=Math.max(0,Math.sin(clamp(1-r.t/r.dur,0,1)*Math.PI))*arc;
   if(r.t<=0){f.roll=null;f.py=0}
  }else if(!out){
   const l=Math.hypot(sp.stick.x,sp.stick.y),auto=!f.player||b.af&&!l&&!sp.goal;let d=null,k=1;
   if(f.player&&l){                                    /* стик */
-   d=screenDir(f,g,sp.stick.x/Math.max(1,l),sp.stick.y/Math.max(1,l));k=Math.min(1,l);sp.goal=null;f.chase=null;free=g.l>3.2;
+   d=screenDir(f,g,sp.stick.x/Math.max(1,l),sp.stick.y/Math.max(1,l));k=Math.min(1,l);sp.goal=null;f.chase=null;
+   {const n=slip(f,d);k*=Math.hypot(d.x,d.z);d=n}f.bump=0;
+   /* корпус смотрит туда, куда бежит; к врагу поворачивается, только если идёт прямо на него или бьёт */
+   free=!(f.action>0)&&(g.l>3.2||d.x*g.x+d.z*g.z<.8);
   }else if(f.chase){                                  /* нажал «Атаку» издалека: добежать и ударить */
    if((f.chase.t-=dt)<=0)f.chase=null;
    else if(inReach(f,other)){const fn=f.chase.fn;f.chase=null;fn()}
@@ -224,7 +278,7 @@ export function moveFighter(f,other,dt){
   if(d&&(d.x||d.z)){
    /* упёрся в ящик или камень: чуть в сторону, чтобы соскользнуть */
    if(f.bump>0){f.bump-=dt;const c=Math.cos(.9*f.orbit),s=Math.sin(.9*f.orbit);d={x:d.x*c-d.z*s,z:d.x*s+d.z*c}}
-   const v=moveSpeed(f,run)*k;vx=d.x*v;vz=d.z*v;face=free?yawOf(d.x,d.z):0;
+   const v=moveSpeed(f,run)*k;vx=d.x*v;vz=d.z*v;face=free?yawOf(d.x,d.z):null;
   }
  }
  const pool=f.py<.1?poolAt(sp.F,f.px,f.pz):'';
@@ -251,13 +305,14 @@ export function moveFighter(f,other,dt){
     а при замахе и оглушении стоит как стоял */
  if(f.hp>0){
   const z=sp.zone;
-  if(f.player)turnTo(f,face||yawOf(g.x,g.z),12,dt);
-  else if(f.stun<=0){if(z){if(!z.locked){aim(z,f,other);turnTo(f,z.yaw,14,dt)}}else turnTo(f,face||yawOf(g.x,g.z),face?8:3.6,dt)}
+  if(f.player)turnTo(f,face??yawOf(g.x,g.z),quick||12,dt);
+  else if(f.stun<=0){if(z){if(!z.locked){aim(z,f,other);turnTo(f,z.yaw,14,dt)}}else turnTo(f,face??yawOf(g.x,g.z),face!==null?quick||8:3.6,dt)}
  }
 }
 export function stepSpace(dt){
  const b=battle,sp=b.space,z=sp.zone;
- b.dodgeCD=Math.max(0,b.dodgeCD-dt);
+ b.dodgeCD=Math.max(0,b.dodgeCD-dt);b.hush=Math.max(0,b.hush-dt);
+ if(Math.hypot(sp.stick.x,sp.stick.y)>=.2){sp.thumb.x=sp.stick.x;sp.thumb.y=sp.stick.y;sp.thumb.at=b.time}
  if(z&&!z.fire){
   if(b.telegraph<=0)sp.zone=null;                     /* удар сорван парированием или оглушением */
   else if(!z.locked&&b.telegraph<=z.lock)z.locked=true;

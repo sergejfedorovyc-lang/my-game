@@ -22,7 +22,7 @@ import { currentStats, getItem, hasSlot, league, mutationCount, partEffectMult, 
 import { btn, modal, toast } from '../ui/dom.js';
 import { updateHeader } from '../ui/header.js';
 import { battle, setBattle } from '../ui/state.js';
-import { DODGE_CD, LEAP, REACH, above, behind, chase, dodgeRoll, engage, hop, hopBack, inReach, inZone, leapAway, makeSpace, moveFighter, openZone, releaseZone, sees, shove, stepSpace, toward } from './space.js';
+import { DODGE_CD, LEAP, REACH, above, behind, chase, dodgeRoll, engage, hop, hopBack, inReach, inZone, leapAway, leapsAside, makeSpace, moveFighter, openZone, releaseZone, sees, shove, stepSpace, thumb, thumbTo, toward } from './space.js';
 import { breakAway, choose, stung, uneasy } from './brain.js';
 import { MIGHT, hitToy, sendBack, toyNear } from './wild.js';
 import { BULK, EDGE, FOE, LIMIT, MINUTE, OVERTIME, ROAM, SERUM_CD, SIDE, over } from './pace.js';
@@ -544,7 +544,7 @@ export function strike(a,d,mult=1,opts={}){
  if(a.id===0&&d.id===1)damage*=1.32;
  if(a.id===1&&d.id===2)damage*=1.08;
  damage*=1-(DE.taken||0);
- const back=b.space&&behind(a,d);if(back)damage*=BACKSTAB;
+ const back=b.space&&a.player&&behind(a,d);if(back)damage*=BACKSTAB;
  if(a.counter>0){a.counter=0;damage*=COUNTER;floating(a,T('КОНТРУДАР','КОНТРУДАР','COUNTER'),Y,1.25);if(!opts.noCrit)b.hitstop=Math.max(b.hitstop||0,.09)}
  damage=Math.max(1,Math.round(damage));
  {const ab=Math.min(d.bar,damage);d.bar-=ab;d.hp-=damage-ab}      /* сначала тратится костяной щит */
@@ -640,15 +640,23 @@ export function dash(a,d){
 }
 /* нажатие чуть раньше времени не пропадает: удар или прыжок сработает сам, как только герой будет готов */
 const EARLY=.3;
-function early(p,f){
+function early(p,f,win=EARLY,self=battle.af){
  const b=battle,left=Math.max(p.cd,p.stun);
  if(p.hp<=0||left<=0)return false;
- if(left<=EARLY&&!b.af)b.next={f,t:EARLY+.05};
+ if(left<=win&&!self)b.next={f,t:win+.05};
  return true;
 }
+/* удар «сам»: авто-бой или палец, который держит «Атаку». Он не отменяет уклонение и не тянет героя к врагу, когда палец ведёт прочь */
+function holdBack(p,e){
+ const b=battle;if(!b.space)return false;
+ if(b.hush>0||p.roll?.dodge)return true;
+ const k=thumbTo(p,e);return k!==null&&k<.35&&(b.time-(b.dodgedAt??-9)<1.3||toward(p,e).l>REACH+.35);      /* уклонился и всё ещё ведёт прочь: ждёт, даже если враг рядом */
+}
+export const attackHeld=()=>{const b=battle;if(b&&!b.ended&&!b.transition&&!b.next&&!holdBack(b.p,b.e))combatAttack()};
 export function combatAttack(charge=0){
  const b=battle;if(!b||b.ended||b.transition)return;
  const p=b.p,e=b.e;
+ if(p.roll?.dodge&&p.hp>0){b.next={f:()=>combatAttack(charge),t:.4};return}      /* сначала уклонение до конца, потом удар */
  if(p.hp<=0||early(p,combatAttack))return;
  if(b.space&&!p.rush&&!inReach(p,e)){
   /* врага не достать: ударить по ящику или камню рядом, а если их нет — бежать к врагу и ударить, добежав */
@@ -689,19 +697,19 @@ export const JUMP_CD=1.15;
 export function combatJump(){
  const b=battle;if(!b||b.ended||b.transition)return;
  const p=b.p,e=b.e;
- if(p.hp<=0||early(p,combatJump))return;
+ if(p.hp<=0||early(p,combatJump,b.space?b.af?.85:.65:EARLY,!b.space&&b.af))return;
  const far=b.space&&toward(p,e).l>LEAP;
  p.cd=JUMP_CD/effectiveSpeed(p);
  p.guard=Math.max(p.guard,.25);
  if(!b.space)p.x=clamp(p.x+46,38,322);
  SFX.whoosh(1);haptic('light');
- if(far){b.log=T('Прыжок','Стрибок','Leap');leapAway(p,e);return}       /* далеко: просто перелететь, хоть через камень */
+ if(far||b.space&&leapsAside(p,e)){b.log=T('Прыжок','Стрибок','Leap');b.hush=Math.max(b.hush,.55);leapAway(p,e);return}       /* далеко или палец ведёт в сторону: просто перелететь, хоть через камень */
  b.log=T('Прыжок-удар','Стрибок-удар','Leap strike');
  engage(p,e,()=>{
   if(b.space)p.action=.24;
   strike(p,e,1.35,{sure:false,push:.8});
   b.hitstop=Math.max(b.hitstop||0,.04);
- },{arc:1.15});
+ },{arc:1.15,jump:true});
 }
 /* ---------- только в объёмном бою ---------- */
 export const BACKSTAB=1.25;
@@ -717,11 +725,14 @@ function dodged(d){
 }
 export function combatDodge(x,y){
  const b=battle;if(!b?.space||b.ended||b.transition)return;
- const p=b.p;
- if(b.dodgeCD>0||p.stun>0||p.hp<=0)return;
- b.dodgeCD=DODGE_CD;
- const s=b.space.stick;
- dodgeRoll(p,b.e,x??s.x,y??s.y);
+ const p=b.p;if(p.hp<=0)return;
+ if(b.dodgeCD>0||p.stun>0){                       /* нажал чуть раньше времени: уклонится, как только сможет */
+  if(Math.max(b.dodgeCD,p.stun)<=.35)b.wantDodge={x,y,t:.4};return;
+ }
+ b.dodgeCD=DODGE_CD;b.dodgedAt=b.time;b.wantDodge=null;
+ b.next=null;b.hush=.75;                          /* удар, нажатый до уклонения, больше не бросает героя на врага */
+ const s=thumb();
+ dodgeRoll(p,b.e,x??s?.x??0,y??s?.y??0,x!==undefined||s===b.space.stick);
  SFX.whoosh(-1);haptic('light');
  b.log=T('Уклонение','Ухиляння','Dodge');
 }
@@ -960,9 +971,11 @@ export function updateBattle(dt){
     b.afSee.t-=.12;
    }else if(!b.space?.zone)b.afSee=null;
    const see=b.afSee?.go&&b.afSee.t<=0;
-   if(b.space&&uneasy(p)&&p.stun<=0){if(b.dodgeCD<=0&&Math.random()<.3)combatDodge(0,0)}
+   const led=b.space&&thumbTo(p,e)!==null;                       /* палец на стике: ногами правит игрок, авто-бой только бьёт */
+   if(b.space&&!led&&uneasy(p)&&p.stun<=0){if(b.dodgeCD<=0&&Math.random()<.3)combatDodge(0,0)}
    else if(b.telegraph>0&&see&&b.parryCD<=0&&p.stun<=0)combatParry();
-   else if(see&&b.space?.zone?.locked&&b.dodgeCD<=0&&inZone(b.space.zone,p))combatDodge(0,0);
+   else if(!led&&see&&b.space?.zone?.locked&&b.dodgeCD<=0&&inZone(b.space.zone,p))combatDodge(0,0);
+   else if(b.space&&b.next||holdBack(p,e)){/* уклонился или уходит: на врага не бросается */}
    else if(b.space&&p.mood?.item&&p.adr<100&&toward(p,e).l>2.2){/* бежит за находкой */}
    else if(p.cd<=0&&p.stun<=0){
     if(b.mutCD<=0&&p.hp/p.max<.45&&S.slots.some((id,i)=>hasSlot(i)&&getItem(id)?.q>0)){b.slot=S.slots.findIndex((id,i)=>hasSlot(i)&&getItem(id)?.q>0);combatMutate()}
@@ -994,9 +1007,10 @@ export function updateBattle(dt){
  }
  updateFighter(p,e,dt);updateFighter(e,p,dt);
  if(b.space)stepSpace(dt);
+ if(b.wantDodge){const w=b.wantDodge;if((w.t-=dt)<=0)b.wantDodge=null;else if(b.dodgeCD<=0&&p.stun<=0)combatDodge(w.x,w.y)}
  if(b.next){
-  b.next.t-=dt;
-  if(p.cd<=0&&p.stun<=0){const f=b.next.f;b.next=null;f()}else if(b.next.t<=0)b.next=null;
+  if(!p.roll?.dodge)b.next.t-=dt;
+  if(p.cd<=0&&p.stun<=0&&!p.roll?.dodge){const f=b.next.f;b.next=null;f()}else if(b.next.t<=0)b.next=null;
  }
 
  if(p.hp<=0||e.hp<=0){

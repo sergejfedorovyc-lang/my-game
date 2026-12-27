@@ -7,7 +7,7 @@
 <meta name="viewport"
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#142324">
-<meta name="genesis-release" content="1798403882">
+<meta name="genesis-release" content="1798404259">
 <title>GENESIS: Bio Arena</title>
 
 <!-- запуск: скрипт Telegram, проверка версии, запас моделей, старт js/main.js -->
@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/battle.css">
 <link rel="stylesheet" href="css/battle3d.css">
 <link rel="stylesheet" href="css/voice.css">
+<link rel="stylesheet" href="css/wide.css">
 <!-- модули: список пишет node tools/release.mjs, руками не править -->
 <link rel="modulepreload" href="js/main.js">
 <link rel="modulepreload" href="js/art/capsule.js">
@@ -33,6 +34,7 @@
 <link rel="modulepreload" href="js/render3d/quality.js">
 <link rel="modulepreload" href="js/core/save.js">
 <link rel="modulepreload" href="js/core/telegram.js">
+<link rel="modulepreload" href="js/core/shape.js">
 <link rel="modulepreload" href="js/core/utils.js">
 <link rel="modulepreload" href="js/ui/state.js">
 <link rel="modulepreload" href="js/data/evolution.js">
@@ -94,13 +96,14 @@
 <link rel="modulepreload" href="js/game/ads.js">
 <link rel="modulepreload" href="js/ui/pad3d.js">
 <link rel="modulepreload" href="js/events.js">
+<link rel="modulepreload" href="js/ui/turnhint.js">
 <!-- /модули -->
 <style>
 /* строка загрузки: видна через 2 секунды даже без скриптов, main.js убирает её, когда игра запустилась */
-#bootPic{min-height:70vh;display:flex;align-items:center;justify-content:center}
-#bootHero{width:min(64vw,260px);height:auto}
+#bootPic{min-height:calc(var(--H,100vh)*.7);display:flex;align-items:center;justify-content:center}
+#bootHero{width:min(calc(var(--W,100vw)*.64),calc(var(--H,100vh)*.62),260px);height:auto}
 #bootHero:not([src]){visibility:hidden}
-#bootHint{position:fixed;inset:0;top:52vh;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;padding:24px;text-align:center;color:#c3d1cb;font:16px/1.5 SofiaS,sans-serif;z-index:999;pointer-events:none;opacity:0;animation:bootHint .4s 2s forwards}
+#bootHint{position:fixed;inset:0;top:calc(var(--H,100vh)*.52);display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;padding:24px;text-align:center;color:#c3d1cb;font:16px/1.5 SofiaS,sans-serif;z-index:999;pointer-events:none;opacity:0;animation:bootHint .4s 2s forwards}
 #bootHint.stuck{top:0;background:#142324;color:#f2f5ee;pointer-events:auto;opacity:1;animation:none}
 #bootHint button{padding:12px 26px;border:0;border-radius:14px;background:#ff9a2e;color:#221302;font:700 17px SofiaS,sans-serif}
 @keyframes bootHint{to{opacity:1}}

@@ -18,6 +18,37 @@ function keep(st,k,v){try{var s=W[st];if(v===undefined)return s.getItem(k);s.set
 var ls=function(k,v){return keep('localStorage',k,v)},ss=function(k,v){return keep('sessionStorage',k,v)};
 function limit(p,ms,def){return Promise.race([p.catch(function(){return def}),new Promise(function(ok){setTimeout(ok,ms,def)})])}
 
+/* ---------- форма экрана ----------
+   Главный вид игры — лёжа, 16:9. Браузер и Telegram не дают странице повернуть телефон самой, поэтому:
+   телефон лежит (автоповорот включён) — рисуем как есть; телефон стоит — вся страница рисуется повёрнутой на 90°,
+   и игрок просто кладёт телефон набок. Повернулся сам экран — поворот страницы снимается, бой не прерывается.
+   «Стоя» в настройках возвращает прежний вид. На компьютере и планшете ничего не поворачивается.
+   Внутри игры все размеры берутся отсюда: --W и --H, классы wide (лёжа), tall (стоя), turn (страница повёрнута). */
+var root=D.documentElement,G=W.__shape={turn:false,wide:false,W:0,H:0,mode:ls('genesis_screen')==='tall'?'tall':'wide',tg:null};
+G.phone=function(){
+ var t=W.Telegram&&W.Telegram.WebApp,p=t&&t.platform||'';
+ if(/^(ios|android)/.test(p))return true;
+ if(/^(tdesktop|macos|unigram)/.test(p))return false;
+ try{return W.matchMedia('(pointer:coarse)').matches&&W.matchMedia('(hover:none)').matches}catch(e){return false}
+};
+/* h — высота, которую сообщил Telegram; без неё берём высоту окна */
+G.fit=function(h){
+ var vw=Math.round(W.innerWidth||360),inner=Math.round(W.innerHeight||W.visualViewport&&W.visualViewport.height||640);
+ if(h>0)G.tg={w:vw,h:Math.round(h)};
+ var vh=inner,q=G.tg;if(q&&q.w===vw&&q.h<=inner+1&&q.h>=inner-140)vh=Math.min(inner,q.h);
+ var turn=G.mode==='wide'&&vh>vw*1.05&&vw<=600&&G.phone(),w=turn?vh:vw,H=turn?vw:vh,wide=w>=H*1.2;
+ var same=G.turn===turn&&G.wide===wide&&G.W===w&&G.H===H;
+ G.turn=turn;G.wide=wide;G.W=w;G.H=H;if(same)return;
+ var c=root.classList,set=function(n,on){on?c.add(n):c.remove(n)};
+ set('turn',turn);set('wide',wide);set('tall',!wide);set('low',wide&&H<=350);set('big',wide&&H>=620);set('slim',wide&&w<700);
+ [345,350,360,374].forEach(function(n){set('mw'+n,!wide&&w<=n)});[560,600,690].forEach(function(n){set('mh'+n,!wide&&H<=n)});set('nw560',w>=560);
+ root.style.setProperty('--W',w+'px');root.style.setProperty('--H',H+'px');
+ try{W.dispatchEvent(new Event('shape'))}catch(e){}
+};
+G.set=function(m){G.mode=m==='tall'?'tall':'wide';ls('genesis_screen',G.mode);G.fit()};
+G.fit();W.addEventListener('resize',function(){G.fit()});if(W.visualViewport)W.visualViewport.addEventListener('resize',function(){G.fit()});
+W.addEventListener('orientationchange',function(){setTimeout(G.fit,60);setTimeout(G.fit,400)});
+
 /* ---------- скрипт Telegram ---------- */
 var tgDone=new Promise(function(ok){
  var s=D.createElement('script'),slow=ls('genesis_tg')==='slow';

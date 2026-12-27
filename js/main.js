@@ -23,6 +23,7 @@ import { labStart, mountTreeStage, sheetLook } from './ui/tree.js';
 import { fullLook, hasTree } from './game/evo.js';
 import { geneSheetLook } from './ui/genome.js';
 import { render, timerText, updateView } from './ui/views.js';
+import { turnHint } from './ui/turnhint.js';
 
 /* ============================================================
    GENESIS // BIO ARENA — точка входа.
@@ -43,6 +44,8 @@ const lostFight=settleFight();                    /* игру закрыли п�
 refreshDay();recoverEnergy();auctionTick();save();
 setInterval(adTick,250);
 initEvents();
+/* телефон повернули: экран перекладывается, бой идёт дальше */
+window.addEventListener('shape',()=>{turnHint();if(!battle&&window.__booted)render()});
 /* окно мутации закрылось: 3D-холст возвращается на экран древа */
 document.addEventListener('evo-sheet-closed',()=>{if(page===1&&evoTab<2&&!battle)mountTreeStage()});
 
@@ -145,5 +148,6 @@ render(true);
 if(lostFight!==null)toast(T('Прошлый бой прерван и засчитан как поражение','Попередній бій перервано й зараховано як поразку','The last fight was interrupted and counts as a defeat')+(lostFight?T(`, −${lostFight} рейтинга`,`, −${lostFight} рейтингу`,`, −${lostFight} rating`):''));
 requestAnimationFrame(frame);
 window.__booted=true;document.getElementById('bootHint')?.remove();   /* медленный интернет: игра всё же загрузилась, подсказку убираем */
+turnHint();
 /* гусь из Blender подгружается в фоне; когда готов — перерисовываем экран */
 if(use3D())loadAssets([S.selected]).then(()=>{if(!battle)warmFoe()});

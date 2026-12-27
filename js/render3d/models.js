@@ -18,7 +18,7 @@ import { movesFrame, movesPre } from './moves.js';
 import { SMALL_TEX } from './quality.js';
 import { FRAME, HERO_KEYS, pic } from '../art/pics.js';
 import { loadGLB } from './glb.js';
-import { attachEvo, evoAsset, evoDispose, evoFrame, evoPre, evoReady, evoSkip, evoTint } from './evo3d.js';
+import { attachEvo, evoAsset, evoCool, evoDispose, evoFrame, evoPre, evoReady, evoSkip, evoTint } from './evo3d.js';
 import { attachGenes, geneAsset, geneDispose, geneFrame, geneReady, geneTint, hasGenes, onlyEvo } from './gene3d.js';
 import { clone as skeletonClone } from '../vendor/addons/SkeletonUtils.js';
 export { gearList };
@@ -317,6 +317,7 @@ async function unpackPics(g){
 function coolDown(k){
  const g=ASSETS[k];if(!g)return;
  for(const t of skinTex(g))t.dispose();
+ g.scene.traverse(o=>o.geometry?.dispose());evoCool(k);
  if(!g.pics?.length||!g.pics.every(e=>e.bmp)||PENDING[k])return;
  for(const e of g.pics)e.src.data.close();
  COLD[k]=g;ASSETS[k]=null;

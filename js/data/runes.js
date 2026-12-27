@@ -30,7 +30,7 @@ export const SYNERGIES=[
  {donor:0,need:2,bonus:'blood',n:['Кровопускание','Кровопускання','Bloodletting'],d:['Кровотечения сильнее ещё на 25%','Кровотечі сильніші ще на 25%','Bleeding another 25% stronger']},
  {donor:1,need:2,bonus:'ice',n:['Панцирь','Панцир','Carapace'],d:['10% урона отражается в атакующего','10% шкоди відбивається в нападника','10% damage reflected']},
  {donor:2,need:2,bonus:'wind',n:['Скольжение','Ковзання','Glide'],d:['Первый удар боя всегда критический','Перший удар бою завжди критичний','First strike always crits']},
- {donor:3,need:2,bonus:'iron',n:['Регенерация','Регенерація','Regeneration'],d:['+0,3% здоровья в секунду','+0,3% здоровʼя за секунду','+0.3% health per second']},
+ {donor:3,need:2,bonus:'iron',n:['Регенерация','Регенерація','Regeneration'],d:['Лечит понемногу весь бой','Лікує потроху весь бій','Heals a little all fight long']},
  {donor:4,need:2,bonus:'luck',n:['Двойная добыча','Подвійний видобуток','Double Loot'],d:['+3% к шансу добычи','+3% до шансу здобичі','+3% loot chance']},
  {donor:5,need:2,bonus:'rage',n:['Ярость','Лють','Fury'],d:['Сердце берсерка бьётся уже при 45% здоровья','Серце берсерка бʼється вже при 45% здоровʼя','Berserker Heart kicks in at 45% health']},
  {donor:6,need:2,bonus:'plague',n:['Чума','Чума','Plague'],d:['Отравленный почти не лечится, яд дольше на 2 сек.','Отруєний майже не лікується, отрута довша на 2 сек.','Poisoned foes barely heal, poison lasts 2s longer']},

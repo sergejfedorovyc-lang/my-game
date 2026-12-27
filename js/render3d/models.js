@@ -764,8 +764,9 @@ export function damageHero(root,hpFrac,scene,push=1){
   debris.push({obj:bone,vx:push*(.8+Math.random()),vy:2.6,vz:(Math.random()-.5),rx:9,rz:7,ground:null,life:0});
  }
 }
-export function updateDebris(dt,groundY){
+export function updateDebris(dt,ground){
  for(const d of debris){
+  const groundY=typeof ground==='function'?ground(d.obj.position.x,d.obj.position.z):ground;
   d.life+=dt;
   if(d.ground!==null)continue;
   d.vy-=9.5*dt;

@@ -147,7 +147,7 @@ export function normalizeSave(raw){
  const owned=Array.isArray(d.runeOwned)?d.runeOwned.filter(id=>own(RUNE_BY_ID,id)):[];
  d.runeOwned=[...new Set([...owned,...d.runes.filter(Boolean)])];
  d.skinOwned=arr(d.skinOwned,HEROES.length).map((v,i)=>(Math.round(num(v,0))&7)|1|(1<<d.skin[i]));
- d.music=d.music!==false;d.autofight=!!d.autofight;d.fight3d=d.fight3d!==false;if(!['auto','high','mid','low'].includes(d.gfx))d.gfx='auto';d.tips3d=Math.min(2,Math.max(0,Math.round(num(d.tips3d,0))));
+ d.music=d.music!==false;d.autofight=!!d.autofight;d.fight3d=d.fight3d!==false;if(!['auto','high','mid','low'].includes(d.gfx))d.gfx='auto';d.tips3d=Math.min(5,Math.max(0,Math.round(num(d.tips3d,0))));
  d.energyCap=ENERGY_CAP;
  d.messages=(Array.isArray(d.messages)?d.messages.slice(-6):[]).map(m=>text(m,120)).filter(Boolean);
  d.contracts=(Array.isArray(d.contracts)?d.contracts.slice(0,3):[]).map(cleanDeal);

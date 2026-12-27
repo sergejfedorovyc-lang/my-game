@@ -1,6 +1,7 @@
 /* ============================================================
    Экран объёмного боя: арена на весь экран, слева стик, справа кнопки.
    Стик появляется там, куда лёг палец. Короткий взмах — уклонение.
+   Короткое касание земли — герой бежит туда сам в обход камней, касание врага — удар.
    Кнопки срабатывают от касания, а не от отпускания: так их можно
    нажимать, пока другой палец держит стик.
    ============================================================ */
@@ -10,8 +11,10 @@ import { S } from '../core/save.js';
 import { $ } from '../core/utils.js';
 import { use3D } from '../render3d/scenes.js';
 import { combatDodge } from '../battle/engine.js';
+import { pointAt } from '../render3d/arena3d.js';
 import { fullPad } from '../game/goals.js';
 import { getItem, hasSlot } from '../game/rules.js';
+import { goTo } from '../battle/space.js';
 import { battle } from './state.js';
 
 /* объёмный бой: включён в настройке боя, нужен WebGL. В адресе: ?fight=3d или ?fight=old */
@@ -23,6 +26,13 @@ export function fight3D(){
 const ROLL='<path d="M4 15a8 8 0 1 1 3 4"/><path d="M4 21v-6h6"/>',LEAP='<path d="M4 19c1-9 6-13 14-11"/><path d="M14 4l5 4-4 5"/><path d="M4 21h7"/>',CROSS='<path d="M5 4l12 12M19 4L7 16M4 20l3-3M20 20l-3-3"/>';
 const svg=(d,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const key=(a,pic,label,extra='')=>`<button data-a="${a}" class="combat-btn k3 ${a}${a==='autofight'&&S.autofight?' active':''}"><div class="cd" id="cd-${a}"></div>${pic}<span>${label}</span>${extra}</button>`;
+/* первые три боя: по одной подсказке. Счёт идёт с 2, чтобы их увидели и те, кто играл на прежней арене */
+const TIPS=()=>[
+ [T('Палец слева: бегай по полю','Палець зліва: бігай полем','Left thumb: run around the field'),T('Коснись земли, и герой добежит туда сам. Держи «Атаку», и он догонит врага.','Торкнися землі, і герой добіжить туди сам. Тримай «Атаку», і він наздожене ворога.','Tap the ground and your hero runs there. Hold Attack and it chases the foe.')],
+ [T('Прячься за камнями','Ховайся за камінням','Hide behind rocks'),T('Красное на земле: сюда придёт сильный удар. Укрытие его остановит, а враг врежется и застынет.','Червоне на землі: сюди прийде сильний удар. Укриття його зупинить, а ворог вріжеться й завмре.','Red on the ground: a heavy strike lands here. Cover stops it, and the foe crashes and is stunned.')],
+ [T('Бей по предметам с белым кольцом','Бий по предметах із білим кільцем','Hit things with a white ring'),T('Они летят во врага. Световые столбы лечат, заряжают ульту и дают силу: успей первым.','Вони летять у ворога. Світлові стовпи лікують, заряджають ульту й дають силу: встигни першим.','They fly at the foe. Light beams heal, charge your ult and give might: get there first.')]
+];
+function tip3(){const q=TIPS()[Math.max(2,S.tips3d||0)-2];return q?`<div class="tip3" id="tip3"><b>${q[0]}</b><span>${q[1]}</span></div>`:''}
 export function pad3D(){
  const all=fullPad(),serum=[0,1].some(i=>hasSlot(i)&&getItem(S.slots[i])?.q>0);       /* лишних кнопок в бою нет: сыворотка — только если она есть */
  return `
@@ -55,12 +65,12 @@ export function pad3D(){
   ${key('dodge',svg(ROLL,22),T('Уклон','Ухил','Dodge'))}
   ${key('attack',icon('claw',36),T('Атака','Атака','Attack'))}
  </div>
- ${S.tips3d>=2?'':`<div class="tip3" id="tip3"><b>${T('Палец слева: ходить вокруг врага','Палець зліва: ходити навколо ворога','Left thumb: move around the foe')}</b><span>${T('Красное на земле: туда придёт сильный удар. Уйди вбок или нажми «Отбить».','Червоне на землі: туди прийде сильний удар. Відійди вбік або натисни «Відбити».','Red on the ground: a heavy strike lands there. Step aside or press Parry.')}</span></div>`}
+ ${tip3()}
  </div>`;
 }
 export function bindPad(){
  const root=document.querySelector('.battle-screen.b3d'),stick=$('stick3');if(!root||!stick)return;
- S.tips3d=Math.min(2,(S.tips3d||0)+1);
+ S.tips3d=Math.min(5,Math.max(2,S.tips3d||0)+1);
  const knob=stick.firstElementChild,RAD=46;let hold=0,holdId=null,id=null,x0=0,y0=0,t0=0;
  const put=(x,y)=>{if(battle?.space){battle.space.stick.x=x;battle.space.stick.y=y}};
  const show=(dx,dy)=>{knob.style.transform=`translate(${dx}px,${dy}px)`};
@@ -85,6 +95,11 @@ export function bindPad(){
   if(e.pointerId!==id)return;id=null;
   const dx=e.clientX-x0,dy=e.clientY-y0;
   if(e.type==='pointerup'&&e.timeStamp-t0<230&&Math.hypot(dx,dy)>26)combatDodge(dx,-dy);     /* взмах */
+  else if(e.type==='pointerup'&&e.timeStamp-t0<260&&Math.hypot(dx,dy)<12&&battle?.space&&!battle.ended){
+   const q=pointAt(e.clientX,e.clientY);
+   if(q?.foe)document.dispatchEvent(new CustomEvent('combat-tap',{detail:{a:'attack',v:''}}));
+   else if(q)goTo(q.x,q.z);
+  }
   put(0,0);show(0,0);stick.classList.remove('on');stick.style.left=stick.style.top='';
  };
  root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);

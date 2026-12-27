@@ -24,5 +24,5 @@ async function ready(){
  const free=()=>!battle&&!overlayOpen&&page===0&&!document.hidden&&S.selected===me;
  if(!heroReady(h.id,look)||!free()){calm.fn=ready;return}
  /* бойцы те же, что соберёт beginBattle; если что-то разошлось, бой просто соберёт их сам */
- await prepareArena(combatant(me,true),combatant(h.id,false,Math.min(5,league()+h.seed%2),foeOf(h)),S.skin,free);
+ await prepareArena(combatant(me,true),combatant(h.id,false,Math.min(5,league()+h.seed%2),foeOf(h)),S.skin,free,h.seed);
 }

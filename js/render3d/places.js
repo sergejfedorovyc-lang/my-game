@@ -30,12 +30,12 @@ export const PLACES=[
 export const placeName=n=>T(...PLACES[n%PLACES.length].n);
 
 /* ---------- кисти ---------- */
-const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
-const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-const texOf=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
+export const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+export const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+export const texOf=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
 /* картинки одного места общие у главного экрана и арены; сменилась лига — прежние освобождаем */
 const kept=new Map();let keptId='';
-function once(p,name,make){
+export function once(p,name,make){
  if(keptId!==p.id){for(const t of kept.values())t.dispose();kept.clear();keptId=p.id}
  if(!kept.has(name)){const t=make();t.userData.kept=true;kept.set(name,t)}
  return kept.get(name);
@@ -53,8 +53,8 @@ function ridge(x,W,y,amp,step,rnd,fill,base,sharp=false){
  x.lineTo(W,base);x.closePath();x.fillStyle=fill;x.fill();
 }
 /* небо и дали: горизонт на HOR высоты картинки */
-const HOR=.72;
-function panorama(p){
+export const HOR=.72;
+export function panorama(p){
  const W=2048,H=512,c=canvas(W,H),x=c.getContext('2d'),rnd=rng(p.id.length*977+p.id.charCodeAt(0)),hy=H*HOR;
  const g=x.createLinearGradient(0,0,0,hy);g.addColorStop(0,p.sky[0]);g.addColorStop(.55,p.sky[1]);g.addColorStop(1,p.sky[2]);x.fillStyle=g;x.fillRect(0,0,W,H);
  {const gx=p.glow[0]*W;for(const s of [-W,0,W]){const q=x.createRadialGradient(gx+s,hy*.62,8,gx+s,hy*.62,430);q.addColorStop(0,p.glow[1]);q.addColorStop(.09,p.glow[1]+'cc');q.addColorStop(1,p.glow[1]+'00');x.fillStyle=q;x.fillRect(0,0,W,H)}}
@@ -75,7 +75,7 @@ function panorama(p){
  const t=texOf(c);t.wrapS=THREE.RepeatWrapping;return t;
 }
 /* земля: пятна трёх тонов, камешки, травинки. Плитка сходится со всех сторон */
-function soil(tone,kind,seed){
+export function soil(tone,kind,seed){
  const W=512,c=canvas(W,W),x=c.getContext('2d'),rnd=rng(seed);x.fillStyle=tone[0];x.fillRect(0,0,W,W);
  const wrap=(px,py,r,fn)=>{for(const a of [-W,0,W])for(const b of [-W,0,W])if(px+a>-r&&px+a<W+r&&py+b>-r&&py+b<W+r)fn(px+a,py+b)};
  for(let i=0;i<90;i++){const r=26+rnd()*70,col=tone[1+(i&1)],al=.10+rnd()*.16;wrap(rnd()*W,rnd()*W,r,(a,b)=>{const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,col);g.addColorStop(1,col+'00');x.globalAlpha=al*2;x.fillStyle=g;x.fillRect(a-r,b-r,r*2,r*2)})}
@@ -87,7 +87,7 @@ function soil(tone,kind,seed){
  x.globalAlpha=1;return c;
 }
 /* трещины с жаром для вулкана */
-function cracks(c,col,seed){const x=c.getContext('2d'),W=c.width,rnd=rng(seed);x.lineCap='round';for(let i=0;i<9;i++){let X=40+rnd()*(W-80),Y=40+rnd()*(W-80),a=rnd()*TAU;const P=[[X,Y]];for(let k=0;k<5;k++){a+=(rnd()-.5)*1.5;X+=Math.cos(a)*22;Y+=Math.sin(a)*22;P.push([X,Y])}for(const [w,s,al] of [[9,'#1d1514',.75],[4,col,.85],[1.6,'#ffd48a',.95]]){x.globalAlpha=al;x.strokeStyle=s;x.lineWidth=w;x.beginPath();P.forEach((q,j)=>j?x.lineTo(...q):x.moveTo(...q));x.stroke()}}x.globalAlpha=1}
+export function cracks(c,col,seed){const x=c.getContext('2d'),W=c.width,rnd=rng(seed);x.lineCap='round';for(let i=0;i<9;i++){let X=40+rnd()*(W-80),Y=40+rnd()*(W-80),a=rnd()*TAU;const P=[[X,Y]];for(let k=0;k<5;k++){a+=(rnd()-.5)*1.5;X+=Math.cos(a)*22;Y+=Math.sin(a)*22;P.push([X,Y])}for(const [w,s,al] of [[9,'#1d1514',.75],[4,col,.85],[1.6,'#ffd48a',.95]]){x.globalAlpha=al;x.strokeStyle=s;x.lineWidth=w;x.beginPath();P.forEach((q,j)=>j?x.lineTo(...q):x.moveTo(...q));x.stroke()}}x.globalAlpha=1}
 /* мягкий круг: вытоптанная земля переходит в траву неровным краем */
 function patch(seed){
  const c=canvas(256,256),x=c.getContext('2d'),rnd=rng(seed);const g=x.createRadialGradient(128,128,70,128,128,122);g.addColorStop(0,'#fff');g.addColorStop(.55,'#d8d8d8');g.addColorStop(1,'#000');x.fillStyle='#000';x.fillRect(0,0,256,256);x.fillStyle=g;x.beginPath();x.arc(128,128,122,0,TAU);x.fill();
@@ -98,7 +98,7 @@ function patch(seed){
 /* ---------- предметы ---------- */
 const V=new THREE.Vector3(),Q=new THREE.Quaternion(),E=new THREE.Euler(),SC=new THREE.Vector3(),M=new THREE.Matrix4(),COL=new THREE.Color();
 /* склеить простые формы в одну и раскрасить по вершинам: светлее сверху, темнее снизу */
-function glue(list){
+export function glue(list){
  const P=[],N=[],C=[];
  for(const [geo,col,dark=.72] of list){
   const g=geo.index?geo.toNonIndexed():geo;g.computeVertexNormals();g.computeBoundingBox();
@@ -108,9 +108,9 @@ function glue(list){
  }
  const o=new THREE.BufferGeometry();for(const [k,v] of [['position',P],['normal',N],['color',C]])o.setAttribute(k,new THREE.Float32BufferAttribute(v,3));return o;
 }
-function lump(r,seed,flat=.72){const g=new THREE.IcosahedronGeometry(r,1),p=g.attributes.position,h=new Map(),rnd=rng(seed);for(let i=0;i<p.count;i++){V.fromBufferAttribute(p,i);const k=V.toArray().map(q=>q.toFixed(3)).join();if(!h.has(k))h.set(k,.78+rnd()*.4);V.multiplyScalar(h.get(k));p.setXYZ(i,V.x,Math.max(-r*.3,V.y*flat),V.z)}return g.translate(0,r*.24,0)}
+export function lump(r,seed,flat=.72){const g=new THREE.IcosahedronGeometry(r,1),p=g.attributes.position,h=new Map(),rnd=rng(seed);for(let i=0;i<p.count;i++){V.fromBufferAttribute(p,i);const k=V.toArray().map(q=>q.toFixed(3)).join();if(!h.has(k))h.set(k,.78+rnd()*.4);V.multiplyScalar(h.get(k));p.setXYZ(i,V.x,Math.max(-r*.3,V.y*flat),V.z)}return g.translate(0,r*.24,0)}
 const cone=(r,h,y,n=7)=>new THREE.ConeGeometry(r,h,n,1,true).translate(0,y,0);
-const SHAPE={
+export const SHAPE={
  pine:p=>glue([[new THREE.CylinderGeometry(.09,.14,.7,5).translate(0,.35,0),'#5b4632'],[cone(.95,1.5,1.25),'#3f6b45',.5],[cone(.75,1.35,2.05),'#4a7a4d',.55],[cone(.5,1.15,2.8),'#5a8b58',.6]]),
  snowpine:p=>glue([[new THREE.CylinderGeometry(.09,.14,.7,5).translate(0,.35,0),'#5a4a3e'],[cone(.95,1.5,1.25),'#4c7479',.45],[cone(.78,.62,1.72),'#f1f6f6',.8],[cone(.75,1.35,2.05),'#55808a',.5],[cone(.6,.55,2.5),'#f1f6f6',.8],[cone(.5,1.15,2.8),'#f6fafa',.75]]),
  rock:p=>glue([[lump(.42,31),p.id==='lava'?'#5b504e':p.id==='steppe'?'#b67a49':'#8f9086',.55]]),
@@ -123,7 +123,7 @@ const SHAPE={
  pool:p=>new THREE.CircleGeometry(1,22).rotateX(-Math.PI/2)
 };
 /* пучки травы: две скрещенные картинки с прозрачностью */
-function tuftTex(kind){
+export function tuftTex(kind){
  const c=canvas(128,128),x=c.getContext('2d'),rnd=rng(kind.length*91+7),pal={tuft:['#6f8f3e','#8aa950','#b8c76c'],dry:['#b98a4c','#d8b06c','#9c6f3a'],reed:['#6d7c42','#8d9a56','#b2b273']}[kind];x.lineCap='round';
  for(let i=0;i<(kind==='reed'?15:30);i++){const b=64+(rnd()-.5)*52,h=(kind==='reed'?74:46)+rnd()*44,l=(rnd()-.5)*46;x.strokeStyle=pal[i%3];x.lineWidth=2.2+rnd()*2.6;x.beginPath();x.moveTo(b,128);x.quadraticCurveTo(b+l*.2,128-h*.6,b+l,128-h);x.stroke();if(kind==='reed'&&i%3===0){x.strokeStyle='#6b4a2c';x.lineWidth=8;x.beginPath();x.moveTo(b+l*.86,128-h*.86);x.lineTo(b+l,128-h);x.stroke()}}
  return texOf(c);

@@ -8,6 +8,7 @@
    b — части тела: на ступень два знака, сторона и уровень (1–9, A = 10),
    free — первый сброс ещё бесплатный.
    ============================================================ */
+import { LENGTH, TICK } from '../battle/pace.js';
 import { S } from '../core/save.js';
 import { T } from '../core/i18n.js';
 import { BODY, BODY_GATE, BODY_MAX, PATH_COST, PATH_GATE, RESET_REFUND, RESET_REFUND_AD, SWITCH_COST, TREES, bodyCost } from '../data/evolution.js';
@@ -176,7 +177,7 @@ export const EFF_TEXT={
  stunHit:v=>T(`${pc(v.c,0)} ударов оглушают на ${nf(v.t)} с`,`${pc(v.c,0)} ударів оглушують на ${nf(v.t)} с`,`${pc(v.c,0)} of hits stun for ${nf(v.t)}s`),
  slowHit:v=>T(`${pc(v.c,0)} ударов замедляют на ${nf(v.t)} с`,`${pc(v.c,0)} ударів сповільнюють на ${nf(v.t)} с`,`${pc(v.c,0)} of hits slow for ${nf(v.t)}s`),
  life:v=>T(`лечит на ${pc(v)} нанесённого урона`,`лікує на ${pc(v)} завданої шкоди`,`heals ${pc(v)} of damage dealt`),
- regen:v=>T(`лечит ${pc(v,2)} здоровья в секунду`,`лікує ${pc(v,2)} здоровʼя за секунду`,`heals ${pc(v,2)} health per second`),
+ regen:v=>T(`лечит ${pc(v*TICK*10,1)} здоровья за 10 секунд`,`лікує ${pc(v*TICK*10,1)} здоровʼя за 10 секунд`,`heals ${pc(v*TICK*10,1)} health every 10 seconds`),
  reflect:v=>T(`возвращает ${pc(v)} полученного урона`,`повертає ${pc(v)} отриманої шкоди`,`returns ${pc(v)} of damage taken`),
  taken:v=>T(`получает на ${pc(v)} меньше урона`,`отримує на ${pc(v)} менше шкоди`,`takes ${pc(v)} less damage`),
  first:v=>T(`первый удар боя сильнее на ${pc(v,0)}`,`перший удар бою сильніший на ${pc(v,0)}`,`first strike of the fight ${pc(v,0)} stronger`),
@@ -186,7 +187,7 @@ export const EFF_TEXT={
  echo:v=>T(`каждый ${v.n}-й удар повторяется на ${pc(v.m,0)}`,`кожен ${v.n}-й удар повторюється на ${pc(v.m,0)}`,`every ${v.n}th hit repeats at ${pc(v.m,0)}`),
  counter:v=>T(`${pc(v.c,0)} шанс ответить ударом на ${pc(v.m,0)}`,`${pc(v.c,0)} шанс відповісти ударом на ${pc(v.m,0)}`,`${pc(v.c,0)} chance to strike back at ${pc(v.m,0)}`),
  barrier0:v=>T(`щит на ${pc(v)} здоровья в начале боя`,`щит на ${pc(v)} здоровʼя на початку бою`,`shield worth ${pc(v)} health at the start`),
- barrier:v=>T(`каждые ${v.t} с щит на ${pc(v.v,2)} здоровья`,`кожні ${v.t} с щит на ${pc(v.v,2)} здоровʼя`,`every ${v.t}s a shield worth ${pc(v.v,2)} health`),
+ barrier:v=>T(`каждые ${v.t} с щит на ${pc(v.v*TICK,2)} здоровья`,`кожні ${v.t} с щит на ${pc(v.v*TICK,2)} здоровʼя`,`every ${v.t}s a shield worth ${pc(v.v*TICK,2)} health`),
  sting:v=>T(`каждые ${v.t} с сам бьёт на ${pc(v.m,0)} урона`,`кожні ${v.t} с сам бʼє на ${pc(v.m,0)} шкоди`,`every ${v.t}s stings for ${pc(v.m,0)} damage`),
  revive:v=>T(`раз за бой встаёт с ${pc(v,0)} здоровья`,`раз за бій встає з ${pc(v,0)} здоровʼя`,`once a fight revives with ${pc(v,0)} health`),
  ult:v=>T(`ульта сильнее на ${pc(v)}`,`ульта сильніша на ${pc(v)}`,`ultimate ${pc(v)} stronger`),
@@ -196,8 +197,8 @@ export const EFF_TEXT={
  combo:v=>T(`длинная серия ударов сильнее ещё на ${pc(v,0)}`,`довга серія ударів сильніша ще на ${pc(v,0)}`,`long combos up to ${pc(v,0)} stronger`),
  ccRes:v=>T(`оглушение и замедление короче на ${pc(v,0)}`,`оглушення й сповільнення коротші на ${pc(v,0)}`,`stuns and slows ${pc(v,0)} shorter`),
  dotRes:v=>T(`яд, огонь и кровь слабее на ${pc(v,0)}`,`отрута, вогонь і кров слабші на ${pc(v,0)}`,`venom, fire and bleeding ${pc(v,0)} weaker`),
- healParry:v=>T(`парирование и блок лечат ${pc(v)} здоровья`,`парирування й блок лікують ${pc(v)} здоровʼя`,`parry and block heal ${pc(v)} health`),
- adrSteal:v=>T(`каждый удар крадёт ${nf(v)}% ульты`,`кожен удар краде ${nf(v)}% ульти`,`every hit steals ${nf(v)}% of the ultimate`),
+ healParry:v=>T(`парирование и блок лечат ${pc(v/LENGTH)} здоровья`,`парирування й блок лікують ${pc(v/LENGTH)} здоровʼя`,`parry and block heal ${pc(v/LENGTH)} health`),
+ adrSteal:v=>T(`каждый удар крадёт ${nf(v/LENGTH)}% ульты`,`кожен удар краде ${nf(v/LENGTH)}% ульти`,`every hit steals ${nf(v/LENGTH)}% of the ultimate`),
  reviveUp:v=>T(`своё воскрешение возвращает на ${pc(v,0)} больше здоровья`,`власне воскресіння повертає на ${pc(v,0)} більше здоровʼя`,`own revival returns ${pc(v,0)} more health`),
  gold:v=>T(`золото за победу +${pc(v,0)}`,`золото за перемогу +${pc(v,0)}`,`gold per win +${pc(v,0)}`),
  loot:v=>T(`шанс добычи +${pc(v,0)}`,`шанс здобичі +${pc(v,0)}`,`loot chance +${pc(v,0)}`),

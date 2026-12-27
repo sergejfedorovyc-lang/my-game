@@ -214,7 +214,7 @@ export function save(){
   if(key!==lastKey){lastKey=key;S.rev=(S.rev||0)+1}
   const str=JSON.stringify(S);
   let ok=disk.set(STORAGE,str);
-  if(!ok){for(const k of [BROKEN,PREV,'genesis_pics'])disk.del(k);ok=disk.set(STORAGE,str)}   /* места нет: освобождаем то, без чего можно обойтись */
+  if(!ok){for(const k of [BROKEN,PREV,'genesis_pics6'])disk.del(k);ok=disk.set(STORAGE,str)}   /* места нет: освобождаем то, без чего можно обойтись */
   if(ok&&legacyUsed){legacyUsed=false;disk.del(LEGACY)}
   if(!ok&&!cloud()&&!warned){warned=true;say('Телефон не даёт сохранить прогресс. Сделайте копию: Профиль, «Экспорт»','Телефон не дає зберегти прогрес. Зробіть копію: Профіль, «Експорт»','This device blocks saving. Make a copy: Profile, Export')}
  }catch{}

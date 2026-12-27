@@ -39,8 +39,8 @@ function begin(b){
   M.push(q);
  }
  if(!M.length)return;
- if(VOICED&&RU()){const want={start:1,hiss:2,heavy:2,hit:3,dodge:2,parry:1,hurt:1,last:1,ult:1,idle:1,laugh:1,win:1,lose:1};
-  for(const k in want)for(const q of M)prep(q.deck[k].slice(0,want[k]).map(x=>x[0]))}
+ if(VOICED&&RU()){const want={start:1,hiss:1,heavy:2,hit:2,dodge:2,laugh:2,hurt:2,win:1,lose:1};      /* по порядку: что раньше понадобится */
+  for(const k in want)for(const q of M)prep((q.deck[k]||[]).slice(0,want[k]).map(x=>x[0]));for(const q of M)prep(q.deck.hiss.slice(1).map(x=>x[0]))}
  else for(const q of M)prep(q.deck.hiss.slice(0,2).concat(VOICED?q.deck.laugh.slice(0,1):[]).map(x=>x[0]));
  if(VOICED)prep(['laughD']);if(M.some(q=>q.f.player))prepTune();
 }
@@ -60,6 +60,7 @@ function say(q,kind,{force=false,cut=false,quiet=false,at=0}={}){
   for(const x of M)if(x!==q&&(x.say||now<x.free+.5))return false;            /* два гуся не перебивают друг друга */
  }
  const voiced=S.sound&&taped(kind),free=l=>!q.used.has(l[0]);let i=voiced?d.findIndex(l=>free(l)&&has(l[0])):-1;if(i<0)i=d.findIndex(free);if(i<0){if(!force&&kind!=='hiss')return false;i=0}                    /* за бой каждая реплика звучит один раз */
+ if(voiced&&RU()&&!LAUGH.test(kind)&&kind!=='hiss'&&!has(d[i][0]))return false;                                  /* запись ещё качается: без голоса слова не показываем */
  if(q.say){q.say.s?.stop?.();q.say=null}
  const l=d.splice(i,1)[0];d.push(l);if(kind!=='hiss')q.used.add(l[0]);recent.splice(0,recent.length,...recent.filter(x=>x!==l[0]).slice(-40),l[0]);
  const text=l[lang()],opt={vol:q.vol*(quiet?.6:1),rate:q.rate,at};let s=null;
@@ -95,8 +96,8 @@ function watch(q,b){
  if(!q.did.start&&t>(f.player?.55:M.length>1?3.6:.55)){if(t>2.8||!S.sound||!taped('start')||q.deck.start.some(l=>has(l[0]))){q.did.start=true;say(q,'start')}}      /* первая запись ещё качается — подождём её */
  /* редкие события важнее частых, поэтому идут первыми */
  if(q.adr>=99&&f.adr<5||!f.player&&b.ultE&&!q.ult)say(q,'ult',{cut:true});
- else if(hp<.24&&!q.did.last&&f.stun<=0){if(say(q,'last'))q.did.last=q.did.hurt=true}
- else if(hp<.5&&!q.did.hurt&&f.stun<=0){if(say(q,'hurt'))q.did.hurt=true}
+ else if(hp<.24&&!q.did.last&&f.stun<=0){if(say(q,'last')||!q.deck.last)q.did.last=q.did.hurt=true}
+ else if(hp<.5&&!q.did.hurt&&f.stun<=0){if(say(q,'hurt')||!q.deck.hurt)q.did.hurt=true}
  else if(f.player&&b.st.saved>q.saved){if(!(o.stun>1.3&&rnd()<.5&&say(q,'laugh',{cut:true})))say(q,f.guard>.4&&q.tele>0&&b.telegraph<=0&&!f.roll?'parry':'dodge',{cut:true})}
  else if(!f.player&&b.telegraph>0&&!(q.tele>0)&&!b.ultE){if(rnd()>=PACE.wind||!say(q,'heavy'))hiss(q,5)}      /* гусь-враг замахнулся */
  else if(f.player&&b.telegraph>0&&!(q.tele>0))hiss(q,PACE.wary);                                                          /* на гуся замахнулись: огрызается */
@@ -104,7 +105,6 @@ function watch(q,b){
  else if(o.stun>.55&&!(q.ostun>.1)&&rnd()<PACE.open)say(q,'heavy');                                       /* враг открылся */
  else if(o.hit>.2&&!(q.ohit>.15)&&f.action>0&&rnd()<(b.shake>=7?PACE.hit.heavy:PACE.hit.light))say(q,'hit');
  else if(near&&f.action<=0&&f.stun<=0&&t>q.free+2.5&&rnd()<.02)hiss(q,PACE.hiss);
- else if(t>q.free+PACE.idle&&f.stun<=0)say(q,'idle');
  done();
 }
 const hiss=(q,every)=>B.time>q.hissAt+every&&say(q,'hiss');
@@ -131,7 +131,7 @@ function dance(q,loser){
  /* бой застыл на последнем ударе: гусь приземляется, щит и тряска гаснут */
  b.telegraph=0;b.ultE=false;b.slow=b.hitstop=b.shake=b.flash=0;b.texts=[];b.particles=[];b.spikes=[];if(b.space)b.space.zone=null;
  for(const x of [f,q.o]){x.action=x.pre=x.guard=x.inv=x.shield=x.mirror=x.stun=x.burn=x.ePo=x.eBl=x.might=x.mutated=0;x.rush=x.roll=null;x.mvx=x.mvz=0;x.windE=0}
- musicStop();for(const x of M)if(x.say){x.say.s?.stop?.();x.say=null}
+ musicStop();for(const x of M)if(x.say&&(x!==q||x.say.kind==='hiss'||x.say.d-x.say.t>1.15)){x.say.s?.stop?.();x.say=null}      /* короткий хвост своей реплики договорит, пока поворачивается */
  D={q,loser,clock:tuneStart(1.07),beat:-2,n:0,pose:newPose(),from:f.yaw||0,shown:!f.player,show:null,t:0,win:!!f.player};
  if(!f.player)tuneLevel(0,.01);                   /* победил гусь-враг: он пляшет под свой хохот, музыки нет */
  document.querySelector('.battle-screen')?.classList.add('dance');document.body.classList.add('dancing');

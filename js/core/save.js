@@ -18,7 +18,7 @@ export const fresh = () => ({
  native:Array(8).fill(0),
  ascend:Array(8).fill(0),
  skin:Array(8).fill(0),skinOwned:Array(8).fill(1),
- gen:Array.from({length:8},(_,i)=>cleanGen(null,i)),bits:Array(64).fill(0),bitsM:Array(64).fill(0),dry:0,hunt:null,aim:null,
+ gen:Array.from({length:8},(_,i)=>cleanGen(null,i)),bits:Array(64).fill(0),bitsM:Array(64).fill(0),hunt:null,aim:null,
  evo:Array.from({length:8},()=>cleanEvo(null,-1)),
  inventory:[],
  chest:{queue:[],cap:80},
@@ -117,7 +117,7 @@ export function normalizeSave(raw){
  /* прежнее скрещивание (graft) становится генами того же зверя и больше не хранится */
  d.gen=Array.from({length:HEROES.length},(_,i)=>{try{return cleanGen(Array.isArray(raw.gen)?raw.gen[i]:null,i,g[i])}catch{return cleanGen(null,i)}});
  const cnt=a=>arr(a,64).map(v=>int(v,0,0,999));
- d.bits=cnt(d.bits);d.bitsM=cnt(d.bitsM);d.dry=int(d.dry,0,0,9);
+ d.bits=cnt(d.bits);d.bitsM=cnt(d.bitsM);delete d.dry;
  const h=Array.isArray(d.hunt)?d.hunt[0]:null;
  d.hunt=h&&Number.isInteger(h.id)&&HEROES[h.id]&&Number.isFinite(h.seed)?[{id:h.id,seed:h.seed,mmr:int(h.mmr,0,0,99999)}]:null;
  d.aim=Number.isInteger(d.aim)&&HEROES[d.aim]?d.aim:null;                       /* чью ДНК игрок собирает: этот зверь чаще выходит в бой */

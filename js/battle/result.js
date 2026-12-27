@@ -7,11 +7,10 @@ import { icon } from '../core/icons.js';
 import { S, save } from '../core/save.js';
 import { $, clamp, fmt } from '../core/utils.js';
 import { G, Y } from '../data/colors.js';
-import { LOOT_PITY } from '../data/genes.js';
 import { HEROES, LEAGUE_COLORS } from '../data/heroes.js';
 import { fights, genomeOpen, nextGoal } from '../game/goals.js';
 import { placeName } from '../render3d/places.js';
-import { addBit, rollLoot } from '../game/genome.js';
+import { addBit, lootChance, rollLoot } from '../game/genome.js';
 import { FORM_MAX, formOf } from '../game/hunt.js';
 import { warmFoe } from '../render3d/warm.js';
 import { LEAGUES, LOSS_DNA, league, leagueName, maxLeague } from '../game/rules.js';
@@ -42,8 +41,9 @@ export function computeAward(win){
   dnaBase:L.dna};
  if(!win)return award;
  award.gold=award.goldBase;award.dna=award.dnaBase;
+ const extra=(mods?.drop||0)+(b.allies[0]?.E?.loot||0);award.chance=lootChance(rank,extra);
  for(const k of b.kills){
-  const bit=rollLoot(k.id,rank,k.mut,(mods?.drop||0)+(b.allies[0]?.E?.loot||0));
+  const bit=rollLoot(k.id,rank,k.mut,extra);
   if(bit)award.loot.push(bit);
  }
  return award;
@@ -102,7 +102,7 @@ export function showResult(){
  ${down?`<p class="small red">${T(`Лига понизилась: ${leagueName(l)}`,`Ліга знизилася: ${leagueName(l)}`,`League dropped to ${leagueName(l)}`)}</p>`:''}
  ${a.loot.map(x=>bitCard(x.r,x.mutant)).join('')}
  ${a.win?'':lossTip()}
- ${a.win&&!a.loot.length&&genomeOpen()?`<p class="tiny" style="color:var(--soft)">${dryNote()}</p>`:''}
+ ${a.win&&!a.loot.length&&genomeOpen()?`<p class="tiny" style="color:var(--soft)">${dryNote(a.chance)}</p>`:''}
  ${goal?goalView(goal).replace('data-a="'+goal.a+'"','data-a="finish"').replace('data-v="'+goal.v+'"',`data-v="${goal.a}:${goal.v}"`):''}
  <div class="res-btns">${btn(T('Домой','Додому','Home'),'finish','','ghost')}
  <button class="fight-btn" data-a="finish" data-v="hunt">${T('Ещё бой','Ще бій','Next fight')}<span class="en"><span>${S.energy} ${icon('energy',16)}</span></span></button></div>
@@ -120,8 +120,7 @@ function lossTip(){
   T('Блок держит один обычный удар, а серия без пауз бьёт всё сильнее.','Блок тримає один звичайний удар, а серія без пауз бʼє дедалі сильніше.','Block stops one normal hit, and a combo without pauses keeps getting stronger.');
  return `<div class="card small"><b>${line}</b><p class="muted mt-1">${tip}</p></div>`;
 }
-const dryNote=()=>S.dry>=LOOT_PITY?T('Части зверя не выпало. Со следующей победы выпадет точно.','Частини звіра не випало. З наступної перемоги випаде точно.','No animal part. The next win is sure to drop one.')
- :T(`Части зверя не выпало. Больше ${LOOT_PITY} побед подряд так не бывает.`,`Частини звіра не випало. Більше ${LOOT_PITY} перемог поспіль так не буває.`,`No animal part. That never lasts more than ${LOOT_PITY} wins.`);
+const dryNote=c=>T(`Части зверя не выпало. Шанс за победу ${Math.round(c*100)}%.`,`Частини звіра не випало. Шанс за перемогу ${Math.round(c*100)}%.`,`No animal part. The chance per win is ${Math.round(c*100)}%.`);
 /* 0.7 s slow-motion finisher card */
 export function cutIn(){
  const old=document.querySelector('.cutin');

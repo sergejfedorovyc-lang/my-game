@@ -22,9 +22,16 @@ import { treeView } from './tree.js';
 import { genomeTab } from './genome.js';
 import { active, hybridName, kinship, runeSets } from '../game/genome.js';
 import { LOOT_CHANCE } from '../data/genes.js';
-import { use3D } from '../render3d/scenes.js';
+import { getRenderer, use3D } from '../render3d/scenes.js';
 import { GFX, gfxNow } from '../render3d/quality.js';
+import { report3D } from '../render3d/why.js';
 import { ULTS } from '../battle/engine.js';
+export const VERSION='6.1';
+/* сводка для снимка экрана: что с 3D на этом телефоне */
+export function check3D(){
+ modal(T('Проверка 3D','Перевірка 3D','3D check'),`<div class="rep3d">${[[T('Версия игры','Версія гри','Game version'),VERSION],...report3D(getRenderer()?.getContext())].map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
+ <p class="note mt-3">${T('Если герои не объёмные, сделай снимок этого окна: по нему видно причину.','Якщо герої не обʼємні, зроби знімок цього вікна: на ньому видно причину.','If the heroes are not in 3D, take a screenshot of this window: it shows the reason.')}</p>`);
+}
 /* строка под выбором качества: что сейчас на экране */
 function gfxNote(){
  const q=gfxNow(),n=[T('высокое','висока','high'),T('среднее','середня','medium'),T('экономное','економна','light')];
@@ -315,6 +322,7 @@ export function profileView(){
  ${use3D()||/[?&]fight=/.test(location.search)?`<div class="mt-4"><span>${T('Вид боя','Вид бою','Fight view')}</span><div class="mt-2">${segment([T('Объёмный 3D','Обʼємний 3D','Full 3D'),T('Прежний сбоку','Попередній збоку','Side view')],S.fight3d?0:1,'fightView')}</div></div>
  <div class="mt-4"><span>${T('Качество картинки','Якість картинки','Picture quality')}</span><div class="mt-2">${segment([T('Авто','Авто','Auto'),T('Высокое','Висока','High'),T('Среднее','Середня','Medium'),T('Эконом','Економ','Light')],Math.max(0,GFX.indexOf(S.gfx)),'gfx')}</div>
  <div class="note mt-2">${gfxNote()}</div></div>`:''}
+ <div class="between mt-4"><span>${T('Если зверь плоский','Якщо звір плаский','If the animal looks flat')}</span>${btn(T('Проверить 3D','Перевірити 3D','Check 3D'),'check3d','','ghost')}</div>
  </div>
  <div class="card between">
   <div class="grow"><b>${T('Резервная копия','Резервна копія','Backup')}</b>
@@ -325,7 +333,7 @@ export function profileView(){
  <div class="between"><b>${T('Премиум, пробный','Преміум, пробний','Premium, trial')}</b><button class="toggle ${S.premium?'on':''}" role="switch" aria-checked="${S.premium}" aria-label="${T('Премиум','Преміум','Premium')}" data-a="premium"><i></i></button></div>
  <p class="note mt-2">${T('Без рекламы и со вторым слотом сыворотки. Пока бесплатно: настоящей оплаты в игре нет.','Без реклами й із другим слотом сироватки. Поки безкоштовно: справжньої оплати у грі немає.','No ads and a second serum slot. Free for now: the game has no real payments.')}</p>
  </div>
- <div class="tiny muted text-center mt-5">GENESIS: Bio Arena, ${T('версия','версія','version')} 6.0</div>`;
+ <div class="tiny muted text-center mt-5">GENESIS: Bio Arena, ${T('версия','версія','version')} ${VERSION}</div>`;
 }
 export function activeInputId(){
  const el=document.activeElement;

@@ -18,6 +18,7 @@ import { buildPlace, dropPlace, lightPlace, stirPlace } from './places.js';
 import { overlayOpen } from '../ui/dom.js';
 import { animateHero, assetKey, buildHero, clearDebris, damageHero, disposeHero, updateDebris } from './models.js';
 import { due, settle } from './quality.js';
+import { ask3D, why } from './why.js';
 import { FX_BURST, adapt, footShadow, getRenderer, glOn, onGL, pin, readyHero, rehearse, sizeTo, use3D, useEnv } from './scenes.js';
 
 const TAU=Math.PI*2,SIZE=.88,TILT=.72;      /* TILT: камера сбоку от линии боя, чтобы свой герой не закрывал врага */
@@ -251,6 +252,13 @@ function shieldFor(k){
  if(!shields[k]){shields[k]=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),new THREE.MeshBasicMaterial({color:0x8cc6ec,transparent:true,opacity:.18,depthWrite:false,blending:THREE.AdditiveBlending}));a3.scene.add(shields[k])}
  return shields[k];
 }
+/* на месте бойца картинка: просим файл ещё раз и пишем, почему его нет */
+let toldAt=0;
+function tellWhy(b,t){
+ if(Math.abs(t-toldAt)<.5)return;toldAt=t;const el=document.getElementById('why3');if(!el)return;let bad=null;
+ for(const [k,f] of [['p',b.p],['e',b.e]])if(a3.models[k]?.userData.rig.card){ask3D(f.id,f.look,t);bad=bad||why(f.id,f.look)}
+ if(el.hidden!==!bad)el.hidden=!bad;if(bad&&el.textContent!==bad)el.textContent=bad;
+}
 export function drawArena3D(b,t,skins){
  const fps=b.ended||overlayOpen?30:60;a3.drawn=due(1,fps);if(!a3.drawn)return;                 /* экраны на 120 Гц и окно поверх боя: лишних кадров не рисуем */
  const dt=a3.lastT?Math.min(.05,Math.max(0,t-a3.lastT)):0;a3.lastT=t;
@@ -265,7 +273,7 @@ export function drawArena3D(b,t,skins){
    a3.next[slot]=q||make(f,skins);
   }
   const nx=a3.next[slot];
-  if(nx?.ok){put(slot,nx);delete a3.next[slot]}
+  if(nx?.ok){if(nx.m.userData.rig.card&&a3.models[slot]?.userData.rig.card&&a3.models[slot].userData.rig.id===f.id)drop(nx);else put(slot,nx);delete a3.next[slot]}
   else if(nx&&!a3.models[slot])put(slot,make(f,skins,true));      /* файл или шейдеры ещё в пути: на месте бойца его картинка */
   const m=a3.models[slot],h=a3.holders[slot],pv=a3.prev[slot]||(a3.prev[slot]={lx:0,lz:0,act:0});
   const c=Math.cos(f.yaw),s=-Math.sin(f.yaw),fwd=f.mvx*c+f.mvz*s,side=-f.mvx*s+f.mvz*c,speed=Math.hypot(f.mvx,f.mvz);
@@ -297,7 +305,7 @@ export function drawArena3D(b,t,skins){
   }
  }
  for(const h of b.space.hits){const f=h.f,o=f===b.p?b.e:b.p,g=Math.hypot(f.px-o.px,f.pz-o.pz)||1,dx=(f.px-o.px)/g,dz=(f.pz-o.pz)/g;burst(f.px-dx*.4,.8+f.py,f.pz-dz*.4,dx,dz,h.heavy?24:13,h.heavy?0xffe0a0:0xffc27a)}
- b.space.hits.length=0;
+ b.space.hits.length=0;tellWhy(b,t);
  for(const s of b.space.shots){const k=s.t/.16;burst(s.f.px+(s.d.px-s.f.px)*k,.9+Math.sin(k*Math.PI)*.25,s.f.pz+(s.d.pz-s.f.pz)*k,0,0,1,0xffd27a)}
  for(const q of swipes){if(q.life<=0){q.m.visible=false;continue}q.life-=dt;q.m.visible=true;const k=1-q.life/.2;q.m.rotation.y=q.yaw+q.k*(k*1.5-.95);q.m.material.opacity=Math.sin(Math.min(1,k*1.1)*Math.PI)*.75}
  drawZone(b,t);

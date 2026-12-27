@@ -40,6 +40,7 @@ export function pad3D(){
   </div>
   <div class="buffbars"><div class="buffbar" id="pBuffs"></div><div class="buffbar right" id="eBuffs"></div></div>
   <div id="battleLog" class="log3"></div>
+  <button class="why3" id="why3" data-a="retry3d" hidden></button>
  </div>
  <div class="buff-banner" id="buffBanner"></div>
  <div class="pad3" id="pad3">

@@ -17,7 +17,7 @@ import { cutParts, bareSkin, openWings, tintWings } from './strip.js';
 import { movesFrame, movesPre } from './moves.js';
 import { SMALL_TEX } from './quality.js';
 import { FRAME, HERO_KEYS, pic } from '../art/pics.js';
-import { loadGLB } from './glb.js';
+import { loadGLB, note, trouble } from './glb.js';
 import { attachEvo, evoAsset, evoCool, evoDispose, evoFrame, evoPre, evoReady, evoSkip, evoTint } from './evo3d.js';
 import { attachGenes, geneAsset, geneDispose, geneFrame, geneReady, geneTint, hasGenes, onlyEvo } from './gene3d.js';
 import { clone as skeletonClone } from '../vendor/addons/SkeletonUtils.js';
@@ -271,7 +271,7 @@ export function ensureAsset(k,now=false){
    try{
     const q=typeof location!=='undefined'?location.search:'',[g]=await Promise.all([loadGLB(fileOf(k,q)),k==='goose'||k==='owl'?wingAsset():0]);
     await unpackPics(g);ASSETS[k]=g;ASSETS.rev++;return true;
-   }catch{ASSETS.failed=true;return false}
+   }catch(e){const f=heroPath(k);if(!trouble[f])note(f,Object.assign(e instanceof Error?e:new Error(String(e)),{stage:'data'}));ASSETS.failed=true;return false}
   }};
   now?LINE.unshift(job):LINE.push(job);
  });
@@ -281,7 +281,8 @@ export function ensureAsset(k,now=false){
    загрузка чужих моделей не пересобирает героя на экране */
 export const assetKey=(id,look='')=>{const k=HERO_GLB[id];return (ASSETS[k]?1:0)+(onlyEvo(look)&&evoReady(k)?2:0)+(hasGenes(look)&&geneReady()?4:0)};
 export const heroReady=(id,look='')=>{const k=HERO_GLB[id];return !!ASSETS[k]&&(!onlyEvo(look)||evoReady(k))&&(!hasGenes(look)||geneReady())};
-export const heroFile=id=>fileOf(HERO_GLB[id],typeof location!=='undefined'?location.search:'');
+const heroPath=k=>fileOf(k,typeof location!=='undefined'?location.search:'');
+export const heroFile=id=>heroPath(HERO_GLB[id]);
 
 /* ---------- память ----------
    Развёрнутые картинки шкуры одного героя — около 37 МБ обычной памяти и 50 МБ видеопамяти. Держим их только у тех,

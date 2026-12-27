@@ -19,7 +19,7 @@ import { TINT, GLOWS, MEAN } from './evotint.js';
 const FILE={};
 for(const k of ['goose','capy','owl','wolverine','raccoon','badger','opossum','hamster'])FILE[k]='models/'+k+'_evo.glb';
 const KIT={},WAIT={};
-export const evoReady=k=>!!KIT[k];
+export const evoReady=k=>!!KIT[k],evoFile=k=>FILE[k];
 /* героя больше нет на экране: детали уходят из видеопамяти, в обычной остаются и вернутся сами */
 export const evoCool=k=>{for(const e of KIT[k]?.meshes||[]){e.geo.dispose();for(const q in e.cache||{})e.cache[q].dispose?.()}};
 export function evoAsset(k){

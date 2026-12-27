@@ -18,10 +18,12 @@ import { btn, closeModal, error, modal, overlayOpen, toast } from './ui/dom.js';
 import { floatDelta, snapshotResources, updateHeader } from './ui/header.js';
 import { adRunning, battle, page, setEvoSheet, setEvoTab, setGeneDonor, setEvoWay, setMarketTab, setPage, setRankTab } from './ui/state.js';
 import { GFX } from './render3d/quality.js';
+import { retry3D } from './render3d/why.js';
 import { geneSerum, geneSwap, geneTry, geneUp, geneWear, labGenes, labLoot, openGene, zoneModal } from './ui/genome.js';
 import { evoGrow, evoSwap, labBody, labClear, labForm, labLeague, mountTreeStage, openNode, resetDo, resetModal } from './ui/tree.js';
-import { ascendView, commit, exportModal, heroInfo, importModal, kitModal, render, runesView, skinsView, tasksModal, updateView } from './ui/views.js';
+import { ascendView, check3D, commit, exportModal, heroInfo, importModal, kitModal, render, runesView, skinsView, tasksModal, updateView } from './ui/views.js';
 import { gateText, genomeOpen, isOpen } from './game/goals.js';
+import { fullLook } from './game/evo.js';
 
 /* ---------- shared action handler ---------- */
 export let actionBusy=false;
@@ -376,6 +378,10 @@ export async function handleAction(action,v){
   case 'block':combatBlock();break;
   case 'dodge':combatDodge();break;
   case 'fightView':S.fight3d=!n;save();updateView();break;
+  case 'retry3d':
+   if(v==='gl'){try{sessionStorage.setItem('genesis_flat','1')}catch{}location.reload();break}
+   if(battle)for(const f of [battle.p,battle.e])retry3D(f.id,f.look);else retry3D(S.selected,fullLook(S.selected));break;
+  case 'check3d':check3D();break;
   case 'gfx':S.gfx=GFX[n]||'auto';save();updateView();break;
   case 'autofight':{
    if(!battle)break;

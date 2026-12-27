@@ -187,11 +187,10 @@ export function labGenes(v){
  S.gen[i]=g;
 }
 export function labLoot(){
- const got={},rank=league(),before=S.dry;let n=0;S.dry=0;
+ const got={},rank=league();let n=0;
  const pool=HEROES.map((_,k)=>k).filter(k=>k!==S.selected);
  const lines=[];
  for(let k=0;k<10;k++){const d=geneDonor!==S.selected?geneDonor:pool[0],b=rollLoot(d,rank,rank*2);if(b){addBit(b.r,b.mutant);n++;got[b.r+(b.mutant?'m':'')]=(got[b.r+(b.mutant?'m':'')]||0)+1}else lines.push(1)}
- S.dry=before;
  modal(T(`10 побед: ${short(geneDonor)}`,`10 перемог: ${short(geneDonor)}`,`10 wins: ${short(geneDonor)}`),`<p class="note mb-3">${T(`Выпало ${partsWord(n)}. Лига ${leagueName(rank)}, шанс ${pct(LOOT_CHANCE[rank])}.`,`Випало ${partsWord(n)}. Ліга ${leagueName(rank)}, шанс ${pct(LOOT_CHANCE[rank])}.`,`${partsWord(n)} dropped. ${leagueName(rank)} league, ${pct(LOOT_CHANCE[rank])} chance.`)}</p>
  <div class="gen-got">${Object.entries(got).map(([k,c])=>{const m=k.endsWith('m'),r=m?k.slice(0,3):k;return `<div style="--rc:${rarity(r).color}"><span class="gen-frame">${bitPic(r)}${m?`<b class="gen-mut">${T('мутант','мутант','mutant')}</b>`:''}</span><span class="tiny">${partName(r)}${c>1?' ×'+c:''}</span></div>`}).join('')}</div>
  <div class="mt-3">${btn(T('Ещё 10','Ще 10','10 more'),'labLoot','','greenbtn full')}</div>`);

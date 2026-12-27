@@ -11,6 +11,7 @@ import { buildHero, animateHero, assetKey, damageHero, ensureAsset, heroFile, he
 import { evoAsset } from './evo3d.js';
 import { geneAsset, hasGenes, onlyEvo } from './gene3d.js';
 import { progress } from './glb.js';
+import { ask3D, why } from './why.js';
 import { FRAME } from '../art/pics.js';
 import { league } from '../game/rules.js';
 import { buildPlace, dropPlace, lightPlace, stirPlace } from './places.js';
@@ -306,12 +307,13 @@ function putHero(h,id,look,t){
 const seatHero=h=>{h.position.set(0,.33,0);h.scale.setScalar(.8);const c=h.userData.rig.card;if(c)c.material.depthTest=false;return h};
 /* пока файл в пути — сколько скачано; потом та же строка снова подсказывает, что героя можно крутить */
 let hintAt=0;
-function loadHint(el,id,wait,t){
+function loadHint(el,id,look,wait,t){
  if(t-hintAt<.25)return;hintAt=t;const stage=el.parentNode;let h=stage?.querySelector('.load-hint');
- if(!wait){if(h){h.remove();stage.querySelector('.spin-hint')?.style.removeProperty('display')}return}
- const p=progress[heroFile(id)],text=T('Загружаю модель','Завантажую модель','Loading the model')+(p?' '+Math.round(p*100)+'%':'…');
+ const bad=why(id,look);if(!wait&&!bad){if(h){h.remove();stage.querySelector('.spin-hint')?.style.removeProperty('display')}return}
+ const p=progress[heroFile(id)],text=bad||T('Загружаю модель','Завантажую модель','Loading the model')+(p?' '+Math.round(p*100)+'%':'…');
  if(!h){h=document.createElement('div');h.className='spin-hint load-hint';h.setAttribute('role','status');stage.appendChild(h);const q=stage.querySelector('.spin-hint:not(.load-hint)');if(q)q.style.display='none'}
  if(h.textContent!==text)h.textContent=text;
+ if(h.classList.toggle('load-fail',!!bad))h.dataset.a='retry3d';else delete h.dataset.a;
 }
 /* что сделать, когда игрок просто смотрит на капсулу: warm.js заранее готовит следующий бой */
 export const calm={fn:null,keep:null};
@@ -330,7 +332,7 @@ export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
   cap.key=key;cap.wait=t;calm.fn=calm.keep;
   if(cap.next){cap.scene.remove(cap.next);disposeHero(cap.next);cap.next=null}
   const q=seatHero(buildHero(id,{skin,donor,lvl,star,mut,look}));
-  if(q.userData.rig.card)putHero(q,id,look,t);
+  if(q.userData.rig.card){if(cap.shown===id&&cap.hero?.userData.rig.card)disposeHero(q);else putHero(q,id,look,t)}      /* картинка на картинку не меняется: иначе герой мигал */
   else{                                              /* модель собирается невидимой, на экране пока прежний вид */
    q.visible=false;cap.next=q;cap.scene.add(q);
    readyHero(q,cap.scene,cap.camera).then(()=>{if(cap.next===q)cap.nextOk=q});
@@ -340,10 +342,10 @@ export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
   if(cap.nextOk===cap.next){const q=cap.next;cap.next=cap.nextOk=null;putHero(q,id,look,t)}
   else if(cap.shown!==id&&t-cap.wait>.12)putHero(seatHero(buildHero(id,{card:true})),id,look,t);
  }
- if(!full&&t-(cap.ask||0)>5){cap.ask=t;ensureAsset(HERO_GLB[id],true);if(onlyEvo(look))evoAsset(HERO_GLB[id]);if(hasGenes(look))geneAsset()}     /* связь пропадала — просим ещё раз */
+ if(!full)ask3D(id,look,t);     /* связь пропадала — просим ещё раз */
  if(full&&!cap.next&&calm.fn&&t-cap.wait>1.6&&!live){const f=calm.fn;calm.fn=null;f()}
  if(!cap.hero)return;
- loadHint(el,id,cap.hero.userData.rig.card,t);
+ loadHint(el,id,look,cap.hero.userData.rig.card,t);
  const dt=Math.min(.05,Math.max(0,t-(cap.t||0)));cap.t=t;
  animateHero(cap.hero,{t});
  if(cap.old){animateHero(cap.old,{t});if(cap.old.userData.rig.card.material.opacity<=0){cap.scene.remove(cap.old);disposeHero(cap.old);cap.old=null}}

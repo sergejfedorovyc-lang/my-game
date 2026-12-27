@@ -13,6 +13,19 @@ const decoder=()=>dec||(dec=WASM.supported?WASM.ready.then(()=>WASM,plain):plain
 const loader=new GLTFLoader().setMeshoptDecoder({supported:true,decodeGltfBufferAsync:(...a)=>decoder().then(d=>d.decodeGltfBufferAsync(...a))});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
+/* ---------- почему модель не пришла ----------
+   Последняя неудача по каждому файлу: буква причины и подробность для разработчика. Пришла — запись стирается.
+   B — страница или браузер не пустили файл, I — телефон не в сети, S — связь оборвалась, T — 20 секунд тишины,
+   H — сайт ответил ошибкой, D — файл повреждён или не распаковался, G — нет 3D-графики. */
+export const trouble={};
+let barred=0;
+if(typeof addEventListener==='function')addEventListener('securitypolicyviolation',e=>{if((e.effectiveDirective||e.violatedDirective||'').startsWith('connect'))barred=Date.now()});
+export function note(url,e){
+ const m=String(e?.message||e||''),off=typeof navigator!=='undefined'&&navigator.onLine===false;
+ const c=/^HTTP (\d+)/.exec(m)?'H'+RegExp.$1:Date.now()-barred<4000?'B':off?'I':e?.name==='AbortError'?'T':e?.stage==='data'?'D':'S';
+ trouble[url]={c,m:(e?.name||'')+' '+m.slice(0,120),n:(trouble[url]?.n||0)+1,at:Date.now()};
+}
+
 /* сколько уже скачано: для строки «Загрузка 45%» */
 export const progress={};
 async function bytes(url){
@@ -31,7 +44,10 @@ async function bytes(url){
 }
 export async function loadGLB(url){
  for(let k=0;;k++){
-  try{return await loader.parseAsync(await bytes(url),'')}
-  catch(e){if(k>=2||e.gone)throw e;await wait(k?4000:1000)}
+  try{
+   const b=await bytes(url);let g;
+   try{g=await loader.parseAsync(b,'')}catch(e){throw Object.assign(new Error(e?.message||'parse'),{stage:'data'})}
+   delete trouble[url];return g;
+  }catch(e){if(k>=2||e.gone||Date.now()-barred<4000){note(url,e);throw e}await wait(k?4000:1000)}
  }
 }

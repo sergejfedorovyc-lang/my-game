@@ -7,11 +7,11 @@
                  on:'--3-----' (по знаку на место тела: чей ген включён),
                  f:{'3c':2} (сколько неудач подряд на этом гене)}
    S.bits   — 64 числа: обычные части в запасе; S.bitsM — мутантные.
-   S.dry    — побед подряд без добычи; S.hunt — следующий соперник; S.aim — чью ДНК собираем.
+   S.hunt — следующий соперник; S.aim — чью ДНК собираем.
    ============================================================ */
 import { S } from '../core/save.js';
 import { T } from '../core/i18n.js';
-import { DONORS, GENE_LV, GENE_MAX, GENE_NEED, GENE_PITY, GENE_TIERS, KIN, LOOT_CHANCE, LOOT_PITY, MUTANT_BONUS, RARITY, SERUM, SERUM_GOLD, SWAP_PARTS, ZONES, geneF, lootWeights, mutantChance } from '../data/genes.js';
+import { DONORS, GENE_LV, GENE_MAX, GENE_NEED, GENE_PITY, GENE_TIERS, KIN, LOOT_CHANCE, LOOT_MAX, MUTANT_BONUS, RARITY, SERUM, SERUM_GOLD, SWAP_PARTS, ZONES, geneF, lootWeights, mutantChance } from '../data/genes.js';
 import { names, short } from '../data/heroes.js';
 import { RUNE_BY_ID, SYNERGIES } from '../data/runes.js';
 import { levelEff, mergeEff } from './effects.js';
@@ -138,10 +138,9 @@ export function swapBits(r){
 export const serumOf=r=>SERUM[parseRef(r).d][tierOf(r)];
 
 /* ---------- добыча ---------- */
-export const lootChance=(rank,extra=0)=>Math.min(.9,LOOT_CHANCE[rank]+extra);
+export const lootChance=(rank,extra=0)=>Math.min(LOOT_MAX,LOOT_CHANCE[rank]+Math.max(0,extra));
 export function rollLoot(d,rank,mutations=0,extra=0,rnd=Math.random){
- if(rnd()>=lootChance(rank,extra)&&S.dry<LOOT_PITY){S.dry++;return null}
- S.dry=0;
+ if(rnd()>=lootChance(rank,extra))return null;
  const w=lootWeights(rank);let x=rnd()*100,tier=0;
  while(tier<3&&x>=w[tier]){x-=w[tier];tier++}
  const zs=ZONES.filter(z=>z.tier===tier),z=zs[Math.floor(rnd()*zs.length)];

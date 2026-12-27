@@ -1,5 +1,7 @@
 import { mountCapsule, onGL, portrait, use3D } from '../render3d/scenes.js';
 import { heroReady } from '../render3d/models.js';
+import { reason } from '../render3d/why.js';
+import { T } from '../core/i18n.js';
 import { FRAME, HERO_KEYS, keepPic, ownPic, pic } from './pics.js';
 import { fighter } from './animals.js';
 import { ellipse, glow } from './primitives.js';
@@ -41,10 +43,19 @@ export function makeCanvas(canvas,w,h){
 export let stageCtx=null,portraitContexts=[],portraitRO=null;
 export let capsuleBg=null,arenaBg=null;
 export let stage3D=false;
+/* 3D-графики нет: говорим один раз за запуск, почему герой плоский, и даём попробовать снова */
+let told=false;
+function flatNote(stage){
+ if(told||/[?&]gfx=2d\b/.test(location.search)||stage.querySelector('.load-hint'))return;
+ try{if(sessionStorage.getItem('genesis_flat')==='1'){told=true;return}}catch{}
+ const h=document.createElement('button');h.className='spin-hint load-hint load-fail';h.dataset.a='retry3d';h.dataset.v='gl';
+ h.textContent=T('Герой плоский: ','Герой плаский: ','Flat hero: ')+reason('G')+'. '+T('Нажми, чтобы попробовать снова','Натисни, щоб спробувати знову','Tap to try again')+'. '+T('Код G','Код G','Code G');stage.appendChild(h);
+}
 export function mountArt(){
  stageCtx=makeCanvas($('capsuleCanvas'),360,290);
  const stage=$('stage')||$('evoStage');
  stage3D=!!stage&&mountCapsule(stage);
+ if(stage&&!stage3D)flatNote(stage);
  try{localStorage.setItem('genesis_hero',HERO_KEYS[S.selected])}catch{}      /* заставка в index.html сразу покажет этого героя */
  portraitContexts=[];
  portraitRO?.disconnect();

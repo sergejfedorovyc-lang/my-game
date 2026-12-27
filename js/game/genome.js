@@ -3,14 +3,15 @@
    что включено, сколько это даёт в бою и что видно на 3D-модели.
 
    Запись в сохранении:
-   S.gen[герой]={l:'0…' (64 знака: зверь×8+место, уровень 0–5),
+   S.gen[герой]={l:'0…' (по 8 знаков на зверя: зверь×8+место, уровень 0–5),
                  on:'--3-----' (по знаку на место тела: чей ген включён),
                  f:{'3c':2} (сколько неудач подряд на этом гене)}
-   S.bits   — 64 числа: обычные части в запасе; S.bitsM — мутантные.
+   S.bits   — по 8 чисел на зверя: обычные части в запасе; S.bitsM — мутантные.
    S.hunt — следующий соперник; S.aim — чью ДНК собираем.
    ============================================================ */
 import { S } from '../core/save.js';
 import { T } from '../core/i18n.js';
+import { COUNT, PLAY, inPlay } from '../data/cast.js';
 import { DONORS, GENE_LV, GENE_MAX, GENE_NEED, GENE_PITY, GENE_TIERS, KIN, LOOT_CHANCE, LOOT_MAX, MUTANT_BONUS, RARITY, SERUM, SERUM_GOLD, SWAP_PARTS, ZONES, geneF, lootWeights, mutantChance } from '../data/genes.js';
 import { names, short } from '../data/heroes.js';
 import { RUNE_BY_ID, SYNERGIES } from '../data/runes.js';
@@ -21,7 +22,7 @@ export const ref=(d,z)=>'g'+d+z;
 export const parseRef=r=>({d:+r[1],z:r[2],zi:ZI[r[2]],k:+r[1]*8+ZI[r[2]]});
 export const geneOf=r=>{const {d,z}=parseRef(r);return DONORS[d].genes[z]};
 export const tierOf=r=>ZONES[parseRef(r).zi].tier;
-export const blankGen=()=>({l:'0'.repeat(64),on:'-'.repeat(8),f:{}});
+export const blankGen=()=>({l:'0'.repeat(COUNT*8),on:'-'.repeat(8),f:{}});
 export const genOf=i=>S.gen[i];
 
 /* ---------- что есть у героя ---------- */
@@ -30,10 +31,10 @@ const put=(s,k,c)=>s.slice(0,k)+c+s.slice(k+1);
 export function setLv(g,r,lv){g.l=put(g.l,parseRef(r).k,String(lv))}
 export function wear(g,r,on=true){const {d,zi}=parseRef(r);g.on=put(g.on,zi,on?String(d):'-')}
 export const worn=(i,r,g=genOf(i))=>{const {d,zi}=parseRef(r);return g.on[zi]===String(d)};
-/* включённые гены: ссылка и уровень */
+/* включённые гены: ссылка и уровень. Гены зверей, которых сейчас нет в игре, спят (js/data/cast.js) */
 export function active(i,g=genOf(i)){
  const out=[];
- for(let zi=0;zi<8;zi++){const c=g.on[zi];if(c==='-'||+c===i)continue;const r=ref(c,ZONES[zi].id),lv=geneLv(i,r,g);if(lv)out.push({r,lv,d:+c,zi})}
+ for(let zi=0;zi<8;zi++){const c=g.on[zi];if(c==='-'||+c===i||!inPlay(+c))continue;const r=ref(c,ZONES[zi].id),lv=geneLv(i,r,g);if(lv)out.push({r,lv,d:+c,zi})}
  return out;
 }
 export const geneCount=(i,g=genOf(i))=>[...g.l].filter((c,k)=>c!=='0'&&(k>>3)!==i).length;
@@ -71,14 +72,14 @@ export function lookHybrid(i,look){
 export const bits=r=>S.bits[parseRef(r).k]||0;
 export const bitsM=r=>S.bitsM[parseRef(r).k]||0;
 export const donorBits=d=>{let n=0;for(let z=0;z<8;z++)n+=(S.bits[d*8+z]||0)+(S.bitsM[d*8+z]||0);return n};
-export const allBits=()=>{let n=0;for(let d=0;d<8;d++)n+=donorBits(d);return n};
+export const allBits=()=>{let n=0;for(const d of PLAY)n+=donorBits(d);return n};
 export function addBit(r,mutant=false,n=1){const k=parseRef(r).k,a=mutant?S.bitsM:S.bits;a[k]=Math.min(999,(a[k]||0)+n)}
 /* какие части уйдут, если нужны любые: сначала обычные и лишние, мутантные последними.
    Часть, из которой ещё не взят ген, бережём до конца (keep — та, которую хотим получить) */
 export function cheapest(n,donor=null,keep=null){
  const list=[];
- for(let k=0;k<64;k++){
-  const d=k>>3;if(donor!=null&&d!==donor)continue;
+ for(let k=0;k<COUNT*8;k++){
+  const d=k>>3;if(donor!=null&&d!==donor||!inPlay(d))continue;
   const z=ZONES[k&7],r=ref(d,z.id);if(r===keep)continue;
   const need=!S.gen.some((g,i)=>i!==d&&+g.l[k]);
   for(let j=0;j<(S.bits[k]||0);j++)list.push({r,m:false,w:z.tier*4+(need&&j===0?3:0)-Math.min(2,j*.1)});
@@ -95,7 +96,7 @@ export function geneState(i,r){
  if(d===i)return{st:'own',tier};
  if(lv){
   const up=lv<GENE_MAX?GENE_LV[lv+1]:null;
-  return{st:'taken',tier,lv,on:worn(i,r,g),busy:g.on[zi]!=='-'&&g.on[zi]!==String(d)?+g.on[zi]:null,
+  return{st:'taken',tier,lv,on:worn(i,r,g),busy:g.on[zi]!=='-'&&inPlay(+g.on[zi])&&g.on[zi]!==String(d)?+g.on[zi]:null,
    up:up&&{dna:Math.round(t.dna*up.dna/10)*10,parts:up.parts,gems:Math.ceil(t.gems*up.gems)}};
  }
  const need=GENE_NEED[tier],have=tier?countTier(i,d,tier-1,g):0;
@@ -115,7 +116,7 @@ export function tryGene(i,r,mutant=false,rnd=Math.random){
  const ch=geneChance(i,r,mutant),g=genOf(i),key=r.slice(1);
  takeBits([{r,m:mutant}]);S.dna-=s.cost.dna;S.boost=0;
  const ok=rnd()*100<ch;
- if(ok){S.gems-=s.cost.gems;setLv(g,r,1);delete g.f[key];if(g.on[parseRef(r).zi]==='-')wear(g,r)}
+ if(ok){S.gems-=s.cost.gems;setLv(g,r,1);delete g.f[key];const c=g.on[parseRef(r).zi];if(c==='-'||!inPlay(+c))wear(g,r)}
  else g.f[key]=(g.f[key]||0)+1;
  return{ok,ch,next:ok?null:geneChance(i,r,false)};
 }

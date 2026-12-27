@@ -65,7 +65,7 @@ export function arenaDraw(c,t){
   if(!b.gl)fighter(c,f.id,f.x,y,.585,t+f.id*.5,{
    flip:!f.player,donor:f.donor,power:f.mutated>0||(f.charged&&f.player),
    hit:f.hit/.24,action:f.player?action:-action,dead:f.hp<=0,
-   focus,wind,vel:f.vx,skin:S.skin[f.id]||0
+   focus,wind,vel:f.vx,skin:f.player?S.skin[f.id]||0:f.tint||0
   });
 
  }

@@ -12,8 +12,10 @@ import { icon } from '../core/icons.js';
 import { LAB, S, save } from '../core/save.js';
 import { $, fmt } from '../core/utils.js';
 import { G, Y } from '../data/colors.js';
+import { PLAY, inPlay } from '../data/cast.js';
 import { BODY, BODY_GATE, BODY_MAX, PATH_COST, PATH_GATE, TREES, bodyCost } from '../data/evolution.js';
 import { nameOf } from '../data/heroes.js';
+import { PARTS } from '../data/parts.js';
 import { blankEvo, canPay, effLines, evoCount, evoEffects, evoLook, evoName, evoOf, evoSteps, findNode, fullLook, growNode, levelEff, missing, nodeState, readBody, resetEvo, resetRefund, swapNode, trophiesFor, writeBody } from '../game/evo.js';
 import { partName } from '../game/genome.js';
 import { removeItem } from '../game/progress.js';
@@ -165,8 +167,8 @@ export function resetDo(ad){resetEvo(S.selected,ad);SFX.mutation();haptic('succe
 export function labStart(){
  if(!LAB)return;
  S.gold=Math.max(S.gold,900000);S.dna=Math.max(S.dna,90000);S.gems=Math.max(S.gems,900);S.energy=Math.max(S.energy,99);
- S.native=S.native.map(()=>5);S.unlocked=[0,1,2,3,4,5,6,7];S.tutorialDone=true;S.second=true;S.premium=true;   /* в песочнице без рекламных пауз */
- while(S.inventory.length<24)S.inventory.push(newPart(S.inventory.length%16));
+ S.native=S.native.map(()=>5);S.unlocked=[...new Set([...S.unlocked,...PLAY])];S.tutorialDone=true;S.second=true;S.premium=true;   /* в песочнице без рекламных пауз */
+ const kinds=PARTS.flatMap((p,k)=>inPlay(p.donor)?[k]:[]);while(S.inventory.length<24)S.inventory.push(newPart(kinds[S.inventory.length%kinds.length]));
  S.bits=S.bits.map(v=>Math.max(v,9));S.bitsM=S.bitsM.map(v=>Math.max(v,1));
  save();
 }

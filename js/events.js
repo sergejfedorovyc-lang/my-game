@@ -8,6 +8,7 @@ import { TG, fullScreen, tgAtLeast, uid, username } from './core/telegram.js';
 import { shape } from './core/shape.js';
 import { turnSeen } from './ui/turnhint.js';
 import { $, clamp, dayKey, fmt, unique, DEBUG } from './core/utils.js';
+import { PLAY } from './data/cast.js';
 import { C, G, Y } from './data/colors.js';
 import { HEROES } from './data/heroes.js';
 import { ASCEND_COST, ASCEND_DNA, MAX_CHARGES, MAX_LIST_FACTOR, MIN_LIST_FACTOR, PART_LVL_COST, PART_MAX_LEVEL } from './data/parts.js';
@@ -50,7 +51,7 @@ export async function handleAction(action,v){
    let i=S.selected;for(let k=0;k<HEROES.length;k++){i=(i+n+HEROES.length)%HEROES.length;if(available(i))break}
    if(i!==S.selected)heroSelect(i);break;
   }
-  case 'heroInfo':heroInfo(clamp(n,0,7));break;
+  case 'heroInfo':heroInfo(clamp(n,0,HEROES.length-1));break;
   case 'tasks':tasksModal();break;
   case 'kit':kitModal();break;
 
@@ -155,7 +156,7 @@ export async function handleAction(action,v){
   /* ---------- геном ---------- */
   case 'gene':openGene(v);break;
   case 'geneZone':zoneModal(v);break;
-  case 'geneDonor':setGeneDonor(S.aim=clamp(n,0,7));save();updateView();mountTreeStage();break;
+  case 'geneDonor':setGeneDonor(S.aim=clamp(n,0,HEROES.length-1));save();updateView();mountTreeStage();break;
   case 'geneTry':{const p=geneTry(v);updateHeader();if(await p){save();updateView();updateHeader()}}break;
   case 'geneUp':if(geneUp(v)){save();updateView();updateHeader();openGene(v)}break;
   case 'geneWear':{const [r,back]=v.split(':');if(geneWear(r)){save();updateView();back?zoneModal(r[2]):openGene(r)}break}
@@ -311,7 +312,7 @@ export async function handleAction(action,v){
   case 'testMmr':{                     /* developer-only (?debug=1): +150 MMR to check leagues and unlocks */
    if(!DEBUG)return;
    S.mmr[0]+=150;
-   for(let i=0;i<HEROES.length;i++){
+   for(const i of PLAY){
     if(HEROES[i].league<=maxLeague()&&!S.unlocked.includes(i))S.unlocked.push(i);
    }
    toast('+150 MMR');haptic('success');save();render();break;

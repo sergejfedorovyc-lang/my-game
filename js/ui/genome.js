@@ -8,6 +8,7 @@ import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { LAB, S, save } from '../core/save.js';
 import { $, fmt } from '../core/utils.js';
+import { COUNT, PLAY, otherThan } from '../data/cast.js';
 import { C, G, R, Y } from '../data/colors.js';
 import { DONORS, GENE_MAX, GENE_NEED, GENE_TIERS, KIN, MUTANT_BONUS, SERUM_GOLD, SWAP_PARTS, ZONES, mutantChance } from '../data/genes.js';
 import { HEROES, nameOf, passive, short } from '../data/heroes.js';
@@ -19,10 +20,10 @@ import { btn, closeModal, error, modal, segment, statBar, toast } from './dom.js
 import { evoSheet, geneDonor, setEvoSheet, setGeneDonor } from './state.js';
 
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
-/* картинка части: лист 8×8, строка — зверь, столбец — место тела */
+/* картинка части: лист 8 столбцов, строка — зверь, столбец — место тела */
 export function bitPic(r,cls=''){
  const {d,zi}=parseRef(r);
- return `<i class="gen-pic ${cls}" style="background-position:${zi/7*100}% ${d/7*100}%"></i>`;
+ return `<i class="gen-pic ${cls}" style="background-position:${zi/7*100}% ${d/(COUNT-1)*100}%"></i>`;
 }
 const cost=c=>`<span class="evo-cost">${icon('dna',16,G)} ${fmt(c.dna)}${c.gems?` ${icon('gem',16,C)} ${c.gems}`:''}</span>`;
 const pl=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c;
@@ -57,7 +58,7 @@ function geneBtn(i,r){
 export function genomeTab(){
  const i=S.selected,g=genOf(i),on=active(i),kin=kinship(i),lines=effLines(geneEffects(i)),hn=hybridName(i);
  if(!aimed){aimed=true;if(S.aim!=null)setGeneDonor(S.aim)}
- if(geneDonor===i||!DONORS[geneDonor])setGeneDonor((i+3)%8===i?1:(i+3)%8);
+ if(geneDonor===i||!PLAY.includes(geneDonor))setGeneDonor(otherThan(i));
  const d=geneDonor;
  const lg=leagueName(Math.max(0,HEROES[d].league-1)),meets=!huntPool().includes(d)?T(`${short(d)} выходит на арену с лиги «${lg}».`,`${short(d)} виходить на арену з ліги «${lg}».`,`${short(d)} enters the arena from the ${lg} league.`)
   :S.aim===d?T(`${short(d)} теперь выходит чаще других: примерно в 4 боях из 10.`,`${short(d)} тепер виходить частіше за інших: приблизно в 4 боях із 10.`,`${short(d)} now shows up more often: about 4 fights in 10.`)
@@ -69,12 +70,12 @@ export function genomeTab(){
  <div class="card">
   <div class="between"><h3 class="text-lg">${T('Гены на теле','Гени на тілі','Genes worn')}</h3><span class="badge">${on.length} ${T('из','з','of')} 8</span></div>
   ${on.length?'':`<p class="note mt-1">${T('Победи зверя, подбери его часть и забери ДНК. Ген изменит вид и силу героя.','Переможи звіра, підбери його частину й забери ДНК. Ген змінить вигляд і силу героя.','Beat an animal, pick up its part and take the DNA. The gene changes how the hero looks and fights.')}</p>`}
-  <div class="gen-slots">${ZONES.map((z,zi)=>{const x=on.find(a=>a.zi===zi),q=[...Array(8).keys()].filter(k=>k!==i&&+g.l[k*8+zi]).length;
+  <div class="gen-slots">${ZONES.map((z,zi)=>{const x=on.find(a=>a.zi===zi),q=PLAY.filter(k=>k!==i&&+g.l[k*8+zi]).length;
    return `<button class="gen-slot ${x?'on':''}" data-a="geneZone" data-v="${z.id}" style="--pc:${x?DONORS[x.d].color:'#33424e'}">${x?bitPic(x.r):`<span class="gen-empty">${icon('plus',18,'#7f9690')}</span>`}<b>${T(...z.n)}</b><span>${x?short(x.d)+', '+x.lv:q?T('есть ','є ','have ')+q:T('пусто','порожньо','empty')}</span></button>`}).join('')}</div>
  </div>
  <div class="card">
   <h3 class="text-lg">${T('Чью ДНК собираем','Чию ДНК збираємо','Whose DNA to collect')}</h3>
-  <div class="gen-donors">${HEROES.map((_,k)=>k===i?'':`<button class="gen-donor ${k===d?'on':''}" data-a="geneDonor" data-v="${k}" style="--pc:${DONORS[k].color}" aria-pressed="${k===d}"><canvas data-hero="${k}" data-plain="1"></canvas><b>${short(k)}</b><span>${donorBits(k)?partsWord(donorBits(k)):`${ZONES.filter(z=>+g.l[k*8+ZONES.indexOf(z)]).length} ${T('из','з','of')} 8`}</span></button>`).join('')}</div>
+  <div class="gen-donors">${PLAY.map(k=>k===i?'':`<button class="gen-donor ${k===d?'on':''}" data-a="geneDonor" data-v="${k}" style="--pc:${DONORS[k].color}" aria-pressed="${k===d}"><canvas data-hero="${k}" data-plain="1"></canvas><b>${short(k)}</b><span>${donorBits(k)?partsWord(donorBits(k)):`${ZONES.filter(z=>+g.l[k*8+ZONES.indexOf(z)]).length} ${T('из','з','of')} 8`}</span></button>`).join('')}</div>
   <p class="note mt-2 mb-3">${meets}</p>
   ${GENE_TIERS.map((t,k)=>{const need=GENE_NEED[k],have=k?ZONES.filter(z=>z.tier===k-1&&+g.l[d*8+ZONES.indexOf(z)]).length:0,ok=!k||have>=need,q=rarity(ref(d,ZONES.find(z=>z.tier===k).id)),zs=ZONES.filter(z=>z.tier===k),done=zs.every(z=>+g.l[d*8+ZONES.indexOf(z)]);
    return `<div class="rung ${done?'done':ok?'next':''}"><span class="num">${k+1}</span><div><div class="rung-h"><span style="color:${q.color}">${cap(T(...q.n))}</span>${done?`<span class="green">${T('собрано','зібрано','collected')}</span>`:ok?(S.native[i]<t.gate?`<span class="red">${T(`Нужен уровень ${t.gate}`,`Потрібен рівень ${t.gate}`,`Needs level ${t.gate}`)}</span>`:`<span class="muted">${T('шанс','шанс','chance')} ${t.ch}%</span>${cost(t)}`):`<span class="muted">${T(`сначала ${genesWord(need)} ступени ${k}, есть ${have}`,`спочатку ${genesWord(need)} щабля ${k}, є ${have}`,`first ${genesWord(need)} of step ${k}, have ${have}`)}</span>`}</div>
@@ -136,8 +137,8 @@ const serumPart=r=>PARTS[serumOf(r)].n;
 function groupParts(list){const o={};for(const x of list){const k=partName(x.r)+(x.m?' ('+T('мутант','мутант','mutant')+')':'');o[k]=(o[k]||0)+1}return Object.entries(o).map(([k,n])=>k+(n>1?' ×'+n:'')).join(', ')}
 /* выбор гена на место тела */
 export function zoneModal(z){
- const i=S.selected,zi=ZONES.findIndex(x=>x.id===z),g=genOf(i),have=HEROES.map((_,d)=>d).filter(d=>d!==i&&+g.l[d*8+zi]);
- if(!have.length){setGeneDonor(geneDonor===i?(i+3)%8:geneDonor);return openGene(ref(geneDonor,z))}
+ const i=S.selected,zi=ZONES.findIndex(x=>x.id===z),g=genOf(i),have=PLAY.filter(d=>d!==i&&+g.l[d*8+zi]);
+ if(!have.length){setGeneDonor(geneDonor===i?otherThan(i):geneDonor);return openGene(ref(geneDonor,z))}
  modal(T(...ZONES[zi].n),`<div class="stack">${have.map(d=>{const r=ref(d,z),s=geneState(i,r);
   return `<div class="card" style="margin:0"><div class="row"><span class="gen-frame" style="--rc:${rarity(r).color}">${bitPic(r)}</span><div class="grow"><b>${geneName(r)}</b><div class="tiny muted">${short(d)}, ${T('уровень','рівень','level')} ${s.lv}: ${effLines(geneEff(r,s.lv)).join(', ')}</div></div></div>
    <div class="row mt-2">${btn(s.on?T('Снять','Зняти','Take off'):T('Надеть','Вдягти','Wear'),'geneWear',r+':z',(s.on?'ghost':'cyanbtn')+' grow')}${btn(T('Подробнее','Детальніше','Details'),'gene',r,'ghost grow')}</div></div>`}).join('')}</div>`);
@@ -172,7 +173,7 @@ export function labParts(){S.bits=S.bits.map(v=>Math.max(v,12));S.bitsM=S.bitsM.
 function labGenome(i){
  return `<div class="card evo-lab"><div class="between"><b class="gold">${T('Песочница','Пісочниця','Sandbox')}</b><span class="tiny muted">${T('настоящий прогресс не тронут','справжній прогрес не зачеплено','real progress untouched')}</span></div>
  <p class="note mt-1">${T('Все 8 генов зверя сразу','Усі 8 генів звіра одразу','All 8 genes of an animal at once')}</p>
- <div class="evo-chips">${HEROES.map((_,d)=>d===i?'':btn(short(d),'labGenes',d,'ghost')).join('')}</div>
+ <div class="evo-chips">${PLAY.map(d=>d===i?'':btn(short(d),'labGenes',d,'ghost')).join('')}</div>
  <div class="evo-chips mt-2">${btn(T('Случайная химера','Випадкова химера','Random chimera'),'labGenes','mix','cyanbtn')}${btn(T('Снять всё','Зняти все','Take all off'),'labGenes','off','ghost')}${btn(T('Забыть гены','Забути гени','Forget genes'),'labGenes','none','ghost')}</div>
  <div class="evo-chips mt-2">${btn(T('Проверить добычу: 10 побед','Перевірити здобич: 10 перемог','Test loot: 10 wins'),'labLoot','','greenbtn')}${btn(T('Больше частей','Більше частин','More parts'),'labGenes','parts','ghost')}</div>
  <p class="note mt-1">${T('Лига','Ліга','League')}: ${leagueName(league())}. ${T('Поменять её можно на экране «Мутации».','Змінити її можна на екрані «Мутації».','Change it on the Mutations screen.')}</p></div>`;
@@ -182,13 +183,13 @@ export function labGenes(v){
  if(v==='parts')return labParts();
  if(v==='off'){genOf(i).on='-'.repeat(8);return}
  const g=blankGen();
- if(v==='mix'){for(const z of ZONES){const o=[0,1,2,3,4,5,6,7].filter(d=>d!==i),d=o[Math.floor(Math.random()*7)],r=ref(d,z.id);setLv(g,r,5);wear(g,r)}}
+ if(v==='mix'){for(const z of ZONES){const o=PLAY.filter(d=>d!==i),d=o[Math.floor(Math.random()*o.length)],r=ref(d,z.id);setLv(g,r,5);wear(g,r)}}
  else if(v!=='none')for(const z of ZONES){const r=ref(+v,z.id);setLv(g,r,5);wear(g,r)}
  S.gen[i]=g;
 }
 export function labLoot(){
  const got={},rank=league();let n=0;
- const pool=HEROES.map((_,k)=>k).filter(k=>k!==S.selected);
+ const pool=PLAY.filter(k=>k!==S.selected);
  const lines=[];
  for(let k=0;k<10;k++){const d=geneDonor!==S.selected?geneDonor:pool[0],b=rollLoot(d,rank,rank*2);if(b){addBit(b.r,b.mutant);n++;got[b.r+(b.mutant?'m':'')]=(got[b.r+(b.mutant?'m':'')]||0)+1}else lines.push(1)}
  modal(T(`10 побед: ${short(geneDonor)}`,`10 перемог: ${short(geneDonor)}`,`10 wins: ${short(geneDonor)}`),`<p class="note mb-3">${T(`Выпало ${partsWord(n)}. Лига ${leagueName(rank)}, шанс ${pct(LOOT_CHANCE[rank])}.`,`Випало ${partsWord(n)}. Ліга ${leagueName(rank)}, шанс ${pct(LOOT_CHANCE[rank])}.`,`${partsWord(n)} dropped. ${leagueName(rank)} league, ${pct(LOOT_CHANCE[rank])} chance.`)}</p>

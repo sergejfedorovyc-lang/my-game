@@ -10,6 +10,7 @@ import { battleHUD, updateBattle } from './battle/engine.js';
 import { settleFight } from './battle/result.js';
 import { voiceFrame } from './battle/voice.js';
 import { T } from './core/i18n.js';
+import { PLAY, inPlay } from './data/cast.js';
 import { S, S_LOADED, TEST_MODE, cloudPull, enableCloud, loadSave, save, setS } from './core/save.js';
 import { guardExit, initTelegram, syncBackButton } from './core/telegram.js';
 import { initEvents } from './events.js';
@@ -33,9 +34,9 @@ initTelegram();
 loadSave();
 /* пробная ссылка: ?hero=N выбирает героя N (и открывает его), чтобы попробовать любую новую модель */
 {const hq=new URLSearchParams(location.search).get('hero'),hn=hq==null||hq===''?NaN:Number(hq);
- if(Number.isInteger(hn)&&hn>=0&&hn<8){S.selected=hn;if(!S.unlocked.includes(hn))S.unlocked.push(hn)}
- /* ?all=1 — открыть всех восьми героев в пробной версии */
- if(new URLSearchParams(location.search).get('all')==='1')for(let i=0;i<8;i++)if(!S.unlocked.includes(i))S.unlocked.push(i)}
+ if(Number.isInteger(hn)&&inPlay(hn)){S.selected=hn;if(!S.unlocked.includes(hn))S.unlocked.push(hn)}
+ /* ?all=1 — открыть всех героев, которые сейчас в игре */
+ if(new URLSearchParams(location.search).get('all')==='1')for(const i of PLAY)if(!S.unlocked.includes(i))S.unlocked.push(i)}
 labStart();
 if(TEST_MODE){const b=document.createElement('div');b.textContent='Пробный режим · прогресс не сохраняется';
  b.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:50;padding:3px 10px;border-radius:10px;background:#142324e0;color:#c3d1cb;font:600 13px/1.4 SofiaS,sans-serif;pointer-events:none';

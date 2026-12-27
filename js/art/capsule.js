@@ -8,6 +8,7 @@ import { ellipse, glow } from './primitives.js';
 import { buildArenaBg, paintPlace } from '../battle/arena.js';
 import { S } from '../core/save.js';
 import { $ } from '../core/utils.js';
+import { inPlay } from '../data/cast.js';
 import { G } from '../data/colors.js';
 import { HEROES } from '../data/heroes.js';
 import { league, skinOf } from '../game/rules.js';
@@ -94,7 +95,7 @@ export function drawPortraits(t){
  if(document.hidden||overlayOpen||battle)return;
  let shot=false;
  /* когда главное уже загружено, понемногу берём большие картинки открытых героев (по 40 КБ): выбрал другого — он виден сразу */
- if(t-born>5&&more<HEROES.length&&heroReady(S.selected)){if(S.unlocked.includes(more))pic(more,true);more++}
+ if(t-born>5&&more<HEROES.length&&heroReady(S.selected)){if(inPlay(more)&&S.unlocked.includes(more))pic(more,true);more++}
  for(const p of portraitContexts){
   const {c,id,visible,plain}=p;
   if(visible===false)continue;

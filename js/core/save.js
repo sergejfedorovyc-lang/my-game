@@ -1,6 +1,7 @@
 import { TG, tgAtLeast, uid } from './telegram.js';
 import { clamp, dayKey, unique } from './utils.js';
 import { battle } from '../ui/state.js';
+import { COUNT, inPlay } from '../data/cast.js';
 import { BODY, BODY_MAX, TREES } from '../data/evolution.js';
 import { DONORS, GENE_MAX, ZONES } from '../data/genes.js';
 import { HEROES } from '../data/heroes.js';
@@ -15,11 +16,11 @@ export const fresh = () => ({
  energyTime:Date.now(),
  mmr:[0,0],mode:0,selected:0,team:[0,1,2],
  unlocked:[0,1,2],
- native:Array(8).fill(0),
- ascend:Array(8).fill(0),
- skin:Array(8).fill(0),skinOwned:Array(8).fill(1),
- gen:Array.from({length:8},(_,i)=>cleanGen(null,i)),bits:Array(64).fill(0),bitsM:Array(64).fill(0),hunt:null,aim:null,
- evo:Array.from({length:8},()=>cleanEvo(null,-1)),
+ native:Array(COUNT).fill(0),
+ ascend:Array(COUNT).fill(0),
+ skin:Array(COUNT).fill(0),skinOwned:Array(COUNT).fill(1),
+ gen:Array.from({length:COUNT},(_,i)=>cleanGen(null,i)),bits:Array(COUNT*8).fill(0),bitsM:Array(COUNT*8).fill(0),hunt:null,aim:null,
+ evo:Array.from({length:COUNT},()=>cleanEvo(null,-1)),
  inventory:[],
  chest:{queue:[],cap:80},
  slots:[null,null],runes:[null,null,null,null],runeOwned:[],second:false,
@@ -34,11 +35,11 @@ export const SAVE_VERSION=8;
 /* геном: запись одного героя (формат в js/game/genome.js); graft — прежнее скрещивание, переводим в гены */
 const OLD_GRAFT=['','hjn','hjnec','hjnecta','hjnectag'];
 export function cleanGen(raw,i,graft=null){
- const n=64,ok=raw&&typeof raw==='object';
+ const n=COUNT*8,ok=raw&&typeof raw==='object',beast=c=>/^\d$/.test(c||'')&&+c<COUNT;
  let l='';for(let k=0;k<n;k++){const v=ok?+String(raw.l||'')[k]:0;l+=(k>>3)!==i&&v>=1?Math.min(GENE_MAX,Math.floor(v)):0}
- let on='';for(let z=0;z<8;z++){const c=ok?String(raw.on||'')[z]:'-',d=+c;on+=/^[0-7]$/.test(c||'')&&d!==i&&+l[d*8+z]?c:'-'}
+ let on='';for(let z=0;z<8;z++){const c=ok?String(raw.on||'')[z]:'-',d=+c;on+=beast(c)&&d!==i&&+l[d*8+z]?c:'-'}
  const f={};
- if(ok&&raw.f&&typeof raw.f==='object')for(const [k,v] of Object.entries(raw.f)){const z=ZONES.findIndex(x=>x.id===k[1]);if(/^[0-7]$/.test(k[0])&&z>=0&&k.length===2&&!+l[+k[0]*8+z]&&v>0)f[k]=Math.min(5,Math.floor(v))}
+ if(ok&&raw.f&&typeof raw.f==='object')for(const [k,v] of Object.entries(raw.f)){const z=ZONES.findIndex(x=>x.id===k[1]);if(beast(k[0])&&z>=0&&k.length===2&&!+l[+k[0]*8+z]&&v>0)f[k]=Math.min(5,Math.floor(v))}
  const out={l,on,f};
  if(!ok&&graft&&DONORS[graft.donor]&&graft.donor!==i&&graft.level>0){
   const set=OLD_GRAFT[Math.min(4,Math.round(graft.level))];
@@ -116,14 +117,15 @@ export function normalizeSave(raw){
  const g=Array.isArray(raw.graft)?raw.graft:[];
  /* прежнее скрещивание (graft) становится генами того же зверя и больше не хранится */
  d.gen=Array.from({length:HEROES.length},(_,i)=>{try{return cleanGen(Array.isArray(raw.gen)?raw.gen[i]:null,i,g[i])}catch{return cleanGen(null,i)}});
- const cnt=a=>arr(a,64).map(v=>int(v,0,0,999));
+ const cnt=a=>arr(a,COUNT*8).map(v=>int(v,0,0,999));
  d.bits=cnt(d.bits);d.bitsM=cnt(d.bitsM);delete d.dry;
  const h=Array.isArray(d.hunt)?d.hunt[0]:null;
- d.hunt=h&&Number.isInteger(h.id)&&HEROES[h.id]&&Number.isFinite(h.seed)?[{id:h.id,seed:h.seed,mmr:int(h.mmr,0,0,99999)}]:null;
- d.aim=Number.isInteger(d.aim)&&HEROES[d.aim]?d.aim:null;                       /* чью ДНК игрок собирает: этот зверь чаще выходит в бой */
+ d.hunt=h&&Number.isInteger(h.id)&&inPlay(h.id)&&Number.isFinite(h.seed)?[{id:h.id,seed:h.seed,mmr:int(h.mmr,0,0,99999)}]:null;
+ d.aim=Number.isInteger(d.aim)&&inPlay(d.aim)?d.aim:null;                       /* чью ДНК игрок собирает: этот зверь чаще выходит в бой */
  d.evo=Array.from({length:HEROES.length},(_,i)=>{try{return cleanEvo(Array.isArray(raw.evo)?raw.evo[i]:null,i)}catch{return cleanEvo(null,i)}});
  d.unlocked=Array.isArray(d.unlocked)?[...new Set(d.unlocked.filter(i=>Number.isInteger(i)&&i>=0&&i<HEROES.length))]:[];
  d.selected=clamp(Math.round(num(d.selected,0)),0,HEROES.length-1);
+ if(!inPlay(d.selected))d.selected=0;                                            /* герой сейчас спрятан (js/data/cast.js): выходит гусь, всё нажитое остаётся */
  d.team=arr(d.team,3).map(v=>clamp(Math.round(num(v,0)),0,HEROES.length-1));
  for(let i=0;i<3;i++){
   if(d.team.indexOf(d.team[i])!==i){

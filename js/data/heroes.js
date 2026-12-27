@@ -17,6 +17,13 @@ export const shortNames=[
  ['Енот','Єнот','Raccoon'],['Медоед','Медоїд','Badger'],
  ['Опоссум','Опосум','Opossum'],['Хомяк','Хомʼяк','Hamster']
 ];
+/* соперник той же породы, что и герой игрока */
+export const rivals=[
+ ['Чужой гусь','Чужий гусак','Rival Goose'],['Чужая капибара','Чужа капібара','Rival Capybara'],
+ ['Чужая сова','Чужа сова','Rival Owl'],['Чужая росомаха','Чужа росомаха','Rival Wolverine'],
+ ['Чужой енот','Чужий єнот','Rival Raccoon'],['Чужой медоед','Чужий медоїд','Rival Badger'],
+ ['Чужой опоссум','Чужий опосум','Rival Opossum'],['Чужой хомяк','Чужий хомʼяк','Rival Hamster']
+];
 export const HEROES=[
  {hp:990,atk:85,arm:12,spd:1.1,eva:8,crit:15,league:0,cost:0,color:'#9fd0b4'},
  {hp:1165,atk:76,arm:28,spd:.75,eva:2,crit:5,league:0,cost:0,color:'#d8a468'},

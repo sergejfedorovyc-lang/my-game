@@ -1,6 +1,7 @@
 import { T } from '../core/i18n.js';
 import { S } from '../core/save.js';
 import { dayKey, unique } from '../core/utils.js';
+import { inPlay } from '../data/cast.js';
 import { HEROES, short } from '../data/heroes.js';
 import { MAX_CHARGES, PARTS, PART_LVL_EFFECT, PART_LVL_MULT } from '../data/parts.js';
 
@@ -26,7 +27,7 @@ export function league(m=S.mmr[0]){
  return n;
 }
 export function maxLeague(){return league(S.mmr[0])}
-export function available(i){return S.unlocked.includes(i)||HEROES[i].league<=maxLeague()}
+export function available(i){return inPlay(i)&&(S.unlocked.includes(i)||HEROES[i].league<=maxLeague())}
 export function hasSlot(i){return i===0||S.second||S.premium}
 /* сколько мутаций сейчас на герое (заполненные открытые слоты); ?mut=N в адресе — для пробной ссылки.
    От этого зависит вид 3D-модели: у енота со второй мутацией вырастает второй хвост */
@@ -40,7 +41,7 @@ export function partName(p){
  const base=T(...PARTS[p.type].n);
  const lvl=p.lvl>0?` +${p.lvl}`:'';
  return p.hybrid>=0
- ?`${T('[Мутант]','[Мутант]','[Mutant]')} ${base}${lvl} (${short(PARTS[p.type].donor)} + ${short(p.hybrid)})`
+ ?!inPlay(p.hybrid)||!inPlay(PARTS[p.type].donor)?`${T('[Мутант]','[Мутант]','[Mutant]')} ${base}${lvl}`:`${T('[Мутант]','[Мутант]','[Mutant]')} ${base}${lvl} (${short(PARTS[p.type].donor)} + ${short(p.hybrid)})`
  :base+lvl;
 }
 export function partMaxCharges(p){

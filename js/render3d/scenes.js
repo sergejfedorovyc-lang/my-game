@@ -476,10 +476,10 @@ export function drawArena(b,t,skins){
  const dt=ar.lastT?Math.min(.05,Math.max(0,t-ar.lastT)):0;ar.lastT=t;
  const fighters=[['p',b.p],['e',b.e]];
  for(const [slot,f] of fighters){
-  const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+(f.mut||0)+'|'+(f.look||'')+'|'+assetKey(f.id,f.look);
+  const key=f.id+'|'+f.donor+'|'+(f.player?skins[f.id]||0:f.tint||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+(f.mut||0)+'|'+(f.look||'')+'|'+assetKey(f.id,f.look);
   if(ar.keys[slot]!==key){
    if(ar.models[slot]){ar.scene.remove(ar.models[slot]);disposeHero(ar.models[slot])}
-   ar.models[slot]=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor,lvl:f.lvl||0,star:f.star||0,mut:f.mut||0,look:f.look||''});
+   ar.models[slot]=buildHero(f.id,{skin:f.player?skins[f.id]||0:f.tint||0,donor:f.donor,lvl:f.lvl||0,star:f.star||0,mut:f.mut||0,look:f.look||''});
    ar.models[slot].scale.setScalar(.88);
    ar.scene.add(ar.models[slot]);ar.keys[slot]=key;
   }

@@ -154,9 +154,10 @@ function freeHeroes(keep){
 }
 export function unmountArena3D(){ro?.disconnect();ro=null;if(a3.scene){clearDebris(a3.scene);freeHeroes()}}
 /* боец в сцене: держатель (место и наклон) и сама модель; пока шейдеры собираются, он невидим */
-const keyOf=(f,skins)=>f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+(f.mut||0)+'|'+(f.look||'')+'|'+assetKey(f.id,f.look);
+const skinFor=(f,skins)=>f.player?skins[f.id]||0:f.tint||0;
+const keyOf=(f,skins)=>f.id+'|'+f.donor+'|'+skinFor(f,skins)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+(f.mut||0)+'|'+(f.look||'')+'|'+assetKey(f.id,f.look);
 function make(f,skins,card=false){
- const h=new THREE.Group(),m=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor,lvl:f.lvl||0,star:f.star||0,mut:f.mut||0,look:f.look||'',card});
+ const h=new THREE.Group(),m=buildHero(f.id,{skin:skinFor(f,skins),donor:f.donor,lvl:f.lvl||0,star:f.star||0,mut:f.mut||0,look:f.look||'',card});
  m.scale.setScalar(SIZE);h.rotation.order='YXZ';h.add(m);h.visible=false;a3.scene.add(h);
  const q={h,m,ok:!!m.userData.rig.card};
  if(!q.ok)readyHero(m,a3.scene,a3.cam).then(()=>{q.ok=true});

@@ -6,6 +6,7 @@
    С лиги «Золото» соперники выходят с настоящими ветками своих древ,
    и их видно на модели.
    ============================================================ */
+import { PLAY } from '../data/cast.js';
 import { BODY, TREES, foeK } from '../data/evolution.js';
 import { ZONES, geneF } from '../data/genes.js';
 import { evoEffects, evoLook, evoSteps, evoUlt, readBody, writeBody } from './evo.js';
@@ -38,8 +39,8 @@ export function randomEvo(id,rank,rnd=Math.random){
 /* чужие гены соперника по лигам: сколько и какого уровня; два зверя-донора, чтобы складывалось родство */
 const GENES=[0,0,1,2,4,6,8],GENE_LVL=[1,1,1,2,3,4,5],GENE_K=[.03,.04,.058,.078];
 export function randomGen(id,rank,rnd=Math.random){
- const g=blankGen(),others=[0,1,2,3,4,5,6,7].filter(d=>d!==id),take=a=>a.splice(Math.floor(rnd()*a.length),1)[0];
- const ds=[take(others),take(others)],zs=ZONES.slice();let power=0;
+ const g=blankGen(),others=PLAY.filter(d=>d!==id),take=a=>a.splice(Math.floor(rnd()*a.length),1)[0];
+ const d0=take(others),ds=[d0,others.length?take(others):d0],zs=ZONES.slice();let power=0;
  for(let k=0;k<GENES[rank];k++){
   /* глаза и лапы — редкость: только у тех, у кого генов уже много */
   const pool=zs.filter(z=>z.tier<2||GENES[rank]>=6),z=pool[Math.floor(rnd()*pool.length)];zs.splice(zs.indexOf(z),1);

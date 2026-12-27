@@ -5,6 +5,7 @@ import { icon } from '../core/icons.js';
 import { LAB, S, prevSave, save } from '../core/save.js';
 import { canFull, uid, user, username } from '../core/telegram.js';
 import { $, esc, fmt, DEBUG } from '../core/utils.js';
+import { PLAY, inPlay } from '../data/cast.js';
 import { C, G, R, Y } from '../data/colors.js';
 import { HEROES, LEAGUE_COLORS, nameOf, passive, short } from '../data/heroes.js';
 import { ASCEND_COST, ASCEND_DNA, DNA_COST, ENERGY_CAP, NATIVE_COST, PARTS } from '../data/parts.js';
@@ -41,10 +42,10 @@ function gfxNote(){
   :T('Уровень закреплён. Если картинка дёргается, выбери «Авто».','Рівень закріплено. Якщо картинка смикається, вибери «Авто».','The level is fixed. If the picture stutters, pick Auto.'));
 }
 
-/* восемь зверей в ряд: имя видно у выбранного, у остальных уровень или замок */
+/* звери в ряд: имя видно у выбранного, у остальных уровень или замок */
 export function heroRoster(){
  return `<div class="roster" id="roster">
- ${HEROES.map((h,i)=>`<button class="portrait ${S.selected===i?'selected':''} ${available(i)?'':'locked'}"
+ ${PLAY.map(i=>`<button class="portrait ${S.selected===i?'selected':''} ${available(i)?'':'locked'}"
  data-a="selectHero" data-v="${i}" aria-label="${nameOf(i)}">
  <canvas data-hero="${i}"></canvas>${available(i)?(S.native[i]?`<b class="lv">${S.native[i]}</b>`:''):`<span class="lock">${icon('lock',15)}</span>`}</button>`).join('')}</div>`;
 }
@@ -150,7 +151,7 @@ export function evolutionView(){
 }
 export const costLine=(g,d)=>`${icon('gold',17,Y)} ${fmt(g)} ${icon('dna',17,G)} ${fmt(d)}`;
 export function levelView(){
- const i=S.selected,lv=S.native[i],nextHero=HEROES.findIndex((h,j)=>!available(j)&&j!==i);
+ const i=S.selected,lv=S.native[i],nextHero=HEROES.findIndex((h,j)=>inPlay(j)&&!available(j)&&j!==i);
  const need=nextHero<0?0:LEAGUES[HEROES[nextHero].league].mmr-S.mmr[0];
  return `
  <div class="card mt-3">
@@ -174,7 +175,7 @@ export function itemCard(p,actions=''){
  <div class="row"><span class="tile-ic">${icon('flask',26,p.hybrid>=0?C:G)}</span>
  <div class="grow"><b class="${p.hybrid>=0?'cyan':''}">${partName(p)}</b>
  <div class="tiny muted">${T(...PARTS[p.type].d)}</div></div></div>
- ${p.hybrid>=0?`<p class="tiny cyan mt-2">${T('Двойной эффект','Подвійний ефект','Dual effect')}: ${short(p.hybrid)}, ${T('цена','ціна','price')} ×2,5</p>`:''}
+ ${p.hybrid>=0?`<p class="tiny cyan mt-2">${T('Двойной эффект','Подвійний ефект','Dual effect')}${inPlay(p.hybrid)?': '+short(p.hybrid):''}, ${T('цена','ціна','price')} ×2,5</p>`:''}
  <div class="between small my-2"><span class="muted">${T('Хватит на','Вистачить на','Uses:')} ${p.q} ${T('раз','разів','')}</span>
  <span>${icon('gold',16,Y)} ${fmt(partPrice(p))}</span></div>
  ${actions}</div>`;
@@ -223,7 +224,7 @@ export function marketView(){
 export function leaguesView(){
  const now=league(),m=S.mmr[0];
  return (LAB?`<p class="note" style="padding:0 4px 8px">${T('Песочница: нажми на лигу, и следующий бой пойдёт на её поле.','Пісочниця: натисни на лігу, і наступний бій піде на її полі.','Sandbox: tap a league and the next fight goes to its field.')}</p>`:'')+[...LEAGUES.keys()].map(l=>{
-  const L=LEAGUES[l],here=l===now,open=l<=now,hero=HEROES.map((h,i)=>i).filter(i=>l&&HEROES[i].league===l);
+  const L=LEAGUES[l],here=l===now,open=l<=now,hero=PLAY.filter(i=>l&&HEROES[i].league===l);
   return `<div class="card lg ${here?'here':open?'':'far'}"${LAB?` role="button" data-a="labLeague" data-v="${l}"`:''}>
   <img src="img/places/${l}.webp" alt="" width="96" height="72" loading="lazy">
   <div class="grow"><div class="between"><b class="lg-n" style="color:${LEAGUE_COLORS[l]}">${leagueName(l)}</b><span class="tiny muted">${here?T('ты здесь','ти тут','you are here'):T(`с ${fmt(L.mmr)}`,`від ${fmt(L.mmr)}`,`from ${fmt(L.mmr)}`)}</span></div>
@@ -281,17 +282,19 @@ export function skinsView(i){
 /* ---------- руны ---------- */
 export function runesView(){
  const owned=RUNES.filter(r=>S.runeOwned.includes(r.id)),on=runeSets(),donorOf=id=>SYNERGIES.find(s=>s.donor===RUNE_BY_ID[id].donor);
+ /* руна зверя, которого сейчас нет в игре, остаётся руной: значок вместо портрета и без второй силы */
+ const face=r=>inPlay(r.donor)?`<canvas data-hero="${r.donor}"></canvas>`:icon('bolt',26,r.color);
  return `<p class="note mb-3">${T('Руна зверя даёт вторую силу, если дерёшься этим зверем или носишь его ген.','Руна звіра дає другу силу, якщо бʼєшся цим звіром або носиш його ген.','A rune gives a second power when you fight as that animal or wear its gene.')}</p>
   <div class="grid-4">${S.runes.map((id,k)=>`
    <button class="rune-slot ${id?'on':''}" data-a="runeSlot" data-v="${k}" ${id?`aria-label="${T('Снять','Зняти','Take off')}: ${T(...RUNE_BY_ID[id].n)}"`:''}>
-    <span class="rune-ic">${id?`<canvas data-hero="${RUNE_BY_ID[id].donor}"></canvas>`:icon('plus',18,'#7f9690')}</span>
+    <span class="rune-ic">${id?face(RUNE_BY_ID[id]):icon('plus',18,'#7f9690')}</span>
     <b>${id?T(...RUNE_BY_ID[id].n):T('Пусто','Порожньо','Empty')}</b></button>`).join('')}</div>
   <div class="mt-3">${RUNES.map(r=>{
    const has=owned.includes(r),worn=S.runes.includes(r.id),syn=donorOf(r.id),lit=on.includes(syn);
-   return `<div class="card"><div class="row"><span class="tile-ic"><canvas data-hero="${r.donor}"></canvas></span>
+   return `<div class="card"><div class="row"><span class="tile-ic">${face(r)}</span>
      <div class="grow"><b>${T(...r.n)}</b><div class="tiny">${T(...r.d)}</div></div>
      ${has?btn(worn?T('Снять','Зняти','Take off'):T('Надеть','Вдягти','Wear'),'runeToggle',r.id,worn?'ghost':'cyanbtn'):btn(`${icon('gold',16)} ${fmt(r.price)}`,'runeBuy',r.id,'cyanbtn')}</div>
-     <p class="tiny mt-2 ${lit?'green':'muted'}">${lit?icon('check',14,G)+' ':''}${T('Вторая сила','Друга сила','Second power')} (${short(r.donor)}): ${T(...syn.d)}</p></div>`;
+     ${inPlay(r.donor)?`<p class="tiny mt-2 ${lit?'green':'muted'}">${lit?icon('check',14,G)+' ':''}${T('Вторая сила','Друга сила','Second power')} (${short(r.donor)}): ${T(...syn.d)}</p>`:''}</div>`;
   }).join('')}</div>`;
 }
 export function profileView(){

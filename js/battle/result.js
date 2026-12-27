@@ -7,6 +7,7 @@ import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S, save } from '../core/save.js';
 import { $, clamp, fmt } from '../core/utils.js';
+import { PLAY } from '../data/cast.js';
 import { G, Y } from '../data/colors.js';
 import { HEROES, LEAGUE_COLORS } from '../data/heroes.js';
 import { fights, genomeOpen, nextGoal } from '../game/goals.js';
@@ -73,7 +74,7 @@ export function endBattle(win){
  }else{
   S.losses++;haptic('error');sound(110,.5,'triangle');
  }
- for(let i=0;i<HEROES.length;i++){
+ for(const i of PLAY){
   if(HEROES[i].league<=maxLeague()&&!S.unlocked.includes(i))S.unlocked.push(i);
  }
  b.award=award;

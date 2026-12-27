@@ -4,6 +4,7 @@ import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S, save, saveSoon } from '../core/save.js';
 import { $, clamp, dayKey, esc, fmt, pick, rand, unique } from '../core/utils.js';
+import { PLAY, inPlay } from '../data/cast.js';
 import { C, G, Y } from '../data/colors.js';
 import { ENERGY_CAP, ENERGY_STEP, MAX_LIST_FACTOR, MIN_LIST_FACTOR, PARTS } from '../data/parts.js';
 import { chestAdd } from './actions.js';
@@ -19,13 +20,15 @@ export function refreshDay(){
  if(S.day!==today){S.day=today;S.ads=0;S.contracts=[]}
  if(S.lastDaily>dayKey(Date.now()+7*864e5))S.lastDaily=today;      /* часы телефона стояли сильно вперёд */
  if(S.contracts.length!==3){
-  const pool=[0,1,2,3,4,5,6,7];
+  let pool=[];
   const rng=seeded(Number(today.replaceAll('-','')));
-  S.contracts=Array.from({length:3},(_,i)=>({
-   hero:pool.splice(Math.floor(rng()*pool.length),1)[0],
-   need:i+1,done:0,reward:i+2,claimed:false
-  }));
+  S.contracts=Array.from({length:3},(_,i)=>{
+   if(!pool.length)pool=[...PLAY];
+   return{hero:pool.splice(Math.floor(rng()*pool.length),1)[0],need:i+1,done:0,reward:i+2,claimed:false};
+  });
  }
+ /* зверя из задания спрятали: задание остаётся, но на того, кто в игре; сделанное и награда не пропадают */
+ S.contracts.forEach((c,i)=>{if(!inPlay(c.hero))c.hero=PLAY.find(h=>!S.contracts.some(q=>q.hero===h))??PLAY[i%PLAY.length]});
 }
 export function energyProgressNow(){
  S.energyProgress=clamp(S.energyProgress,0,1);
@@ -97,10 +100,10 @@ export function logMessage(text){
  if(S.messages.length>6)S.messages=S.messages.slice(-6);
 }
 export function generateLot(){
- const type=Math.floor(Math.random()*PARTS.length);
+ const type=pick(PARTS.flatMap((p,k)=>inPlay(p.donor)?[k]:[]));
  let hybrid=-1;
  if(Math.random()<.2){
-  do{hybrid=Math.floor(Math.random()*8)}while(hybrid===PARTS[type].donor);
+  hybrid=pick(PLAY.filter(d=>d!==PARTS[type].donor));
  }
  const item=newPart(type,hybrid);
  const currency=Math.random()<.75?'gold':'gems';
@@ -117,6 +120,9 @@ export function generateLot(){
 export function auctionTick(){
  const now=Date.now();
  let changed=false;
+ /* чужие лоты со зверями, которых сейчас нет в игре, уходят с торгов; свои и те, где игрок ведёт, доживают */
+ const shown=l=>l.own||l.mine||inPlay(PARTS[l.item.type].donor)&&(l.item.hybrid<0||inPlay(l.item.hybrid));
+ if(!S.lots.every(shown)){S.lots=S.lots.filter(shown);changed=true}
  for(const l of [...S.lots]){
   /* часы телефона ушли назад: лот живёт минуты, а не недели */
   if(l.end-now>301e3)l.end=now+rand(45,260)*1000;

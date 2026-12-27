@@ -8,6 +8,7 @@ import { LAB, S } from '../core/save.js';
 import { T } from '../core/i18n.js';
 import { fmt } from '../core/utils.js';
 import { BODY, BODY_GATE, PATH_COST, PATH_GATE, TREES, bodyCost } from '../data/evolution.js';
+import { inPlay } from '../data/cast.js';
 import { HEROES, short } from '../data/heroes.js';
 import { DNA_COST, NATIVE_COST } from '../data/parts.js';
 import { evoOf, evoSteps, pathOf, readBody, trophyStock } from './evo.js';
@@ -61,6 +62,6 @@ export function nextGoal(i=S.selected){
  }
  if(lv<5)return levelGoal(i);
  const l=league();if(l>=LEAGUES.length-1)return null;
- const from=LEAGUES[l].mmr,to=LEAGUES[l+1].mmr,nh=HEROES.findIndex((h,j)=>h.league===l+1&&!available(j));
+ const from=LEAGUES[l].mmr,to=LEAGUES[l+1].mmr,nh=HEROES.findIndex((h,j)=>inPlay(j)&&h.league===l+1&&!available(j));
  return{hero:nh>=0?nh:i,title:T(`Лига «${leagueName(l+1)}»`,`Ліга «${leagueName(l+1)}»`,`${leagueName(l+1)} league`),text:T(`ещё ${to-S.mmr[0]} рейтинга`,`ще ${to-S.mmr[0]} рейтингу`,`${to-S.mmr[0]} more rating`),k:(S.mmr[0]-from)/(to-from),ready:false,a:'page',v:3};
 }

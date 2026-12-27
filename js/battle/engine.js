@@ -9,7 +9,8 @@ import { icon } from '../core/icons.js';
 import { S, save } from '../core/save.js';
 import { $, clamp, pick, rand } from '../core/utils.js';
 import { C, G, R, Y } from '../data/colors.js';
-import { HEROES, short } from '../data/heroes.js';
+import { inPlay } from '../data/cast.js';
+import { HEROES, rivals, short } from '../data/heroes.js';
 import { DROP, PARTS } from '../data/parts.js';
 import { RUNE_BY_ID } from '../data/runes.js';
 import { showAd } from '../game/ads.js';
@@ -95,6 +96,7 @@ export function combatant(id,player,level=0,evo=null){
  const mods=player?playerMods():neutralMods();
  return {
   id,player,...raw,max:raw.hp,
+  twin:!player&&id===S.selected,tint:player?S.skin[id]||0:id===S.selected&&!S.skin[id]?1:0,   /* соперник той же породы другого окраса, чтобы не спутать */
   donor:kin?+kin[0]:-1,aff,   /* aff — родство с другими зверями: доля их врождённой силы */
   lvl:player?(S.native[id]||0):level,star:player?star:0,
   mut:player?mutationCount():0,   /* видимые мутации на модели (второй хвост у енота) */
@@ -127,7 +129,7 @@ export function beginBattle(paid=false){
  const foe=nextFoe();
  /* пробная ссылка: ?vs=N в адресе — соперником всегда выходит герой N (чтобы сразу увидеть новую модель) */
  const vsRaw=typeof location!=='undefined'?new URLSearchParams(location.search).get('vs'):null,vs=vsRaw==null||vsRaw===''?NaN:Number(vsRaw);
- const foeId=Number.isInteger(vs)&&vs>=0&&vs<HEROES.length&&!playerIds.includes(vs)?vs:foe.id;
+ const foeId=Number.isInteger(vs)&&inPlay(vs)?vs:foe.id;
  const allies=playerIds.map(i=>combatant(i,true));
  const enemies=[combatant(foeId,false,Math.min(5,league(foe.mmr)+foe.seed%2),botEvo(foeId,foe.mmr,seedRnd(foe.seed)))];
  S.hunt=null;                                       /* после боя подойдёт новый соперник */
@@ -339,7 +341,7 @@ export function battleHUD(force=false){
  const b=battle;if(!b||!$('pHealth'))return;
  const p=b.p,e=b.e;
  setText('pName',lookName(p.id,p.look)||lookHybrid(p.id,p.look)||short(p.id));
- setText('eName',lookName(e.id,e.look)||lookHybrid(e.id,e.look)||short(e.id));
+ setText('eName',lookName(e.id,e.look)||lookHybrid(e.id,e.look)||(e.twin?T(...rivals[e.id]):short(e.id)));
  const pPct=clamp(p.hp/p.max*100,0,100);
  const ePct=clamp(e.hp/e.max*100,0,100);
  /* ghost bar: lags behind real HP */

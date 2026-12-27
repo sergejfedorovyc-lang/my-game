@@ -3,6 +3,7 @@ import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S, save } from '../core/save.js';
 import { fmt } from '../core/utils.js';
+import { inPlay } from '../data/cast.js';
 import { Y } from '../data/colors.js';
 import { HEROES, nameOf, passive } from '../data/heroes.js';
 import { DNA_COST, NATIVE_COST, PART_LVL_COST, PART_MAX_LEVEL } from '../data/parts.js';
@@ -32,6 +33,7 @@ export function inventoryModal(mode=null){
  ${pick&&S.slots[mode]?`<div class="mt-3">${btn(T('Освободить слот','Звільнити слот','Empty the slot'),'unequip',mode,'ghost full')}</div>`:''}`);
 }
 export function heroSelect(i){
+ if(!inPlay(i))return;
  if(available(i)){
   S.selected=i;
   commit();

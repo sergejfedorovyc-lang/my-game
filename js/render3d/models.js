@@ -222,7 +222,7 @@ function skeleton(rig,parent,len,height){
 /* ---------- готовые модели (собраны в Blender из моделей пользователя) ----------
    Гусь — из Meshy, капибара — из TRELLIS.2: облегчены, со скелетом и анимациями.
    Пока файл не загрузился, на месте героя его готовая картинка (buildCard). Герой из кода — только по ?goose=code. */
-export const ASSETS={rev:0,goose:null,capy:null,owl:null,wolverine:null,raccoon:null,badger:null,opossum:null,hamster:null,failed:false};
+export const ASSETS={rev:0,goose:null,capy:null,owl:null,wolverine:null,raccoon:null,badger:null,opossum:null,hamster:null,rooster:null,failed:false};
 /* какой готовый файл у какого героя (по номеру героя) */
 export const HERO_GLB=HERO_KEYS;
 /* модели из Rodin собраны одним скриптом: точки для снаряжения лежат в самом файле (sock_body.gear) */
@@ -241,6 +241,7 @@ const GLB={
    shoulder:{pos:[.4,.3,.27],rot:[-.34,-.06,0],s:.15},back:{pos:[-.1,.46,0],rot:[-Math.PI/2,0,0]},backYs:[.51,.46,.54],
    headTop:[0,.2,0],aura:1.1,bx:.8,by:.5,capsule:[-.4,.5]}},
  wolverine:{...AUTO},raccoon:{...AUTO,sk:[.5,.7]},badger:{...AUTO},opossum:{...AUTO},hamster:{...AUTO,sk:[.55,.45],wound:.13},
+ rooster:{...AUTO,arms:['sock_wing_R','sock_wing_L'],legs:['sock_leg_R','sock_leg_L'],parts:[['tail_feathers',.25]],sk:[.55,.50],wound:.14},
  owl:{arms:['sock_wing_R','sock_wing_L'],legs:['sock_leg_R','sock_leg_L'],tail:null,lids:true,face:.55,
   parts:[['tuft_R',.5],['tuft_L',.35],['tail_feathers',.22]],sk:[.55,.6],wound:.16,
   gear:{band:{y:-.08,r:.07},collar:{pos:[-.03,-.02,0],n:[.45,.89,0],r:.45,neck:true},visor:{pos:[-.05,.1,0],s:[.65,1,.95]},
@@ -410,7 +411,8 @@ export const HERO3D=[
  {kind:'mammal',name:'opossum',fur:'#b5b0ab',fur2:'#7f7c7f',belly:'#efe6da',face:'#f5eee4',accent:'#dba08c',iris:'#0e0b0b',
   body:[.84,.48,.43],head:[.4,.33,.32],snout:[.3,.15,.16],snoutLen:.42,ear:'leaf',earSize:.15,tail:'bare',legLen:.34,neck:.12},
  {kind:'mammal',name:'hamster',fur:'#e9b46a',fur2:'#c7843f',belly:'#fff1d4',accent:'#e6c163',iris:'#160e08',
-  body:[.7,.6,.58],head:[.5,.45,.47],snout:[.2,.17,.22],snoutLen:.22,ear:'round',earSize:.12,tail:'none',legLen:.2,cheeks:true,neck:0}
+  body:[.7,.6,.58],head:[.5,.45,.47],snout:[.2,.17,.22],snoutLen:.22,ear:'round',earSize:.12,tail:'none',legLen:.2,cheeks:true,neck:0},
+ {kind:'goose',fur:'#c4552a',fur2:'#1d3a30',accent:'#ef7a3c',iris:'#ffb020'}
 ];
 
 function skinColor(hex,skin){

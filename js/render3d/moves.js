@@ -54,7 +54,9 @@ const rnd=M=>{M.seed=(M.seed*16807+11)%2147483647;return (M.seed%1000)/1000};
 
 /* где у четвероногого таз, вокруг которого он встаёт, и насколько высоко встаёт */
 const HIP={1:[-.62,.50,.95],3:[-.62,.50,1.15],5:[-.50,.45,1.15],6:[-.20,.30,1.10],7:[-.25,.32,1.10]};
-const BI={0:[-.10,.55],2:[-.05,.45],4:[.05,.72]};       /* двуногие наклоняются вокруг таза */
+const BI={0:[-.10,.55],2:[-.05,.45],4:[.05,.72],8:[-.05,.60]};       /* двуногие наклоняются вокруг таза */
+
+const BIRD=id=>id===0||id===2||id===8;                  /* у птиц свои крылья: ими взмахивают в уклонении */
 
 /* ---------- повадки ----------
    home: что герой делает в капсуле; hit: удары; big(p): замах сильного удара; run(v, p): на ходу, v — от шага (0) до бега (1), p — фаза круга шагов; win: победа */
@@ -141,7 +143,21 @@ export const HAB=[
   hit:[(c,e)=>{c.py+=.16*e;c.px+=.20*e;c.rear+=.30*e;c.Lz+=1.0*e;c.Rz+=1.0*e},
        (c,e)=>{c.rear+=.75*e;c.Rz+=1.1*e;c.Lz-=.2*e;c.by+=.35*e;c.px+=.10*e}],
   big:(c,p,t)=>{c.rear+=1.05*p;c.sq+=.12*p;c.Lz+=(.35+.45*sin(t*18))*p;c.Rz+=(.35-.45*sin(t*18))*p;c.py+=.05*abs(sin(t*18))*p},
-  run:(c,v,p)=>{c.nz-=.05*v;c.ear-=.35*v},win:3}
+  run:(c,v,p)=>{c.nz-=.05*v;c.ear-=.35*v},win:3},
+ /* петух: кукарекает, вытянувшись на носках, роет землю лапами, клюёт, вертит головой рывками, хлопает крыльями.
+    Бьёт клювом, потом лапами в прыжке; каждый третий удар, шпоры, — обеими лапами с оборотом корпуса */
+ {home:[
+  [3.6,(c,u,t)=>{const f=env(u,.06,.30)*(1-sm(u,.26,.34)),e=env(u,.36,.86);beat(c,t,f,15,.55,.60);c.py+=.03*f;c.rear+=.20*f+.34*e;c.nz+=.10*f+.30*e;c.hz+=.34*e+.03*sin(t*26)*e;c.jaw+=(.85+.12*sin(t*26))*e;c.tz+=.18*e;c.wf+=.35*e;c.wa+=.12*e}],
+  [3.4,(c,u,t)=>{const e=env(u,.14,.84),k=t*8.5,l=Math.pow(Math.max(0,sin(k)),2),r=Math.pow(Math.max(0,sin(k+PI)),2),one=sin(t*2.1)>0;c.rear-=.34*e;c.nz-=.28*e;c.hz-=.22*e;(one?c.lz-=(.85*l-.20)*e:c.rz-=(.85*r-.20)*e);c.tz-=.25*e;c.by+=(one?.06:-.06)*e;c.py+=.012*(l+r)*e}],
+  [3.0,(c,u,t)=>{const e=env(u,.16,.86),k=Math.pow(abs(sin(t*4.6)),5);c.rear-=(.42+.10*k)*e;c.nz-=(.62+.42*k)*e;c.hz-=(.30+.16*k)*e;c.jaw+=.30*k*e;c.tz-=.30*e;c.ny+=.22*Math.round(sin(t*1.7)*1.4)*e*(1-k)}],
+  [3.2,(c,u,t)=>{const e=env(u,.10,.90),q=Math.round(sin(t*2.3+sin(t*.9)*2)*2)/2;c.ny+=.62*q*e;c.hx+=.22*Math.round(sin(t*3.1))*e;c.nz+=.12*e;c.hz+=.06*e}],
+  [1.6,(c,u,t)=>{const e=env(u,.18,.78);beat(c,t,e,17,.55,.62);c.rear+=.26*e;c.py+=.05*abs(sin(t*17))*e;c.nz+=.12*e;c.tz+=.12*e;c.bx+=sin(t*23)*.05*e}]],
+  hit:[(c,e)=>{c.jaw+=.35*e;c.rear-=.30*e;c.nz-=.70*e;c.hz+=.20*e;c.px+=.14*e;c.wf+=.6*e;c.wa+=.35*e;c.tz-=.15*e},
+       (c,e)=>{c.py+=.20*e;c.px+=.10*e;c.rear+=.52*e;c.lz+=1.35*e;c.rz+=.75*e;c.wf+=e;c.wa+=1.05*e;c.wy-=.35*e;c.nz-=.10*e;c.jaw+=.25*e},
+       (c,e)=>{c.py+=.30*e;c.px+=.16*e;c.rear+=.72*e;c.lz+=1.30*e;c.rz+=1.45*e;c.by+=.40*e;c.wf+=e;c.wa+=1.35*e;c.wy-=.45*e;c.jaw+=.45*e}],
+  big:(c,p,t)=>{c.jaw+=.55*p;beat(c,t,p,15,.55,.55);c.py+=.16*p;c.rear+=.46*p;c.lz+=(.45+.25*sin(t*15))*p;c.rz+=(.45-.25*sin(t*15))*p;c.nz+=.20*p;c.hz+=.12*p;c.tz+=.2*p},
+  run:(c,v,p)=>{const r=sm(v,.35,.95),w=1-r,k=((p/PI)%1+1)%1,n=k<.65?k/.65*.5-.25:.25-(k-.65)/.35*.5;      /* голова едет назад относительно тела, потом рывок вперёд */
+   c.nz+=n*.62*w*sm(v,.03,.15);c.hz-=n*.55*w*sm(v,.03,.15);c.wf+=.80*r;c.wa+=(.35+.38*sin(2*p))*r;c.rear-=.18*r;c.nz-=.22*r;c.hz+=.22*r;c.tz-=.10*r},win:0}
 ];
 
 /* модель пересобрали (докачались детали): герой продолжает движение с того же места */
@@ -183,18 +199,18 @@ export function movesFrame(rig,t,dt,s){
   else{
    if(p>0)H.big(w,sm(p,0,.55),t);
    else if((G?G.go>.05:v>.1)&&M.st>.35)H.run(w,G?v:sm(v,.1,.8),ph);
-   if(M.st<.5){const e=sm(M.st,0,.07)*(1-sm(M.st,.16,.48));H.hit[M.sk](w,e*(M.big?1.25:1),t);rate=34}
+   if(M.st<.5){const e=sm(M.st,0,.07)*(1-sm(M.st,.16,.48));H.hit[s.spur&&H.hit[2]?2:M.sk](w,e*(M.big?1.25:1),t);rate=34}
    if(p<=0&&v<.1&&M.st>1.2){                                             /* стойка: перетаптывается и следит */
     const q=Math.pow(Math.max(0,sin(t*.9+rig.id)),6);w.low+=.015*(1+sin(t*4.2));w.by+=sin(t*2.1)*.05;w.ty+=sin(t*3)*.18;w.nz-=.06;
-    if(rig.id===0||rig.id===2){w.wf+=.5*sm(q,.2,.8);w.wa+=.2*q}else if(rig.id===4){w.Lz+=.45+.12*sin(t*5);w.Rz+=.45-.12*sin(t*5)}else w.rear+=.30*q;
+    if(BIRD(rig.id)){w.wf+=.5*sm(q,.2,.8);w.wa+=.2*q}else if(rig.id===4){w.Lz+=.45+.12*sin(t*5);w.Rz+=.45-.12*sin(t*5)}else w.rear+=.30*q;
    }
   }
   const h=Math.min(1,(s.hit||0)*2.6);if(h){w.rear+=.22*h;w.nz+=.20*h;w.hz-=.25*h;w.px-=.08*h;w.wf+=.6*h;w.wa+=.9*h;w.Lz+=.35*h;w.Rz+=.2*h;w.jaw+=.5*h;rate=30}
   if(s.voice&&!s.dance){const e=M.st<.5?sm(M.st,0,.07)*(1-sm(M.st,.16,.48)):0;voicePose(w,s.voice,Math.max(e,p,stun?1:0),v)}
-  if(M.spin<.34){w.wf+=1;w.wa+=.4+.9*sin(M.spin*20);w.low+=rig.id===0||rig.id===2?0:.06;w.py+=(rig.id===0||rig.id===2?.30:.12)*sin(M.spin/.34*PI);rate=30}
+  if(M.spin<.34){w.wf+=1;w.wa+=.4+.9*sin(M.spin*20);w.low+=BIRD(rig.id)?0:.06;w.py+=(BIRD(rig.id)?.30:.12)*sin(M.spin/.34*PI);rate=30}
  }
  /* чужие крылья на звере без своих: он взмахивает ими в повадках, на бегу и в ударе */
- if(rig.winged==null)rig.winged=rig.id!==0&&rig.id!==2&&/g[02]a@|hive\.IVb/.test(rig.look||'');
+ if(rig.winged==null)rig.winged=!BIRD(rig.id)&&/g[02]a@|hive\.IVb/.test(rig.look||'');
  if(rig.winged&&!s.dead){
   w.wf=1;
   if(!fight||s.won||s.intro)w.wa+=(.45+.55*sin(t*10))*sm(sin(t*.8+rig.id),-.1,.3);
@@ -208,12 +224,12 @@ export function movesFrame(rig,t,dt,s){
  M.down=s.dead?(M.down||0)+(1-(M.down||0))*(1-Math.exp(-dt*7)):0;if(M.down>.01)shift(rig,'root',0,0,-SIDE[rig.id]*M.down);
  if(B)gaitLegs(rig,s,dt,M,b=>touch(rig,b),freeLegs(rig,c,M));
 }
-const SIDE=[.19,.26,.22,.33,.42,.27,.33,.27];                            /* половина толщины тела */
+const SIDE=[.19,.26,.22,.33,.42,.27,.33,.27,.20];                            /* половина толщины тела */
 /* какие лапы сейчас заняты не ходьбой: бьют, машут, оторвались вместе с телом (0 — стоит на земле, 1 — свободна) */
 const FREE={},HOVER={FL:1,FR:1,BL:1,BR:1,L:1,R:1};
 function freeLegs(rig,c,M){
  if(rig.evo?.lift)return HOVER;                                         /* сова-призрак парит, лапы висят */
- const id=rig.id,roll=M.spin<.34&&id>=5?1:0,up=HIP[id]?sm(c.rear,.12,.42):0,on=(a,b=0)=>Math.max(roll,sm(abs(a)+abs(b),.16,.55));
+ const id=rig.id,roll=M.spin<.34&&id>=5&&id<8?1:0,up=HIP[id]?sm(c.rear,.12,.42):0,on=(a,b=0)=>Math.max(roll,sm(abs(a)+abs(b),.16,.55));
  if(HIP[id]){FREE.FL=Math.max(up,on(c.Lz,c.Lx));FREE.FR=Math.max(up,on(c.Rz,c.Rx));FREE.BL=on(c.lz);FREE.BR=on(c.rz)}
  else if(id===4){FREE.BL=on(c.lz);FREE.BR=on(c.rz)}else{FREE.L=on(c.lz);FREE.R=on(c.rz)}
  return FREE;

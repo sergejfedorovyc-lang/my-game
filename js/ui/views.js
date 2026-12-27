@@ -2,7 +2,7 @@ import { mountArt } from '../art/capsule.js';
 import { seeded } from '../art/primitives.js';
 import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
-import { S, save } from '../core/save.js';
+import { S, prevSave, save } from '../core/save.js';
 import { uid, user, username } from '../core/telegram.js';
 import { $, esc, fmt, DEBUG } from '../core/utils.js';
 import { C, G, R, Y } from '../data/colors.js';
@@ -209,7 +209,7 @@ export function auctionView(){
  const cur=icon(l.currency==='gold'?'gold':'gem',15,l.currency==='gold'?Y:C);
  return itemCard(l.item,`
  <div class="between small mb-3">
- <span class="muted">${l.own?T('Ваш лот','Ваш лот','Your lot'):l.seller}</span>
+ <span class="muted">${l.own?T('Ваш лот','Ваш лот','Your lot'):esc(l.seller)}</span>
  <b class="cyan" data-timer="${l.end}">${timerText(l.end)}</b></div>
  <div class="between mb-2 small"><span>${T('Ставка','Ставка','Bid')} ${cur} ${l.bid}</span>
  <span>${T('Выкуп','Викуп','Buyout')} ${cur} ${l.buy}</span></div>
@@ -265,7 +265,7 @@ export function metaView(){
  }).join('')}`;
 }
 export function bountyView(){
- return `<div class="card mb-3 small muted">UTC 00:00 · ${T('Ежедневное обновление','Щоденне оновлення','Daily reset')}</div>
+ return `<div class="card mb-3 small muted">${T('Новые контракты в полночь','Нові контракти опівночі','New contracts at midnight')}</div>
  ${S.contracts.map((b,i)=>`<div class="card">
  <div class="row">
  <div style="width:75px"><canvas data-hero="${b.hero}" style="width:75px;height:70px"></canvas></div>
@@ -461,10 +461,12 @@ export function exportModal(){
  <div class="mt-2">${btn(T('Импорт из кода','Імпорт із коду','Import from code'),'importTab','','cyanbtn full')}</div>`);
 }
 export function importModal(){
+ const old=prevSave();                /* то, что было до переноса кодом или до копии с другого устройства */
  modal(T('Импорт прогресса','Імпорт прогресу','Import progress'),`
  <p class="note mb-3">${T('Вставьте код экспорта. Текущий прогресс будет заменён.',
  'Вставте код експорту. Поточний прогрес буде замінено.',
  'Paste the export code. Current progress will be replaced.')}</p>
  <textarea id="importCode" rows="6" placeholder='{"gold":...}'></textarea>
- <div class="mt-3">${btn(T('Загрузить','Завантажити','Load'),'importConfirm','','redbtn full')}</div>`);
+ <div class="mt-3">${btn(T('Загрузить','Завантажити','Load'),'importConfirm','','redbtn full')}</div>
+ ${old?`<div class="mt-2">${btn(`${T('Вернуть прежний прогресс','Повернути попередній прогрес','Restore previous progress')} · ${T('боёв','боїв','fights')} ${old.wins+old.losses}`,'restorePrev','','ghost full')}</div>`:''}`);
 }

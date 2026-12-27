@@ -3,7 +3,7 @@ import { combatAttack, combatBlock, combatDodge, combatJump, combatMutate, comba
 import { applyDoubleReward, endBattle, leaveBattle } from './battle/result.js';
 import { T } from './core/i18n.js';
 import { icon } from './core/icons.js';
-import { LAB, S, parseSave, save, setS } from './core/save.js';
+import { LAB, S, parseSave, prevSave, save, setS } from './core/save.js';
 import { TG, tgAtLeast, uid, username } from './core/telegram.js';
 import { $, clamp, dayKey, fmt, unique, DEBUG } from './core/utils.js';
 import { C, G, Y } from './data/colors.js';
@@ -337,6 +337,13 @@ export async function handleAction(action,v){
    save();closeModal();render(true);
    haptic('success');
    toast(T('Прогресс загружен','Прогрес завантажено','Progress loaded'));
+   break;
+  }
+
+  case 'restorePrev':{
+   const old=prevSave();if(!old)return;
+   setS(old);save();closeModal();render(true);haptic('success');
+   toast(T('Прежний прогресс возвращён','Попередній прогрес повернено','Previous progress restored'));
    break;
   }
 

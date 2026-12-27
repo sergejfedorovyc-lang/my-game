@@ -107,7 +107,7 @@ export function showResult(){
  ${a.win&&!a.loot.length?`<p class="small muted text-center my-3">${dryNote()}</p>`:''}
  ${a.win&&!a.doubled?`<div class="row my-3">
  ${btn(`×2 ${T('золото','золото','gold')} ${icon('gold',15,Y)}`,'double','gold','cyanbtn grow')}
- ${btn(`×2 ${T('ДНК','ДНК','DNA')} ${icon('dna',15,'#45e36a')}`,'double','dna','cyanbtn grow')}</div>`:''}
+ ${btn(`×2 ${T('ДНК','ДНК','DNA')} ${icon('dna',15,'#7bc96f')}`,'double','dna','cyanbtn grow')}</div>`:''}
  ${bonusNote?`<p class="note text-center mb-3">${bonusNote}</p>`:''}
  <div class="row mt-3">${btn(T('В капсулу','До капсули','Capsule'),'finish','','ghost grow')}
  ${btn(`${icon('sword',16)} ${T('Следующий','Наступний','Next foe')}`,'finish','hunt','greenbtn grow')}</div>

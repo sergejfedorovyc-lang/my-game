@@ -12,6 +12,8 @@ import { evoAsset } from './evo3d.js';
 import { geneAsset, hasGenes, onlyEvo } from './gene3d.js';
 import { progress } from './glb.js';
 import { FRAME } from '../art/pics.js';
+import { league } from '../game/rules.js';
+import { buildPlace, dropPlace, lightPlace, stirPlace } from './places.js';
 import { battle } from '../ui/state.js';
 import { overlayOpen } from '../ui/dom.js';
 import { T } from '../core/i18n.js';
@@ -149,7 +151,7 @@ export function studioEnv(r){
  panel(0xfffaf2,5.5,[1.2,4.7,1.5],4.4,3);             /* большой мягкий свет над головой */
  panel(0xfff3e4,3.4,[4.6,1.6,2.6],1.6,3.4);            /* окно справа спереди: блик в глазах */
  panel(0xe6f2ff,1.7,[-4.4,1.2,3],1.5,3);
- panel(0x7dffb0,1.5,[-3.6,1.4,-4.2],2,3);              /* зелёный отсвет лаборатории только сзади */
+ panel(0xfff0cf,1.6,[-3.6,1.4,-4.2],2,3);              /* солнце сзади */
  panel(0xbfe6ff,2.4,[3.4,2,-4.4],2,3);
  const pm=new THREE.PMREMGenerator(r);
  const tex=pm.fromScene(s,.03).texture;
@@ -165,13 +167,6 @@ export function footShadow(size=1){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:BLOB,transparent:true,opacity:.75,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
  m.rotation.x=-Math.PI/2;m.scale.set(size*1.5,size,1);m.renderOrder=0;return m;
 }
-/* стекло видно по краям и бликам, а зверь за ним остаётся в своём цвете */
-function glassMat(color,power,strength,side=THREE.FrontSide){
- return new THREE.ShaderMaterial({transparent:true,depthWrite:false,side,blending:THREE.AdditiveBlending,uniforms:{c:{value:new THREE.Color(color)},p:{value:power},k:{value:strength}},
-  vertexShader:'varying vec3 vN;varying vec3 vV;varying float vY;void main(){vec4 o=vec4(position,1.);\n#ifdef USE_INSTANCING\no=instanceMatrix*o;\n#endif\nvec4 q=modelViewMatrix*o;vN=normalize(normalMatrix*normal);vV=normalize(-q.xyz);vY=uv.y;gl_Position=projectionMatrix*q;}',
-  fragmentShader:'uniform vec3 c;uniform float p,k;varying vec3 vN;varying vec3 vV;varying float vY;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV)));float e=smoothstep(0.,.12,vY)*smoothstep(1.,.9,vY);float a=pow(f,p)*k*(.55+.45*e);gl_FragColor=vec4(c*a,1.);}'});
-}
-
 /* ---------- общие кусочки окружения ---------- */
 export function glowMat(color,i=2){return new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:i,roughness:.4})}
 export function metalMat(color='#2b323a',rough=.32){return new THREE.MeshStandardMaterial({color,metalness:.9,roughness:rough})}
@@ -193,74 +188,45 @@ function tank(color,h=3.2,r=.55){
 /* ============================================================
    КАПСУЛА
    ============================================================ */
-const cap={lift:0,scene:null,camera:null,hero:null,key:'',next:null,old:null,shown:-1,bubbles:null,scan:null};
+const cap={lift:0,scene:null,camera:null,hero:null,key:'',next:null,old:null,shown:-1,padT:0,padB:0};
 function buildCapsuleScene(){
  const s=new THREE.Scene();
- const cam=new THREE.PerspectiveCamera(30,360/290,.1,40);
+ const cam=new THREE.PerspectiveCamera(30,360/290,.1,60);
  cam.position.set(0,1.25,5);cam.lookAt(0,1.0,0);
- s.add(new THREE.HemisphereLight(0xe4eef4,0x2a2724,.55));
- const key=cap.key_=new THREE.SpotLight(0xfff6ea,58,14,.5,.7,1.3);key.position.set(2.3,4.4,3.8);key.target.position.set(0,.8,0);
+ s.add(cap.sky=new THREE.HemisphereLight(0xe4eef4,0x6f6545,1));
+ const key=cap.key_=new THREE.SpotLight(0xfff6ea,58,16,.5,.7,1.3);key.position.set(2.3,4.4,3.8);key.target.position.set(0,.8,0);
  key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0004;key.shadow.normalBias=.018;key.shadow.radius=3;s.add(key,key.target);
- /* цветной свет только сзади: он обводит шерсть по краю и не красит всего зверя */
- const rim=new THREE.SpotLight(0x5dffa0,20,9,.7,.9,1.4);rim.position.set(-2.4,2.4,-2.3);rim.target.position.set(0,.9,0);s.add(rim,rim.target);
- const cool=new THREE.SpotLight(0xcfe9ff,34,9,.7,.9,1.4);cool.position.set(2.6,2.7,-2.2);cool.target.position.set(0,.9,0);s.add(cool,cool.target);
- /* лаборатория за капсулой: размытая картинка, чтобы взгляд оставался на звере */
- const wall=new THREE.Mesh(new THREE.PlaneGeometry(13,6.5),new THREE.MeshBasicMaterial({map:labTexture()}));
- wall.position.set(0,2.2,-3.4);s.add(wall);
- const floor=new THREE.Mesh(new THREE.CircleGeometry(8,48),new THREE.MeshStandardMaterial({color:0x0c1115,roughness:.34,metalness:.55,envMapIntensity:.5}));
- floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;s.add(floor);
- /* сама капсула */
- const R=1.12,H=2.6;
- const base=new THREE.Mesh(new THREE.LatheGeometry([[0,.32],[R*1.02,.32],[R*1.06,.3],[R*1.2,.3],[R*1.24,.27],[R*1.24,.2],[R*1.3,.17],[R*1.36,.06],[R*1.36,0]].map(p=>new THREE.Vector2(...p)),72),metalMat('#39434d',.36));base.receiveShadow=true;base.castShadow=true;base.material.side=THREE.DoubleSide;s.add(base);
- const deck=new THREE.Mesh(new THREE.CircleGeometry(R*1.0,64),new THREE.MeshStandardMaterial({map:deckTexture(),roughness:.5,metalness:.35}));deck.rotation.x=-Math.PI/2;deck.position.y=.326;deck.receiveShadow=true;s.add(deck);
+ /* солнце сзади обводит шерсть и перья тёплым краем */
+ const rim=cap.rim=new THREE.SpotLight(0xfff0cf,30,9,.7,.9,1.4);rim.position.set(-2.4,2.6,-2.3);rim.target.position.set(0,.9,0);s.add(rim,rim.target);
+ const cool=new THREE.SpotLight(0xe6f3ff,24,9,.7,.9,1.4);cool.position.set(2.6,2.7,-2.2);cool.target.position.set(0,.9,0);s.add(cool,cool.target);
+ /* открытая площадка: крашеный металл, светлое кольцо, круг с делениями */
+ const R=1.12;
+ const base=new THREE.Mesh(new THREE.LatheGeometry([[0,.32],[R*1.02,.32],[R*1.06,.3],[R*1.2,.3],[R*1.24,.27],[R*1.24,.2],[R*1.3,.17],[R*1.36,.06],[R*1.36,0]].map(p=>new THREE.Vector2(...p)),72),new THREE.MeshStandardMaterial({color:0x3f6468,roughness:.5,metalness:.25,side:THREE.DoubleSide}));base.receiveShadow=true;base.castShadow=true;s.add(base);
+ const deck=new THREE.Mesh(new THREE.CircleGeometry(R*1.0,64),new THREE.MeshStandardMaterial({map:deckTexture(),roughness:.7,metalness:.1}));deck.rotation.x=-Math.PI/2;deck.position.y=.326;deck.receiveShadow=true;s.add(deck);
  cap.blob=footShadow(1.2);cap.blob.position.y=.332;s.add(cap.blob);
- const top=new THREE.Mesh(new THREE.CylinderGeometry(R*1.2,R*1.12,.3,48),metalMat('#39434d'));top.position.y=H+.42;s.add(top);
- for(const y of [.325,H+.26]){const ring=new THREE.Mesh(new THREE.TorusGeometry(R*1.07,.02,10,80),glowMat(0x45e36a,1.5));ring.rotation.x=Math.PI/2;ring.position.y=y;s.add(ring)}
- const struts=cap.struts=new THREE.Group();s.add(struts);
- for(const a of [-2.35,-.79]){                                   /* стойки только сзади: передние закрывали морду */
-  const strut=new THREE.Mesh(new THREE.BoxGeometry(.08,H,.08),metalMat('#4a555f',.35));
-  strut.position.set(Math.cos(a)*R*1.08,H/2+.32,Math.sin(a)*R*1.08);strut.rotation.y=-a;struts.add(strut);
- }
- const shell=cap.shell=new THREE.Group();s.add(shell);         /* стекло и жидкость: у крупного мутанта капсула раскрыта */
- const cyl=new THREE.CylinderGeometry(R,R,H,64,1,true);
- const back=new THREE.Mesh(cyl,glassMat(0x2fae68,1.3,.20,THREE.BackSide));back.position.y=H/2+.32;back.renderOrder=-1;shell.add(back);
- const glass=new THREE.Mesh(cyl,glassMat(0xaef5d2,3.6,.75));glass.position.y=H/2+.32;glass.renderOrder=4;shell.add(glass);
- for(const [a,w,o] of [[2.32,.05,.17],[2.2,.018,.12],[.62,.026,.1]]){        /* длинные блики на стекле, в стороне от морды */
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,H*.86),new THREE.MeshBasicMaterial({color:0xe6fff2,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending}));
-  m.position.set(Math.cos(a)*R,H/2+.32,Math.sin(a)*R);m.rotation.y=Math.PI/2-a;m.renderOrder=5;shell.add(m);
- }
- /* пузыри */
- const N=22,bub=new THREE.InstancedMesh(new THREE.SphereGeometry(1,14,10),glassMat(0xc8ffe0,1.8,.8),N);
- bub.userData.seed=Array.from({length:N},(_,i)=>({a:i*2.39,r:.55+((i*37)%50)/100,v:.25+((i*13)%20)/40,o:(i*.61)%1,s:.010+((i*7)%10)/750}));
- s.add(bub);
- /* сканер */
- const scan=new THREE.Mesh(new THREE.TorusGeometry(R*1.01,.008,6,80),glowMat(0x7dff6a,2));scan.rotation.x=Math.PI/2;shell.add(scan);
- useEnv(s);s.environmentIntensity=.85;
- Object.assign(cap,{scene:s,camera:cam,bubbles:bub,scan});
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(R*1.06,.022,10,80),new THREE.MeshStandardMaterial({color:0xf4efe0,roughness:.45}));ring.rotation.x=Math.PI/2;ring.position.y=.318;s.add(ring);
+ useEnv(s);s.environmentIntensity=.8;
+ Object.assign(cap,{scene:s,camera:cam});
+}
+/* место за героем — то же, что и в бою: лига сменилась, сменился и вид */
+function setPlace(){
+ const n=league();if(cap.place?.userData.n===n)return;
+ dropPlace(cap.place);cap.place=buildPlace(n,{r0:1.75,back:true,tall:4.6});cap.scene.add(cap.place);
+ lightPlace(cap.scene,cap.place,cap.key_,cap.sky,9,27);cap.key_.intensity=cap.key_.userData.base*21;cap.sky.intensity*=.85;settle();
 }
 const paint=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
-/* стена лаборатории не в фокусе: колбы, приборы и огоньки мягкими пятнами */
-function labTexture(){
- return paint(512,256,(x,w,h)=>{
-  const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0a1014');g.addColorStop(.55,'#121b20');g.addColorStop(1,'#080c0f');x.fillStyle=g;x.fillRect(0,0,w,h);
-  const soft=(cx,cy,rx,ry,c,a)=>{x.save();x.translate(cx,cy);x.scale(rx,ry);const q=x.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,c);q.addColorStop(1,'rgba(0,0,0,0)');x.globalAlpha=a;x.fillStyle=q;x.fillRect(-1,-1,2,2);x.restore()};
-  soft(w/2,h*.55,w*.36,h*.6,'#26453d',.6);
-  for(const [cx,c] of [[62,'#2f9d5c'],[142,'#2b7f93'],[372,'#2b7f93'],[452,'#a8742c']]){soft(cx,h*.55,30,84,c,.8);soft(cx,h*.55,14,64,'#d8fff0',.16);soft(cx,h*.24,30,12,'#000',.9);soft(cx,h*.87,34,14,'#000',.9)}
-  for(let i=0;i<9;i++){const cx=24+i*58;soft(cx,h*.12,20,3.4,i%3===1?'#ffb46a':'#7dffb0',.8)}
-  for(let i=0;i<26;i++)soft((i*97)%w,h*.3+(i*53)%110,2.6,2.6,['#7dffb0','#8fe0ff','#ffd08a'][i%3],.75);
- });
-}
 /* круг под лапами: плиты и тонкие кольца */
 function deckTexture(){
  return paint(512,512,(x,w)=>{
-  x.fillStyle='#232b32';x.fillRect(0,0,w,w);const r=30,h=r*Math.sqrt(3)/2;
-  for(let j=-1;j*h<w+40;j++)for(let i=-1;i*r*3<w+60;i++){const cx=i*r*3+(j%2?r*1.5:0),cy=j*h;x.beginPath();for(let q=0;q<6;q++){const a=q*Math.PI/3;x.lineTo(cx+Math.cos(a)*r*.93,cy+Math.sin(a)*r*.93)}x.closePath();x.fillStyle=['#2d363e','#323c45','#29323a'][((i*5+j*3)%3+3)%3];x.fill();x.strokeStyle='#3d4852';x.lineWidth=1;x.stroke()}
-  const g=x.createRadialGradient(w/2,w/2,w*.18,w/2,w/2,w*.5);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(4,8,10,.75)');x.fillStyle=g;x.fillRect(0,0,w,w);
-  x.strokeStyle='#59d88a';x.globalAlpha=.5;x.lineWidth=2;for(const q of [.30,.455]){x.beginPath();x.arc(w/2,w/2,w*q,0,7);x.stroke()}
-  x.globalAlpha=.6;for(let i=0;i<48;i++){x.save();x.translate(w/2,w/2);x.rotate(i*Math.PI/24);x.fillStyle='#8fb7a4';x.fillRect(w*.425,-1,i%4?5:11,2);x.restore()}
+  x.fillStyle='#8fa39c';x.fillRect(0,0,w,w);
+  /* рифлёный лист: ряды коротких выступов вперекрест */
+  for(let j=0;j<22;j++)for(let i=0;i<22;i++){x.save();x.translate(i*24+(j%2?12:0),j*24);x.rotate((i+j)%2?.78:-.78);x.fillStyle='#7c9089';x.fillRect(-7,-1.2,14,4);x.fillStyle='#a9bab4';x.fillRect(-7,-2.4,14,2.6);x.restore()}
+  const g=x.createRadialGradient(w/2,w/2,w*.12,w/2,w/2,w*.5);g.addColorStop(0,'rgba(255,255,255,.14)');g.addColorStop(1,'rgba(26,44,44,.42)');x.fillStyle=g;x.fillRect(0,0,w,w);
+  x.strokeStyle='#f4efe0';x.globalAlpha=.85;x.lineWidth=5;x.beginPath();x.arc(w/2,w/2,w*.44,0,7);x.stroke();
+  for(let i=0;i<48;i++){x.save();x.translate(w/2,w/2);x.rotate(i*Math.PI/24);x.fillStyle='#f4efe0';x.fillRect(w*(i%4?.41:.385),-1.5,i%4?10:24,3);x.restore()}
  });
 }
-const tmpM=new THREE.Matrix4(),tmpQ=new THREE.Quaternion(),tmpV=new THREE.Vector3(),tmpS=new THREE.Vector3();
+const tmpV=new THREE.Vector3();
 
 /* ---------- герой крутится пальцем ----------
    Палец вбок поворачивает модель, вверх-вниз по-прежнему листает страницу
@@ -326,15 +292,16 @@ const _b2=new THREE.Box3();
    за вставшим на задние лапы и за раскрытыми крыльями отъезжает */
 const BODY=[[2.02,.95],[1.45,1.0],[1.78,.8],[1.32,1.16],[1.66,1.0],[1.1,1.1],[1.12,1.2],[1.06,.82]];      /* рост и размах от середины у каждого героя (в капсуле, с полом) */
 const view={z:0,y:0};
-function fitCapsule(reach){cap.reach=reach;cap.open=reach>0;cap.shell.visible=cap.struts.visible=!cap.open;view.z=0}
+function fitCapsule(reach){cap.reach=reach;cap.open=reach>0;view.z=0}
 function aimCapsule(id,dt){
  const c=cap.camera,rig=cap.hero.userData.rig,[h0,w0]=BODY[id],th=Math.tan(c.fov*Math.PI/360),sp=cap.lift;
  let top=h0,wide=w0;
  if(rig.head){rig.head.getWorldPosition(tmpV);top=Math.max(top,tmpV.y+(id===0?.22:.34))}
  if(cap.open){top=Math.max(top,cap.reach*2.1*.8+.33);wide=Math.max(wide,cap.reach)}
  wide+=sp*.55;top=Math.max(top,sp?h0+sp*.12:0);
- const low=.1;let mid=(top+low)/2+.02,z=Math.max((top-low)/2/th*1.10+.35,wide/th/c.aspect*1.02+.5,3.5);const k=view.z?1-Math.exp(-dt*3):1;
- if(rig.card){const F=FRAME[HERO_GLB[id]].cam;if(F[1]>z){z=F[1];mid=F[0]-z*.075}}      /* картинка снята с этого места: модель сменит её без скачка */
+ /* сверху и снизу поверх сцены лежат строки интерфейса: зверь держится в свободной части */
+ const H=cap.h||290,free=Math.max(.45,1-(cap.padT+cap.padB)/H),low=.06;let mid=(top+low)/2,z=Math.max((top-low)/2/th*1.06/free+.35,wide/th/c.aspect*1.02+.5,3.3);const k=view.z?1-Math.exp(-dt*3):1;
+ {const dy=Math.round((cap.padB-cap.padT)/2);if(cap.dy!==dy||cap.vw!==cap.w||cap.vh!==H){cap.dy=dy;cap.vw=cap.w;cap.vh=H;c.setViewOffset(cap.w,H,0,dy,cap.w,H)}}
  view.z+=(z-view.z)*k;view.y+=(mid-view.y)*k;
  c.position.set(0,view.y+view.z*.075,view.z);c.lookAt(0,view.y-.02,0);
 }
@@ -369,7 +336,8 @@ export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
  if(!due(0,fps))return;
  const el=r.domElement,w=el.clientWidth;if(!w)return;
  const h=el.clientHeight||w*290/360;
- sizeTo(el,w,h);
+ sizeTo(el,w,h);setPlace();
+ {const d=el.parentNode?.dataset||{};cap.w=w;cap.h=h;cap.padT=+d.top||0;cap.padB=+d.bottom||0}
  if(Math.abs(cap.camera.aspect-w/h)>.001){cap.camera.aspect=w/h;cap.camera.updateProjectionMatrix()}
  const full=heroReady(id,look),key=id+'|'+donor+'|'+skin+'|'+lvl+'|'+star+'|'+mut+'|'+look+'|'+assetKey(id,look);
  if(cap.key!==key){
@@ -393,22 +361,12 @@ export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
  const dt=Math.min(.05,Math.max(0,t-(cap.t||0)));cap.t=t;
  animateHero(cap.hero,{t});
  if(cap.old){animateHero(cap.old,{t});if(cap.old.userData.rig.card.material.opacity<=0){cap.scene.remove(cap.old);disposeHero(cap.old);cap.old=null}}
- {/* гусь и сова раскрывают крылья шире стекла: капсула на это время поднимается */
+ {/* гусь и сова раскрывают крылья: камера отъезжает */
   const rig=cap.hero.userData.rig,want=rig.open&&rig.mv?.spread>.02?1:0;cap.lift+=(want-cap.lift)*(1-Math.exp(-dt*10.5));if(cap.lift<.002)cap.lift=0;
-  const y=cap.lift*cap.lift*(3-2*cap.lift)*3.4;cap.shell.position.y=y;cap.struts.position.y=y;cap.bubbles.visible=cap.lift<.3;
  }
  cap.hero.rotation.y=spinYaw(id,t);              /* animateHero ставит поворот, возвращаем вращение витрины */
- const y=.45+(Math.sin(t*1.2)*.5+.5)*2.3;
- cap.scan.position.y=y;cap.blob.scale.set(BODY[id][1]*1.75,BODY[id][1]*1.05,1);cap.blob.rotation.z=cap.hero.rotation.y;
+ stirPlace(cap.place,t,dt);cap.blob.scale.set(BODY[id][1]*1.75,BODY[id][1]*1.05,1);cap.blob.rotation.z=cap.hero.rotation.y;
  aimCapsule(id,dt);
- const d=cap.bubbles.userData.seed;
- for(let i=0;i<d.length;i++){
-  const b=d[i],k=(b.o+t*b.v*.18)%1;
-  tmpV.set(Math.cos(b.a+t*.3)*b.r*.9,.4+k*2.35,Math.sin(b.a+t*.3)*b.r*.9);
-  tmpS.setScalar(b.s*(1+k*.6));
-  tmpM.compose(tmpV,tmpQ,tmpS);cap.bubbles.setMatrixAt(i,tmpM);
- }
- cap.bubbles.instanceMatrix.needsUpdate=true;
  adapt(r,0,cap.key_,fps);
  r.render(cap.scene,cap.camera);last=()=>r.render(cap.scene,cap.camera);
 }
@@ -470,20 +428,20 @@ function buildArenaScene(){
  key.castShadow=true;key.shadow.mapSize.set(1024,1024);
  Object.assign(key.shadow.camera,{left:-5,right:5,top:4,bottom:-3,near:.5,far:20});key.shadow.bias=-.0006;key.shadow.normalBias=.02;
  key.target.position.set(0,ARENA_GROUND,0);s.add(key,key.target);
- const rimP=new THREE.PointLight(0x45e36a,14,9,1.6);rimP.position.set(-3.4,1.4,-1.5);s.add(rimP);
- const rimE=new THREE.PointLight(0xff4757,14,9,1.6);rimE.position.set(3.4,1.4,-1.5);s.add(rimE);
+ const rimP=new THREE.PointLight(0x7bc96f,14,9,1.6);rimP.position.set(-3.4,1.4,-1.5);s.add(rimP);
+ const rimE=new THREE.PointLight(0xf0644b,14,9,1.6);rimE.position.set(3.4,1.4,-1.5);s.add(rimE);
  ar.rimE=rimE;ar.key=key;
  /* пол */
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,16),new THREE.MeshStandardMaterial({color:0x11171c,roughness:.38,metalness:.6}));
  floor.rotation.x=-Math.PI/2;floor.position.y=ARENA_GROUND;floor.receiveShadow=true;s.add(floor);
- const ring=new THREE.Mesh(new THREE.RingGeometry(3.05,3.12,96),new THREE.MeshBasicMaterial({color:0x45e36a,transparent:true,opacity:.55}));
+ const ring=new THREE.Mesh(new THREE.RingGeometry(3.05,3.12,96),new THREE.MeshBasicMaterial({color:0x7bc96f,transparent:true,opacity:.55}));
  ring.rotation.x=-Math.PI/2;ring.position.y=ARENA_GROUND+.005;ring.scale.set(1,.45,1);s.add(ring);
- const inner=new THREE.Mesh(new THREE.RingGeometry(1.4,1.43,96),new THREE.MeshBasicMaterial({color:0x6fe3ff,transparent:true,opacity:.25}));
+ const inner=new THREE.Mesh(new THREE.RingGeometry(1.4,1.43,96),new THREE.MeshBasicMaterial({color:0x8cc6ec,transparent:true,opacity:.25}));
  inner.rotation.x=-Math.PI/2;inner.position.y=ARENA_GROUND+.006;inner.scale.set(1,.45,1);s.add(inner);
  /* задник: стена, колбы, трубы */
  const wall=new THREE.Mesh(new THREE.PlaneGeometry(30,12),new THREE.MeshStandardMaterial({color:0x0b1014,roughness:.85}));
  wall.position.set(0,2,-6);s.add(wall);
- const tanks=[[-5.2,-4.6,0x45e36a],[-2.6,-5.2,0xff4757],[2.6,-5.2,0x45e36a],[5.2,-4.6,0xff4757],[0,-5.6,0x6fe3ff]];
+ const tanks=[[-5.2,-4.6,0x7bc96f],[-2.6,-5.2,0xf0644b],[2.6,-5.2,0x7bc96f],[5.2,-4.6,0xf0644b],[0,-5.6,0x8cc6ec]];
  for(const [x,z,c] of tanks){const tk=tank(c,3.6,.6);tk.position.set(x,ARENA_GROUND,z);s.add(tk)}
  for(const side of [-1,1]){
   const pipe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
@@ -527,14 +485,14 @@ export function unmountArena(){arenaRO?.disconnect();arenaRO=null;if(ar.scene)cl
 
 function shieldFor(slot){
  if(ar.shields[slot])return ar.shields[slot];
- const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.MeshPhysicalMaterial({color:0x6fe3ff,emissive:0x2aa6c8,emissiveIntensity:.6,transparent:true,opacity:.18,roughness:.1,clearcoat:1,depthWrite:false}));
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.MeshPhysicalMaterial({color:0x8cc6ec,emissive:0x2aa6c8,emissiveIntensity:.6,transparent:true,opacity:.18,roughness:.1,clearcoat:1,depthWrite:false}));
  ar.scene.add(m);ar.shields[slot]=m;return m;
 }
 /* искры мутаций: огонь, яд и кровь на враге, возрождение, ульты древа */
 export const FX_BURST={revive:[40,0xffb53a],ult_burn:[34,0xff7a22],ult_burnheal:[34,0xffb53a],ult_poison:[30,0x7dff3a],ult_barrier:[22,0xf2e2b8],ult_stun:[26,0xf2e2b8],ult_hits:[16,0x9fe08a],barrier:[10,0xf2e2b8],echo:[8,0x9fe08a],sting:[10,0xffd27a]};
 function evoSparks(f,m,dt){
  const dir=f.player?1:-1,x=m.position.x;
- for(const [ch,c] of [['burn',0xff7a22],['ePo',0x7dff3a],['eBl',0xff4757]])if(f[ch]>0&&Math.random()<dt*9)burst(x+(Math.random()-.5)*.7,ARENA_GROUND+.5+Math.random()*.8,Math.random()<.5?1:-1,1,c);
+ for(const [ch,c] of [['burn',0xff7a22],['ePo',0x7dff3a],['eBl',0xf0644b]])if(f[ch]>0&&Math.random()<dt*9)burst(x+(Math.random()-.5)*.7,ARENA_GROUND+.5+Math.random()*.8,Math.random()<.5?1:-1,1,c);
  for(const e of f.fx||[]){const q=FX_BURST[e];if(q)burst(x+(e.startsWith('ult')?dir*.8:0),ARENA_GROUND+(e.startsWith('ult')?1.5:.9),dir,q[0],q[1])}
  if(f.fx)f.fx.length=0;
 }
@@ -570,7 +528,7 @@ export function drawArena(b,t,skins){
   if(on){
    sh.position.set(m.position.x,ARENA_GROUND+.95,0);sh.scale.set(1.05,1.15,.9);
    /* щит от мутаций древа костяной и бледный, обычный блок голубой */
-   sh.material.color.set(!hard?0xf2e2b8:f.mirror>0?0xe8f0f4:0x6fe3ff);sh.material.emissive.set(hard?0x2aa6c8:0x9a7a3a);
+   sh.material.color.set(!hard?0xf2e2b8:f.mirror>0?0xe8f0f4:0x8cc6ec);sh.material.emissive.set(hard?0x2aa6c8:0x9a7a3a);
    sh.material.opacity=!hard?.08+.10*Math.min(1,f.bar/(f.max*.08)):f.shield>0?.26:.16;
   }
  }

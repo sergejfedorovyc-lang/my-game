@@ -1,120 +1,73 @@
-/* База: цвета, сброс стилей, каркас экрана (шапка, контент, нижнее меню) */
-
+/* База: цвета, сброс стилей, каркас экрана (шапка, контент, нижнее меню).
+   Правило цвета: оранжевый — только главная кнопка экрана; зелёный — ДНК и «стало лучше»;
+   красный — враг и опасность; золотой — золото и крит; голубой — редкое и защита. */
 :root{
- --bg:#080A0D;
- --panel:#131720;
- --line:#28323e;
- --green:#45e36a;
- --red:#ff4757;
- --gold:#ffcb47;
- --cyan:#4fd6ff;
- --muted:#8592a4;
- --safe:env(safe-area-inset-bottom,0px);
- --safeL:env(safe-area-inset-left,0px);
- --safeR:env(safe-area-inset-right,0px);
+ --bg:#142324;--panel:#1d3032;--raise:#294043;--well:#142426;
+ --text:#f2f5ee;--soft:#c3d1cb;--muted:#9db1ab;
+ --hot:#ff9a2e;--hot-lip:#c4660a;--hot-ink:#221302;
+ --pale:#dde8df;--pale-lip:#93a99f;--pale-ink:#17302f;
+ --green:#7bc96f;--red:#f0644b;--gold:#f2c14e;--cyan:#6fb7e9;
+ --fx:SofiaX,'Arial Narrow',system-ui,sans-serif;--fs:SofiaS,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+ --r:18px;
+ --safe:max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px));
+ --safeT:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px));
+ --safeL:max(env(safe-area-inset-left,0px),var(--tg-safe-area-inset-left,0px));
+ --safeR:max(env(safe-area-inset-right,0px),var(--tg-safe-area-inset-right,0px));
  --tg-vvh:100dvh;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{
- margin:0;
- width:100%;
- height:100%;
- overflow:hidden;
- overscroll-behavior:none;
- background:var(--bg);
- color:#e9eff5;
- font-family:'Roboto Condensed',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
-}
-body{
- background-image:
- radial-gradient(ellipse at 50% 30%,#10201866,transparent 65%),
- linear-gradient(#080a0d,#080a0d);
+ margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;
+ background:var(--bg);color:var(--text);
+ font:500 16px/1.35 var(--fs);
+ -webkit-text-size-adjust:100%;
 }
 button,input,select{font:inherit}
-/* Reset browser button look (white/grey system buttons inside Telegram's WebView) */
-button{background:none;border:0;margin:0;padding:0;color:inherit;text-align:center;-webkit-appearance:none;appearance:none}
-button{cursor:pointer;transition:filter .16s,transform .16s}
-button:active:not(:disabled){transform:scale(.965)}
-button:disabled{opacity:.38;cursor:default}
-button:focus-visible{outline:2px solid var(--cyan)}
-button{touch-action:manipulation}
-svg{display:inline-block;vertical-align:middle;flex-shrink:0}
+button{background:none;border:0;margin:0;padding:0;color:inherit;text-align:center;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:manipulation;transition:transform .09s,filter .12s}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{cursor:default}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+svg{display:inline-block;vertical-align:-.16em;flex-shrink:0}
 h1,h2,h3,p{margin:0}
-h1,h2,h3,.display{
- font-family:Oswald,'Roboto Condensed',sans-serif;
- letter-spacing:.5px;
-}
+h1,h2,h3,.display{font-family:var(--fx);font-weight:800;line-height:1.02;letter-spacing:0}
+b{font-weight:700}
 #app{
- height:100%;
- height:100dvh;
- height:var(--tg-vvh,100dvh);
- max-width:640px;
- margin:auto;
- display:flex;
- flex-direction:column;
- position:relative;
- background:#080a0dcc;
- box-shadow:0 0 80px #000;
+ height:100%;height:100dvh;height:var(--tg-vvh,100dvh);
+ max-width:640px;margin:auto;display:flex;flex-direction:column;position:relative;background:var(--bg);
 }
+/* ---------- шапка: одна строка ---------- */
 header{
- flex-shrink:0;
- padding:calc(8px + env(safe-area-inset-top,0px)) calc(11px + var(--safeR)) 9px calc(11px + var(--safeL));
- background:#0d1118;
- border-bottom:1px solid #26302d;
- z-index:5;
+ flex-shrink:0;z-index:6;display:flex;align-items:center;gap:8px;
+ padding:calc(8px + var(--safeT)) calc(12px + var(--safeR)) 8px calc(12px + var(--safeL));
+ background:var(--bg);
 }
+.who{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:44px;text-align:left}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--raise);box-shadow:0 0 0 3px var(--league,#cd8653);position:relative;overflow:hidden;flex-shrink:0;margin:0 3px}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.who-l{min-width:0;flex:0 1 92px}
+.who-l b{display:block;font:800 19px/1 var(--fx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-l .bar{height:6px;margin-top:5px}
+.purse{display:flex;gap:5px}
+.coin{display:flex;align-items:center;gap:4px;height:34px;padding:0 9px 0 7px;border-radius:999px;background:var(--panel);font:700 17px/1 var(--fx);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* на главном шапка лежит поверх сцены */
+body[data-page="0"] header{position:absolute;left:0;right:0;top:0;background:linear-gradient(180deg,#14232499,#14232400)}
+body[data-page="0"] .coin,body[data-page="0"] .side button,.plate .facts{background:#142324c7}
+body[data-page="0"] .who-l b{text-shadow:0 1px 6px #0b1616cc}
+
 #main{
- flex:1;
- overflow:auto;
- min-height:0;
- padding:12px calc(12px + var(--safeR)) 20px calc(12px + var(--safeL));
- scrollbar-width:none;
- overscroll-behavior:contain;
+ flex:1;overflow:auto;min-height:0;scrollbar-width:none;overscroll-behavior:contain;
+ padding:4px calc(12px + var(--safeR)) 22px calc(12px + var(--safeL));
 }
 #main::-webkit-scrollbar{display:none}
+body[data-page="0"] #main{padding:0;overflow:hidden;display:flex;flex-direction:column}
 #main.battle-mode{display:flex;flex-direction:column;overflow:hidden}
-footer{
- flex-shrink:0;
- z-index:5;
- background:#0b0e14;
- border-top:1px solid #252e37;
- padding:0 var(--safeR) var(--safe) var(--safeL);
-}
-.nav{display:grid;grid-template-columns:repeat(5,1fr)}
-.nav button{
- min-width:0;
- display:flex;
- align-items:center;
- flex-direction:column;
- justify-content:center;
- gap:4px;
- height:62px;
- position:relative;
- font-size:12px;
- font-weight:600;
- color:#788599;
-}
-.nav button.selected{color:var(--green);background:#45e36a09}
-.nav button.selected:before{
- content:'';
- position:absolute;
- top:0;
- height:2px;
- width:65%;
- background:var(--green);
- box-shadow:0 0 15px var(--green);
-}
-.nav button.selected svg{filter:drop-shadow(0 0 5px #45e36a77)}
-.banner{
- height:50px;
- width:min(320px,100%);
- margin:4px auto;
- border:1px solid #354640;
- background:
- repeating-linear-gradient(120deg,#16241f 0px,#16241f 3px,#101a18 3px,#101a18 9px);
- display:flex;
- align-items:center;
- justify-content:space-between;
- padding:0 12px;
- border-radius:5px;
-}
+
+/* ---------- нижнее меню ---------- */
+footer{flex-shrink:0;z-index:5;background:var(--panel);padding:0 var(--safeR) var(--safe) var(--safeL)}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);padding:0 6px}
+.nav button{min-width:0;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:2px;height:60px;position:relative;font-size:14px;font-weight:600;color:var(--muted)}
+.nav button svg{padding:4px 0;height:32px;width:58px;border-radius:999px}
+.nav button.selected{color:var(--text)}
+.nav button.selected svg{background:#3a5558}
+.nav button.shut{opacity:.42}
+.dot{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2.5px var(--panel);top:4px;right:calc(50% - 26px)}

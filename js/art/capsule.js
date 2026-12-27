@@ -45,12 +45,12 @@ export function buildCapsuleBg(){
    curve(c,[92+k*8,13,153+k*5,45,109+k*11,180,155+k*3,272],
    '#28323a',5);
    curve(c,[92+k*8,13,153+k*5,45,109+k*11,180,155+k*3,272],
-   k===1?'#45e36a66':'#5a6c7266',.8);
+   k===1?'#7bc96f66':'#5a6c7266',.8);
   }
   shape(c,'M98 26L121 34L136 65L130 224L111 252L96 230L104 193L104 65Z',
   metal(c,93,32,44,207),'#55666a',1);
   shape(c,'M111 54L125 67L120 216L111 229L108 212Z','#061112','#122a2a',1.4);
-  const liquid=gradient(c,0,63,0,224,['#123926','#45e36a','#0a9c55','#133928']);
+  const liquid=gradient(c,0,63,0,224,['#123926','#7bc96f','#0a9c55','#133928']);
   shape(c,'M115 67L120 72L117 209L113 218Z',liquid);
   for(let k=0;k<9;k++){
    curve(c,[107,74+k*15,112,75+k*15,119,76+k*15,124,75+k*15],'#607782',.8);
@@ -68,9 +68,9 @@ export function buildCapsuleBg(){
  glow(c,180,121,145,'#2bd664');
  ellipse(c,180,223,106,23,'#020908b0');
  ellipse(c,180,224,95,16,
- radial(c,180,224,98,['#45e36a38','#2a9e5b26','#001a14']));
+ radial(c,180,224,98,['#7bc96f38','#2a9e5b26','#001a14']));
  c.beginPath();c.ellipse(180,224,90,15,0,0,TAU);
- c.strokeStyle='#45e36a77';c.lineWidth=1.1;c.stroke();
+ c.strokeStyle='#7bc96f77';c.lineWidth=1.1;c.stroke();
  c.restore();
 
  for(let bottom of [false,true]){
@@ -119,7 +119,7 @@ export function capsule(c,id,t,donor=-1){
 
  const scan=42+(Math.sin(t*1.22)*.5+.5)*175;
  c.fillStyle=gradient(c,0,scan-29,0,scan+5,
- ['#45e36a00','#45e36a11','#45e36a44','#45e36a00']);
+ ['#7bc96f00','#7bc96f11','#7bc96f44','#7bc96f00']);
  c.fillRect(62,scan-29,238,34);
  c.fillStyle='#66ff60aa';c.fillRect(66,scan,226,1.2);
  glow(c,180,scan,32,G);

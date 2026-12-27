@@ -401,7 +401,7 @@ export function profileView(){
   ${btn(T('Экспорт','Експорт','Export'),'export','','cyanbtn')}
  </div>
  </div>
- <div class="card" style="border-color:#ffcb4755">
+ <div class="card" style="border-color:#f2c14e55">
  <div class="between"><h3 class="gold text-lg">GENESIS PREMIUM</h3>${icon('gem',22,Y)}</div>
  <p class="small muted my-3">${T('Без рекламы · второй слот сыворотки · демо-режим',
  'Без реклами · другий слот сироватки · деморежим','No ads · Second serum slot · Demo mode')}</p>

@@ -131,10 +131,10 @@ export function addGear(rig,d,accent,lvl,star){
    const an=i/star*Math.PI*2;
    const sg=group([Math.cos(an)*.2,0,Math.sin(an)*.2],ring);
    for(const ry of [0,Math.PI/2]){             /* две скрещённые звезды: видно с любого ракурса */
-    const st=mesh(STAR,mat('glow','#ffcb47'),[0,0,0],[.05,.05,.05],[0,ry,0],sg);
+    const st=mesh(STAR,mat('glow','#f2c14e'),[0,0,0],[.05,.05,.05],[0,ry,0],sg);
     st.castShadow=false;st.userData.keep=true;
    }
-   glow(sg,[0,0,0],'#ffcb47',.16,.6);
+   glow(sg,[0,0,0],'#f2c14e',.16,.6);
   }
   rig.spin.push({obj:ring,axis:'y',speed:1.6});
  }

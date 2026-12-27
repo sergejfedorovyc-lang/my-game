@@ -70,7 +70,7 @@ export function treeView(i){
  ${BODY.map((b,pi)=>`<div class="card evo-card">
   <div class="between"><h3 class="text-lg">${T(...b.n)}</h3><span class="badge green">${readBody(e,pi).filter(Boolean).length}/4</span></div>
   <p class="note mt-1">${T('На каждой ступени одно из двух, уровни 1–10.','На кожному щаблі одне з двох, рівні 1–10.','One of two at every tier, levels 1–10.')}</p>
-  <div class="evo-body" style="--pc:${pi?'#7fd0e8':'#ffcb47'}">${b.tiers.map((t,k)=>`<div class="evo-tier">
+  <div class="evo-body" style="--pc:${pi?'#7fd0e8':'#f2c14e'}">${b.tiers.map((t,k)=>`<div class="evo-tier">
    <div class="evo-step"><b>${ROMAN[k]}</b><span class="${S.native[i]<BODY_GATE[k]?'red':''}">LV.${BODY_GATE[k]}</span></div>
    ${nodeBtn(i,t[0].id,t[0])}<span class="evo-or">${T('или','або','or')}</span>${nodeBtn(i,t[1].id,t[1])}</div>`).join('')}</div></div>`).join('')}
  <div class="card">

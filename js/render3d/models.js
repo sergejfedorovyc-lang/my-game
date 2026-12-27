@@ -395,7 +395,7 @@ function bendTail(m,scene){
 
 /* ---------- описание героев ---------- */
 export const HERO3D=[
- {kind:'goose',fur:'#f3f1eb',fur2:'#c7cbd1',accent:'#45e36a',iris:'#ff9d2a'},
+ {kind:'goose',fur:'#f3f1eb',fur2:'#c7cbd1',accent:'#7bc96f',iris:'#ff9d2a'},
  {kind:'mammal',name:'capybara',fur:'#a8794a',fur2:'#7a5233',belly:'#c79865',accent:'#ffb547',iris:'#2b1a10',
   body:[.98,.62,.58],head:[.46,.4,.38],snout:[.3,.3,.3],snoutLen:.3,ear:'round',earSize:.1,tail:'none',legLen:.34,neck:.06},
  {kind:'owl',fur:'#6e5b49',fur2:'#40352c',belly:'#d3bd95',accent:'#ffd34e',iris:'#ffb21e'},

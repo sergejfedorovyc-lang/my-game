@@ -85,7 +85,7 @@ export function arenaDraw(c,t){
     const dir=f.player?-1:1;
     const x=f.x+dir*35,y1=140+j*13;
     curve(c,[x,y1,x+dir*15,y1-4,x+dir*28,y1+3,x+dir*45,y1],
-     f.player?'#45e36a77':'#ff475777',1.2);
+     f.player?'#7bc96f77':'#f0644b77',1.2);
    }
   }
   const other=f===p?e:p;
@@ -157,7 +157,7 @@ export function arenaDraw(c,t){
  if(b.telegraph>0){
   const x=e.x;
   glow(c,x,114,75,R);
-  c.fillStyle='#ff475728';c.fillRect(0,0,360,285);
+  c.fillStyle='#f0644b28';c.fillRect(0,0,360,285);
   /* pulsing heavy-strike ring around the enemy */
   const prog=clamp(b.telegraph/.82,0,1);
   c.save();c.globalAlpha=.5+.5*(1-prog);

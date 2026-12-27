@@ -139,9 +139,9 @@ export function thumb(late=.2){
 }
 /* палец на стике и куда он ведёт: 1 — прямо на врага, -1 — прочь от него; без пальца null */
 export function thumbTo(f,other){
- const s=battle.space.stick,l=Math.hypot(s.x,s.y);if(l<.2)return null;
- const g=toward(f,other),d=screenDir(f,g,s.x/l,s.y/l);return d.x*g.x+d.z*g.z;
+ const s=battle.space.stick;return Math.hypot(s.x,s.y)<.2?null:leads(f,other,s.x,s.y);
 }
+export function leads(f,other,x,y){const l=Math.hypot(x,y)||1,g=toward(f,other),d=screenDir(f,g,x/l,y/l);return d.x*g.x+d.z*g.z}
 /* палец ведёт в камень: герой не упирается и не дёргается, а плавно огибает его с той стороны, что ближе к пальцу */
 function slip(f,d){
  let near=null,gap=.45,side=0;

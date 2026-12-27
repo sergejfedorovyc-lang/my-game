@@ -22,7 +22,7 @@ import { currentStats, getItem, hasSlot, league, mutationCount, partEffectMult, 
 import { btn, modal, toast } from '../ui/dom.js';
 import { updateHeader } from '../ui/header.js';
 import { battle, setBattle } from '../ui/state.js';
-import { DODGE_CD, LEAP, REACH, above, behind, chase, dodgeRoll, engage, hop, hopBack, inReach, inZone, leapAway, leapsAside, makeSpace, moveFighter, openZone, releaseZone, sees, shove, stepSpace, thumb, thumbTo, toward } from './space.js';
+import { DODGE_CD, LEAP, REACH, above, behind, chase, dodgeRoll, engage, hop, hopBack, inReach, inZone, leapAway, leads, leapsAside, makeSpace, moveFighter, openZone, releaseZone, sees, shove, stepSpace, thumb, thumbTo, toward } from './space.js';
 import { breakAway, choose, stung, uneasy } from './brain.js';
 import { MIGHT, hitToy, sendBack, toyNear } from './wild.js';
 import { BULK, EDGE, FOE, LIMIT, MINUTE, OVERTIME, ROAM, SERUM_CD, SIDE, over } from './pace.js';
@@ -726,6 +726,7 @@ function dodged(d){
 export function combatDodge(x,y){
  const b=battle;if(!b?.space||b.ended||b.transition)return;
  const p=b.p;if(p.hp<=0)return;
+ if((x||y)&&leads(p,b.e,x,y)>.35)return;            /* быстрый взмах в сторону врага — это шаг к нему, а не уклонение */
  if(b.dodgeCD>0||p.stun>0){                       /* нажал чуть раньше времени: уклонится, как только сможет */
   if(Math.max(b.dodgeCD,p.stun)<=.35)b.wantDodge={x,y,t:.4};return;
  }

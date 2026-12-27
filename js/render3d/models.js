@@ -831,7 +831,7 @@ export function animateHero(root,s){
 function animateGLB(rig,root,s){
  const t=s.t||0,dt=rig.lastT==null?0:Math.min(.1,Math.max(0,t-rig.lastT));rig.lastT=t;
  /* сова в бою разворачивается к зрителю на три четверти, чтобы было видно её лицо, а не только тёмное крыло */
- root.rotation.y=s.ground&&!s.side?0:s.flip?Math.PI+rig.face:-rig.face;
+ root.rotation.y=s.ground&&!s.flat?0:s.flip?Math.PI+rig.face:-rig.face;
  /* клип «step» качает лапы по часам и не знает про землю: он остался только модели без колен, остальные ходят сами (gait.js) */
  const A=rig.actions,walk=s.ground&&canWalk(rig)?0:Math.min(1,Math.abs(s.vel||0)/60);
  A.idle?.setEffectiveWeight(1-walk*.8);A.step?.setEffectiveWeight(walk);

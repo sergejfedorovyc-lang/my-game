@@ -39,7 +39,8 @@ export async function page(b,{w=844,h=390,mode=w>h?'wide':'turn',dpr=1,query='',
 }
 /* начать бой и дождаться обеих моделей */
 export async function fight(pg,{rank=0,hero=0,foe=3,seed=1}={}){
- await pg.evaluate(([rank,hero,foe,seed])=>{const {S}=M.save;S.mmr[0]=[0,300,600,1000,1500,2100,2800][rank]+20;S.selected=hero;S.energy=99;S.autofight=false;S.hunt=[{id:foe,seed:12344+seed,mmr:S.mmr[0]}];M.engine.startFight()},[rank,hero,foe,seed]);
+ await pg.evaluate(([rank,hero,foe,seed])=>{const {S}=M.save;let q=seed*7919+17;Math.random=()=>(q=q*16807%2147483647)/2147483647;      /* один и тот же бой при том же зерне */
+  S.mmr[0]=[0,300,600,1000,1500,2100,2800][rank]+20;S.selected=hero;S.energy=99;S.autofight=false;S.hunt=[{id:foe,seed:12344+seed,mmr:S.mmr[0]}];M.engine.startFight()},[rank,hero,foe,seed]);
  await pg.waitForFunction(()=>{const a=M.arena.cam3D;if(window.__pump)window.__pump();return a.models.p&&a.models.e&&!a.models.p.userData.rig.card&&!a.models.e.userData.rig.card},null,{timeout:90000,polling:120});
 }
 /* пальцы: координаты в точках экрана */

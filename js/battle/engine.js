@@ -27,7 +27,8 @@ import { fight3D, pad3D, bindPad } from '../ui/pad3d.js';
 
 export function startFight(){
  if(battle&&!battle.ended)return;                    /* второй бой поверх идущего не начинается */
- settleFight();
+ const lost=settleFight();
+ if(lost!==null)toast(T('Прошлый бой прерван и засчитан как поражение','Попередній бій перервано й зараховано як поразку','The last fight was interrupted and counts as a defeat')+(lost?` · −${lost} MMR`:''));
  refreshDay();recoverEnergy();updateHeader();
  if(S.energy<=0){
   modal(T('Нет энергии','Немає енергії','No energy'),`
@@ -871,7 +872,7 @@ function foeMissed(e,p,t){
  b.slow=.35;haptic('light');SFX.whoosh(1);
  b.log=T('Ушёл от удара! Бей, пока враг открыт','Ухилився! Бий, поки ворог відкритий','Dodged! Strike while the foe is open');
 }
-export const AUTO_SEE=.65;
+export const AUTO_SEE=.55;
 /* первые победы: у новичка больше времени на сильный удар */
 const slowFoe=()=>S.wins<5?1.35:S.wins<12?1.15:1;
 export function updateBattle(dt){

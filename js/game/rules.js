@@ -1,6 +1,6 @@
 import { T } from '../core/i18n.js';
 import { S } from '../core/save.js';
-import { unique } from '../core/utils.js';
+import { dayKey, unique } from '../core/utils.js';
 import { HEROES, short } from '../data/heroes.js';
 import { MAX_CHARGES, PARTS, PART_LVL_EFFECT, PART_LVL_MULT } from '../data/parts.js';
 
@@ -73,5 +73,10 @@ export function currentStats(i,lv=S.native[i],star=S.ascend[i]||0){
  spd:+(h.spd*(1+lv*.025)*(1+star*.03)).toFixed(2),
  eva:h.eva+lv+star*2,crit:h.crit+lv+star*2};
 }
+/* энергетик за золото дорожает с каждой покупкой за день: 150, 300, 600, дальше 1200. Иначе энергия ничего не ограничивает:
+   пять боёв приносят больше золота, чем стоит пять энергии */
+const ebToday=()=>S.eb?.d===dayKey()?Math.max(0,Math.floor(Number(S.eb.n)||0)):0;
+export const energyPrice=()=>150*2**Math.min(3,ebToday());
+export function energyBought(){S.eb={d:dayKey(),n:ebToday()+1}}
 export function skinOf(i){return S.skin[i]||0}
 export function skinOwned(i,k){return k===0||((S.skinOwned[i]||0)>>k&1)===1}

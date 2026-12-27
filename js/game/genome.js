@@ -13,6 +13,7 @@ import { S } from '../core/save.js';
 import { T } from '../core/i18n.js';
 import { DONORS, GENE_LV, GENE_MAX, GENE_NEED, GENE_PITY, GENE_TIERS, KIN, LOOT_CHANCE, LOOT_PITY, MUTANT_BONUS, RARITY, SERUM, SERUM_GOLD, SWAP_PARTS, ZONES, geneF, lootWeights, mutantChance } from '../data/genes.js';
 import { names, short } from '../data/heroes.js';
+import { RUNE_BY_ID, SYNERGIES } from '../data/runes.js';
 import { levelEff, mergeEff } from './effects.js';
 
 export const ZI=Object.fromEntries(ZONES.map((z,i)=>[z.id,i]));
@@ -48,6 +49,10 @@ export function kinship(i,g=genOf(i)){
  return o;
 }
 export const kinCount=(i,d,g=genOf(i))=>active(i,g).filter(x=>x.d===d).length;
+/* наборы рун: руна зверя вместе со «вторым куском» того же зверя. Второй кусок — сам герой этой породы
+   или его включённый ген. Рун у каждого зверя одна, поэтому собрать пару из одних рун нельзя */
+export const runePieces=(donor,runes=S.runes,i=S.selected)=>{const n=(runes||[]).filter(id=>RUNE_BY_ID[id]?.donor===donor).length;return n?n+(i===donor?1:0)+(kinCount(i,donor)?1:0):0};
+export const runeSets=(runes=S.runes,i=S.selected)=>SYNERGIES.filter(s=>runePieces(s.donor,runes,i)>=s.need);
 /* вид на модели: 'g3c@5,g4t@2' (после @ уровень гена) */
 export const geneLook=(i,g=genOf(i))=>active(i,g).map(x=>x.r+'@'+x.lv).join(',');
 /* прозвище: от трёх генов одного зверя — «Гусь-Росомаха», от трёх разных зверей — «Химера» */

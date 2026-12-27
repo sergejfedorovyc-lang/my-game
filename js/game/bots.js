@@ -8,13 +8,14 @@
    ============================================================ */
 import { BODY, TREES, foeK } from '../data/evolution.js';
 import { ZONES, geneF } from '../data/genes.js';
-import { evoEffects, evoLook, evoUlt, writeBody } from './evo.js';
+import { evoEffects, evoLook, evoSteps, evoUlt, readBody, writeBody } from './evo.js';
 import { mergeEff } from './effects.js';
-import { blankGen, geneEffects, geneLook, kinship, ref, setLv, wear } from './genome.js';
+import { active, blankGen, geneEffects, geneLook, kinship, ref, setLv, wear } from './genome.js';
 import { league } from './rules.js';
+import { S } from '../core/save.js';
 
 /* насколько герой как соперник сильнее среднего при одинаковых числах (посчитано боями) */
-export const FOE_HERO=[1.12,1.1,1.28,.86,.83,.8,.91,.88];
+export const FOE_HERO=[1.04,1.22,1.08,.93,.91,.85,.86,.87];
 /* сколько ступеней направления и частей тела у соперника по лигам */
 const STEPS=[0,0,2,3,4,4,4],TIERS=[0,0,1,2,3,4,4],LVL=[1,1,2,4,6,8,10];
 /* во сколько мутации усиливают соперника (логарифм): на столько же убавляем его числа */
@@ -47,6 +48,16 @@ export function randomGen(id,rank,rnd=Math.random){
  /* врождённая сила зверя-донора: сколько она добавляет, посчитано боями */
  for(const v of Object.values(kinship(id,g)))power+=.04+.12*v;
  return{g,power};
+}
+/* во сколько раз развитый герой игрока сильнее такого же без улучшений: уровень, звёзды, древо и геном по той же мерке, что у соперников */
+export function heroK(i){
+ const lv=S.native[i]||0,st=S.ascend[i]||0,e=S.evo[i];
+ let l=.5*Math.log((1+.09*lv)*(1+.085*lv)*(1+.18*st)**2);
+ for(let k=0;k<evoSteps(i,e);k++)l+=PATH_K[k];
+ BODY.forEach((_,pi)=>readBody(e,pi).forEach((x,t)=>{if(x)l+=BODY_K[t]*(.5+.05*x.lv)}));
+ for(const x of active(i))l+=GENE_K[ZONES[x.zi].tier]*geneF(x.lv);
+ for(const v of Object.values(kinship(i)))l+=.04+.12*v;
+ return Math.exp(l);
 }
 export function botEvo(id,mmr,rnd=Math.random){
  const rank=league(mmr);

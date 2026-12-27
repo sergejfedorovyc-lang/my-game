@@ -10,6 +10,7 @@ import { R, Y } from '../data/colors.js';
 import { LOOT_PITY } from '../data/genes.js';
 import { HEROES } from '../data/heroes.js';
 import { addBit, rollLoot } from '../game/genome.js';
+import { FORM_MAX, formOf } from '../game/hunt.js';
 import { warmFoe } from '../render3d/warm.js';
 import { LEAGUES, LOSS_DNA, league, leagueName, maxLeague } from '../game/rules.js';
 import { btn, closeModal, modal } from '../ui/dom.js';
@@ -19,6 +20,16 @@ import { bitCard } from '../ui/genome.js';
 import { commit } from '../ui/views.js';
 
 /* ------------------ END BATTLE / REWARDS ------------------ */
+/* игру закрыли посреди боя: энергия уже потрачена, а бой считается проигранным, как и кнопка «Сдаться».
+   Вызывается при запуске игры и перед новым боем. Возвращает, сколько рейтинга снято, или null */
+export function settleFight(){
+ const f=S.fight;if(!f)return null;
+ S.fight=null;if(battle&&!battle.ended)return null;
+ const loss=Math.min(S.mmr[0],LEAGUES[clamp(Math.floor(Number(f.r))||0,0,LEAGUES.length-1)].loss);
+ S.mmr[0]-=loss;S.losses++;S.form=Math.min(FORM_MAX,formOf()+1);
+ save();updateHeader();
+ return loss;
+}
 export function computeAward(win){
  const b=battle,rank=b.rank;
  const L=LEAGUES[rank],mods=b.allies[0]?.mods;
@@ -40,6 +51,8 @@ export function endBattle(win){
  b.ended=true;
  const award=computeAward(win);
  const before=snapshotResources();
+ S.fight=null;
+ S.form=win?Math.max(0,formOf()-1):Math.min(FORM_MAX,formOf()+1);
  S.mmr[b.mode]=Math.max(0,S.mmr[b.mode]+award.delta);
  S.gold+=award.gold;S.dna+=award.dna;
  for(const x of award.loot)addBit(x.r,x.mutant);
@@ -90,6 +103,7 @@ export function showResult(){
  `<p class="green text-xl my-3">${icon('dna',21)} +${a.dna} <span class="small muted">${T('ДНК за бой','ДНК за бій','DNA for the fight')}</span></p>`}
  </div>
  ${a.loot.map(x=>bitCard(x.r,x.mutant)).join('')}
+ ${a.win?'':lossTip()}
  ${a.win&&!a.loot.length?`<p class="small muted text-center my-3">${dryNote()}</p>`:''}
  ${a.win&&!a.doubled?`<div class="row my-3">
  ${btn(`×2 ${T('золото','золото','gold')} ${icon('gold',15,Y)}`,'double','gold','cyanbtn grow')}
@@ -103,6 +117,15 @@ export function showResult(){
    data-a="toggle" data-v="autofight"><i></i></button>
  </div>`,false);
  if(a.win)countResult();
+}
+/* почему проиграл: сколько не хватило и что сделать иначе */
+function lossTip(){
+ const b=battle,st=b.st||{heavy:0,saved:0},left=clamp(Math.round(Math.max(0,b.e.hp)/b.e.max*100),1,100),miss=Math.max(0,st.heavy-st.saved);
+ const line=T(`У врага осталось ${left}% здоровья`,`У ворога лишилося ${left}% здоровʼя`,`The foe had ${left}% health left`)+(st.heavy?T(` · отбито сильных ударов: ${st.saved} из ${st.heavy}`,` · відбито сильних ударів: ${st.saved} із ${st.heavy}`,` · heavy strikes stopped: ${st.saved} of ${st.heavy}`):'');
+ const tip=miss>=2&&miss>=st.heavy/2?T('Когда на полу красное, жми «Отбить» или уходи в сторону: это спасает больше всего.','Коли на підлозі червоне, тисни «Відбити» або відходь убік: це рятує найбільше.','When the floor turns red, press Parry or step aside: it saves you the most.'):
+  formOf()>=2?T('Следующий соперник будет чуть слабее. Самое время вырастить уровень или мутацию.','Наступний суперник буде трохи слабший. Саме час виростити рівень або мутацію.','The next foe will be a bit weaker. A good time to grow a level or a mutation.'):
+  T('Блок держит один обычный удар, а серия без пауз бьёт всё сильнее.','Блок тримає один звичайний удар, а серія без пауз бʼє дедалі сильніше.','Block stops one normal hit, and a combo without pauses keeps getting stronger.');
+ return `<div class="card small my-3"><b>${line}</b><p class="muted mt-1">${tip}</p></div>`;
 }
 const dryNote=()=>S.dry>=LOOT_PITY?T('Добыча не выпала. Со следующей победы выпадет точно','Здобич не випала. З наступної перемоги випаде точно','No loot. The next win is guaranteed to drop')
  :T(`Добыча не выпала. Без неё не бывает больше ${LOOT_PITY} побед подряд`,`Здобич не випала. Без неї не буває більше ${LOOT_PITY} перемог поспіль`,`No loot. Never more than ${LOOT_PITY} dry wins in a row`);

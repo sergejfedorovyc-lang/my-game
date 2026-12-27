@@ -17,7 +17,7 @@ export function leagueName(n){
 }
 /* лиги: порог рейтинга, награда за победу и сколько рейтинга снимает поражение */
 export const LEAGUES=[
- {mmr:0,gold:100,dna:35,loss:0},{mmr:300,gold:130,dna:40,loss:15},{mmr:600,gold:170,dna:45,loss:30},
+ {mmr:0,gold:100,dna:35,loss:0},{mmr:300,gold:130,dna:40,loss:24},{mmr:600,gold:170,dna:45,loss:33},
  {mmr:1000,gold:250,dna:50,loss:38},{mmr:1500,gold:300,dna:55,loss:40},{mmr:2100,gold:350,dna:60,loss:42},{mmr:2800,gold:400,dna:70,loss:45}
 ];
 export const LOSS_DNA=10;
@@ -52,7 +52,9 @@ export function newPart(type,hybrid=-1){
  return part;
 }
 export function partPrice(p){
- return Math.round(PARTS[p.type].price*(p.hybrid>=0?2.5:1)*Math.pow(PART_LVL_MULT[2],p.lvl||0));
+ /* почти пустая сыворотка стоит дешевле полной */
+ const full=Math.min(1,Math.max(0,p.q??1e9)/Math.max(1,partMaxCharges(p)));
+ return Math.round(PARTS[p.type].price*(p.hybrid>=0?2.5:1)*Math.pow(PART_LVL_MULT[2],p.lvl||0)*(.4+.6*full));
 }
 export function partEffectMult(p){
  return PART_LVL_EFFECT[p.lvl||0]??1;

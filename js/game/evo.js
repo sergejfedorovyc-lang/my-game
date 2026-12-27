@@ -46,11 +46,12 @@ export function evoEffects(i,e=evoOf(i)){
 }
 /* имя ульты после финальной мутации */
 export const evoUlt=(i,e=evoOf(i))=>TREES[i]&&e?pathNodes(i,e)[3]?.ult||null:null;
-/* характеристики героя с учётом древа */
+/* характеристики героя с учётом древа; уклонение не растёт выше EVA_MAX, иначе героя нельзя было бы задеть */
+export const EVA_MAX=60;
 export function applyEvoStats(h,E){
  const o={...h};
  o.hp=Math.round(h.hp*(1+(E.hp||0)));o.atk=Math.round(h.atk*(1+(E.atk||0)));o.arm=h.arm+(E.arm||0);
- o.spd=+(h.spd*(1+(E.spd||0))).toFixed(3);o.eva=h.eva+(E.eva||0);o.crit=h.crit+(E.crit||0);
+ o.spd=+(h.spd*(1+(E.spd||0))).toFixed(3);o.eva=Math.min(EVA_MAX,h.eva+(E.eva||0));o.crit=h.crit+(E.crit||0);
  return o;
 }
 /* ---------- вид на модели: 'dragon.I,dragon.IIa,h1a@3' (после @ размер детали 1–4) ---------- */

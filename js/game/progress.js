@@ -3,7 +3,7 @@ import { SFX, haptic } from '../audio/audio.js';
 import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S, save, saveSoon } from '../core/save.js';
-import { $, clamp, dayKey, fmt, pick, rand, unique } from '../core/utils.js';
+import { $, clamp, dayKey, esc, fmt, pick, rand, unique } from '../core/utils.js';
 import { C, G, Y } from '../data/colors.js';
 import { ENERGY_CAP, ENERGY_STEP, MAX_LIST_FACTOR, MIN_LIST_FACTOR, PARTS } from '../data/parts.js';
 import { chestAdd } from './actions.js';
@@ -12,20 +12,11 @@ import { btn, error, modal, toast } from '../ui/dom.js';
 import { updateHeader } from '../ui/header.js';
 import { updateView } from '../ui/views.js';
 
+/* новый день по часам телефона: контракты и счётчик рекламы с нуля. Награда за вход здесь не трогается:
+   она доступна, пока S.lastDaily не равен сегодняшнему дню */
 export function refreshDay(){
  const today=dayKey();
- const prev=S.day;
- if(prev!==today){
-  S.day=today;S.ads=0;S.contracts=[];
-  const prevDate=Date.parse(prev+'T00:00:00');
-  const todayDate=Date.parse(today+'T00:00:00');
-  const forward=!Number.isFinite(prevDate)||
-   (!Number.isFinite(todayDate))||(todayDate>=prevDate&&todayDate-prevDate<36*36e5);
-  if(forward&&S.lastDaily&&S.lastDaily!==today){
-   const due=dayKey(Math.min(Date.now(),Date.parse(today+'T00:00:00')+36e5));
-   S.lastDaily=due;
-  }
- }
+ if(S.day!==today){S.day=today;S.ads=0;S.contracts=[]}
  if(S.contracts.length!==3){
   const pool=[0,1,2,3,4,5,6,7];
   const rng=seeded(Number(today.replaceAll('-','')));
@@ -94,7 +85,7 @@ export function dailyModal(){
  <b>+${v}</b></div>`).join('')}</div>
  <div class="mt-4">${btn(claimed?T('Награда получена','Нагороду отримано','Claimed'):
  T('Получить награду','Отримати нагороду','Claim reward'),'claimDaily','','greenbtn full',claimed)}</div>
- <p class="tiny muted mt-3">UTC 00:00</p>`);
+ <p class="tiny muted mt-3">${T('Новая награда в полночь','Нова нагорода опівночі','New reward at midnight')}</p>`);
 }
 export const BOT_NAMES=['Helix_09','CRYO_X','Morfine','BioWolf','Nyx_42','NOVA','Kobalt','Berserk','Syn_404','Axiom','FrostLab','Virus_7'];
 export function logMessage(text){
@@ -123,6 +114,9 @@ export function auctionTick(){
  const now=Date.now();
  let changed=false;
  for(const l of [...S.lots]){
+  /* часы телефона ушли назад: лот живёт минуты, а не недели */
+  if(l.end-now>301e3)l.end=now+rand(45,260)*1000;
+  if(l.next-now>61e3)l.next=now+rand(12,42)*1000;
   if(now>=l.end){
    if(l.own){
     if(l.hasBid){
@@ -200,7 +194,7 @@ export function listModal(){
  if(!S.inventory.length)return error(T('Нет сывороток','Немає сироваток','No serums'));
  modal(T('Продать сыворотку','Продати сироватку','Sell a serum'),`
  <div class="stack">
- <select id="sellItem">${S.inventory.map(p=>`<option value="${p.id}">${partName(p)} · ${p.q}</option>`).join('')}</select>
+ <select id="sellItem">${S.inventory.map(p=>`<option value="${esc(p.id)}">${partName(p)} · ${p.q}</option>`).join('')}</select>
  <select id="sellCurrency"><option value="gold">${T('Золото','Золото','Gold')}</option>
  <option value="gems">${T('Алмазы','Діаманти','Diamonds')}</option></select>
  <label class="small">${T('Стартовая ставка','Стартова ставка','Starting bid')}

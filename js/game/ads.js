@@ -7,8 +7,8 @@ export let adState=null;
 export function showAd(callback,reward=false){
  if(adRunning)return;
  setAdRunning(true);
- const AD_MS=3000;
- adState={callback,done:false,endAt:Date.now()+AD_MS};
+ const AD_MS=3000;   /* по часам страницы: перевод часов телефона не подвесит рекламу */
+ adState={callback,done:false,endAt:performance.now()+AD_MS};
  modal(reward?T('Реклама за награду','Реклама за винагороду','Rewarded ad'):
  T('Рекламная пауза','Рекламна пауза','Ad break'),`
  <div class="card text-center py-8">
@@ -20,7 +20,7 @@ export function showAd(callback,reward=false){
 }
 export function adTick(){
  if(!adState)return;
- const left=Math.max(0,Math.ceil((adState.endAt-Date.now())/1000));
+ const left=Math.max(0,Math.ceil((adState.endAt-performance.now())/1000));
  const el=$('adTime');
  if(el)el.textContent=left;
  if(left<=0&&!adState.done){

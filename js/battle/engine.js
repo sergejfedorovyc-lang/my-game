@@ -37,7 +37,8 @@ export function startFight(){
   return;
  }
  const cap=league()>=2?2:1;
- if(!S.premium&&S.ads<cap&&S.energy>1){
+ /* новичка рекламой не встречаем: первые десять боёв без паузы */
+ if(!S.premium&&S.ads<cap&&S.energy>1&&S.wins+S.losses>=10){
   S.ads++;save();
   showAd(beginBattle);
  }else{

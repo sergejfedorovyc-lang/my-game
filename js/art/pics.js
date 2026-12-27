@@ -21,10 +21,13 @@ const IMG={};
 /* картинка, если уже пришла; если нет — начинает грузить и возвращает null */
 export function pic(id,full=false){
  const f='img/heroes/'+HERO_KEYS[id]+(full?'-full':'')+'.webp';let q=IMG[f];
- if(!q){q=IMG[f]={im:new Image(),ok:false,at:0};q.im.decoding='async';q.im.onload=()=>{q.ok=true};q.im.onerror=()=>{q.bad=performance.now()};q.im.src=f}
+ if(!q){q=IMG[f]={im:new Image(),ok:false,since:performance.now()};q.im.decoding='async';q.im.onload=()=>{q.ok=true};q.im.onerror=()=>{q.bad=performance.now()};q.im.src=f}
  else if(q.bad&&performance.now()-q.bad>5000){q.bad=0;q.im.src=f+'?r='+Date.now()}                 /* связь вернулась — пробуем снова */
  return q.ok?q.im:null;
 }
+
+/* картинка ещё в пути (не дольше шести секунд): вместо старого рисунка показываем только тень */
+export function picComing(id,full=false){const q=IMG['img/heroes/'+HERO_KEYS[id]+(full?'-full':'')+'.webp'];return !!q&&!q.ok&&!q.bad&&performance.now()-q.since<6000}
 
 /* портреты в окнах (задания, руны, итог боя): рисуем, как только картинка пришла */
 export function paintPics(root){

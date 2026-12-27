@@ -1,4 +1,4 @@
-import { FRAME, HERO_KEYS, pic } from './pics.js';
+import { FRAME, HERO_KEYS, pic, picComing } from './pics.js';
 import { armor, claws, curve, ellipse, eye, feather, fur, glow, gradient, metal, scar, shape } from './primitives.js';
 import { clamp } from '../core/utils.js';
 import { C, G, R } from '../data/colors.js';
@@ -411,6 +411,7 @@ export function fighter(c,id,x,y,scale,t,options={}){
   if(hit>.02){c.globalAlpha=Math.min(.6,hit*.6);c.globalCompositeOperation='lighter';c.drawImage(im,px,py,k,k)}
   c.restore();return;
  }
+ if(picComing(id,true)){ellipse(c,x,y,62*scale,8*scale,'#0009');return}
  let accent=power?C:donor>=0?HEROES[donor].color:HEROES[id].color;
  if(skin===1)accent='#ff8a5c';
 

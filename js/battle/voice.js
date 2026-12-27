@@ -35,11 +35,11 @@ function begin(b){
   const L=LINES[f.id];if(!L)continue;
   const o=f===b.p?b.e:b.p,q={f,o,L,deck:{},used:new Set(),say:null,free:0,hissAt:-9,adr:f.adr,stun:0,rate:f.player?1:.90,vol:f.player?1:.85,did:{},v:{beak:0,hiss:0},pose:{voice:null}};
   /* колода на бой: сначала то, чего давно не было слышно */
-  for(const k in L)q.deck[k]=shuffle(L[k]).sort((a,b)=>recent.indexOf(a[0])-recent.indexOf(b[0]));
+  const old=l=>{const i=recent.indexOf(l[0]);return i<0?1e9:i};for(const k in L)q.deck[k]=shuffle(L[k]).sort((a,b)=>old(b)-old(a));
   M.push(q);
  }
  if(!M.length)return;
- if(VOICED&&RU()){const want={start:1,hiss:1,heavy:2,hit:2,dodge:2,laugh:2,hurt:2,win:1,lose:1};      /* по порядку: что раньше понадобится */
+ if(VOICED&&RU()){const want={start:2,hiss:1,heavy:2,hit:2,dodge:2,laugh:2,hurt:2,win:1,lose:1};      /* по порядку: что раньше понадобится */
   for(const k in want)for(const q of M)prep((q.deck[k]||[]).slice(0,want[k]).map(x=>x[0]));for(const q of M)prep(q.deck.hiss.slice(1).map(x=>x[0]))}
  else for(const q of M)prep(q.deck.hiss.slice(0,2).concat(VOICED?q.deck.laugh.slice(0,1):[]).map(x=>x[0]));
  if(VOICED)prep(['laughD']);if(M.some(q=>q.f.player))prepTune();
@@ -118,7 +118,7 @@ export function voiceFrame(now,paused){
  if(!b.ended){if(!paused)for(const q of M){if(q.f!==b.p&&q.f!==b.e)continue;watch(q,b)}}
  else if(!D&&!b.sung){
   b.sung=true;const q=M.find(q=>q.f===(b.award?.win?b.p:b.e)),z=M.find(q=>q.f===(b.award?.win?b.e:b.p));
-  if(q)dance(q,z);else if(z)setTimeout(()=>{if(B===b)say(z,'lose',{force:true})},350);
+  if(q)dance(q,z);else if(z){const go=()=>{if(B!==b)return;const w=z.say&&z.say.kind!=='hiss'?z.say.d-z.say.t:0;if(w>.05)setTimeout(go,w*1000+120);else say(z,'lose',{force:true})};setTimeout(go,350)}
  }
  if(!paused||b.ended)for(const q of M)mouth(q,dt);
  if(D)step(dt);
@@ -131,7 +131,7 @@ function dance(q,loser){
  /* бой застыл на последнем ударе: гусь приземляется, щит и тряска гаснут */
  b.telegraph=0;b.ultE=false;b.slow=b.hitstop=b.shake=b.flash=0;b.texts=[];b.particles=[];b.spikes=[];if(b.space)b.space.zone=null;
  for(const x of [f,q.o]){x.action=x.pre=x.guard=x.inv=x.shield=x.mirror=x.stun=x.burn=x.ePo=x.eBl=x.might=x.mutated=0;x.rush=x.roll=null;x.mvx=x.mvz=0;x.windE=0}
- musicStop();for(const x of M)if(x.say&&(x!==q||x.say.kind==='hiss'||x.say.d-x.say.t>1.15)){x.say.s?.stop?.();x.say=null}      /* короткий хвост своей реплики договорит, пока поворачивается */
+ musicStop();for(const x of M)if(x.say&&(x!==q||x.say.kind==='hiss')){x.say.s?.stop?.();x.say=null}      /* начатую реплику победитель договорит, пока поворачивается */
  D={q,loser,clock:tuneStart(1.07),beat:-2,n:0,pose:newPose(),from:f.yaw||0,shown:!f.player,show:null,t:0,win:!!f.player};
  if(!f.player)tuneLevel(0,.01);                   /* победил гусь-враг: он пляшет под свой хохот, музыки нет */
  document.querySelector('.battle-screen')?.classList.add('dance');document.body.classList.add('dancing');
@@ -161,9 +161,9 @@ function step(dt){
  /* звуки по долям. Первый круг со словами, дальше гусь хохочет и шипит через круг и тише, чтобы не мешать смотреть награду */
  const loud=n===0,talk=n===0||n<7&&n%2===0,quiet=!loud;
  if(n===0&&passed(-1.5))honk(415,.7*q.vol,.16);if(n===0&&passed(-1))honk(523,.8*q.vol,.2);
- if(n===0&&passed(.35)&&d.win)say(q,'win',{force:true});
+ if(n===0&&d.win&&!d.sung&&beat>=.35&&(!q.say||q.say.t>=q.say.d)){d.sung=true;if(beat<3.6)say(q,'win',{force:true})}      /* после своей прошлой реплики, но до хохота */
  if(talk&&passed(7.70))say(q,'dance',{force:true,quiet,at:d.clock.at(n*LOOP+8)-.07});         /* первое «а» ровно на долю */
- if(talk&&passed(12.05))say(q,'hiss',{force:true,quiet});
+ if(talk&&passed(12.3))say(q,'hiss',{force:true,quiet});
  if(loud||n%2===0){for(let k=0;k<8;k++)if(passed(k))slap(loud?.8:.35);for(const k of [14,15])if(passed(k)){slap(loud?1.3:.6);if(loud||S.music)honk(k===14?392:440,(loud?.9:.45)*q.vol,.26);flap(loud?1:.5)}if(passed(8)||passed(10))flap(loud?.8:.35)}
  if(!d.shown&&d.show&&beat>=LOOP-.15)d.open();
  if(d.win&&n>=8)tuneLevel(.25,2);

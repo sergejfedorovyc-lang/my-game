@@ -218,6 +218,7 @@ function apply(rig,c0,M,W){
   c=Object.assign(K,c0);const y=M.g.off+W.yaw;c.yaw+=y;c.ny-=M.g.off*.95+W.yaw*.8;c.nx-=W.roll*.7;c.nz-=W.pitch*.55;
   rot(rig,'root',X,W.roll,PV.set(0,.12,0));rot(rig,'root',Z,W.pitch,PV.set(hip?hip[0]*.4:0,hip?hip[1]:bi[1],0));
   shift(rig,'root',0,W.y-c.low,W.z);c.low=0;
+  if(abs(W.sp)+abs(W.sr)+abs(W.sy)>.004){rot(rig,'root',Z,W.sp,PV.set(0,0,0));rot(rig,'root',X,-W.sr,PV.set(0,0,0));shift(rig,'root',0,W.sy,0)}
  }
  /* всё тело: сдвиг, завал на бок, кувырок хомяка и опоссума при уклонении */
  const sp=M.spin<.34?M.spin/.34:0;

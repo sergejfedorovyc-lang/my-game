@@ -89,7 +89,7 @@ export const canWalk=rig=>!!anatomy(rig);
 /* ---------- состояние ----------
    Числа живут в rig.mv.g: когда модель пересобирают посреди боя, зверь продолжает с того же шага */
 const fresh=A=>({init:false,x:0,z:0,y:0,psi:0,vx:0,vz:0,v:0,w:0,ph:0,go:0,turn:0,off:0,way:0,plant:1,drop:0,air:0,slip:0,acc:0,o:A.legs.map((_,i)=>A.G.ways[0].o[i]??.25),
- body:{x:0,y:0,z:0,roll:0,pitch:0,yaw:0},
+ body:{y:0,z:0,roll:0,pitch:0,yaw:0,sp:0,sr:0,sy:0},
  legs:A.legs.map(()=>({on:true,u:1,done:false,skip:0,x:0,y:0,z:0,psi:0,tilt:0,fx:0,fy:0,fz:0,fpsi:0,ft:0,nx:0,ny:1,nz:0,w:1,held:0,d:0}))});
 
 /* между соседними ходами всё меняется плавно; порядок лап едет по кругу кратчайшей дорогой */
@@ -176,9 +176,11 @@ export function gaitPlan(rig,s,dt,M,air=false){
    /* лапа не ставится за среднюю линию: ноги не перекрещиваются */
    const lz=-(tx-X-g.vx*T)*sn+(tz-Zw-g.vz*T)*c,mid=A.c.z*S,home=(l.P.z-A.c.z)*S,min=home*.30;
    if((lz-mid)*l.side<min*l.side){const e=mid+min-lz;tx-=sn*e;tz+=c*e}
+   for(let n=0;n<3&&abs(gy(tx,tz)-g.y)>.34*S/.88;n++){tx+=(q.hx-tx)*.4+(X-q.hx)*.15;tz+=(q.hz-tz)*.4+(Zw-q.hz)*.15}
    const e=q.u,h=e*e*e*(e*(e*6-15)+10);q.x=mix(q.fx,tx,h);q.z=mix(q.fz,tz,h);q.psi=q.fpsi+wrap(psi+a-q.fpsi)*sm(e,0,.9);
    const y0=mix(q.fy,gy(tx,tz),h),lift=mix(G.up[0],G.up[1],sm(v,1,4))*S/.88*(moving?1:.75);
-   q.y=Math.max(y0+lift*Math.pow(sin(PI*Math.pow(e,.85)),.9),gy(q.x,q.z))+airY*(hop?1:g.air);q.k=e;
+   q.y=Math.max(y0,gy(q.x,q.z))+lift*Math.pow(sin(PI*Math.pow(e,1.1)),.9)+airY*(hop?1:g.air);q.k=e;
+   if(hop){q.nx-=q.nx*k(12);q.nz-=q.nz*k(12);q.ny=Math.sqrt(Math.max(.2,1-q.nx*q.nx-q.nz*q.nz))}else land(q,gy);
    if(q.u>=1&&!hop){q.on=true;q.done=ph>=b;q.y=gy(q.x,q.z);q.psi=psi;land(q,gy);down++}
   }
  });
@@ -205,7 +207,13 @@ function sway(A,g,G,w,b,k,s){
  to('roll',(side*wave*w.roll*(1-lope*.6)+(g.slip>.05?sin(t*1.7+g.x*3)*.07*g.slip:0))*go,30);
  to('yaw',-side*sin(t-m0)*w.yaw*go,30);
  to('pitch',(two?q*w.pitch*lope:cos(t-push-.3)*w.pitch*mix(.6,1,lope))*go,30);
- B.x=0;return B;
+ /* склон: держатель наклоняет зверя не до конца, остальное добирает тело, чтобы бок шёл вдоль земли */
+ let F=0,K=0,Lf=0,Rt=0,xf=0,xk=0,all=0;const n=A.legs.length;
+ A.legs.forEach((l,i)=>{const q=g.legs[i],y=s.ground(q.hx,q.hz);all+=y;if(l.fore>0){F+=y;xf+=l.P.x}else if(l.fore<0){K+=y;xk+=l.P.x}if(l.side>0)Rt+=y;else Lf+=y});
+ const rest=a=>a-cl(a,-.4,.4)*.75,S=g.S,h=n/2,wide=abs(A.legs[0].P.z-A.legs[1].P.z)*S;let sp=0,sr=0;
+ if(!two)sp=rest(Math.atan2((F-K)/2,(xf-xk)/2*S));if(wide>.1)sr=rest(Math.atan2((Rt-Lf)/h,wide));
+ to('sp',cl(sp,-.55,.55)*(1-g.air),10);to('sr',cl(sr,-.45,.45)*(two?.35:.8)*(1-g.air),10);to('sy',cl((all/n-g.y)/S,-.2,.2)*(1-g.air),12);
+ return B;
 }
 
 /* ---------- кости лап ----------
@@ -222,7 +230,8 @@ export function gaitLegs(rig,s,dt,M,touch,free){
  let lack=0;const L=A.legs,jobs=[];
  for(let i=0;i<L.length;i++){
   const l=L[i],q=g.legs[i],fw=cl(l.extra?sm(abs(M.arm?.[l.extra.i]||0),.16,.55):free?.[l.k]||0),want=(1-fw)*(s.dead?0:1);q.w+=(want-q.w)*k(want<q.w?22:12);if(q.w<.004)q.w=0;
-  if(!q.w||l.extra){jobs.push(null);continue}
+  if(l.extra||!q.w&&(s.dead||M.spin<.34)){jobs.push(null);continue}
+  if(!q.w){jobs.push({l,q,h:_h.clone(),T:null,Q:null});continue}
   /* бедро сейчас, в координатах модели */
   _h.copy(l.leg.position).applyMatrix4(rootM);
   /* перекат: опора позади — пятка отрывается */
@@ -246,15 +255,17 @@ export function gaitLegs(rig,s,dt,M,touch,free){
  g.drop+=((s.dead?0:lack)-g.drop)*k(lack>g.drop?22:9);
  if(g.drop>.0015){touch(r);_a.set(0,-g.drop,0).applyQuaternion(_q2.copy(parentQ(r,rig)).invert());r.position.add(_a);r.updateMatrix();rootM.copy(r.matrix);for(let p=r.parent;p&&p!==rig.scene;p=p.parent)rootM.premultiply(p.matrix)}
  for(const j of jobs){if(!j)continue;
-  const {l,q}=j,w=sm(q.w,0,1);touch(l.leg);touch(l.shin);touch(l.paw);
-  const h=j.h;h.copy(l.leg.position).applyMatrix4(rootM);let T=j.T,Qf=j.Q;
+  const {l,q}=j,w=sm(q.w,0,1),h=j.h;h.copy(l.leg.position).applyMatrix4(rootM);let T=j.T,Qf=j.Q;
   if(w<.999){                                                                     /* лапа возвращается к шагу из удара: смешиваем места */
    l.leg.updateMatrix();l.shin.updateMatrix();l.paw.updateMatrix();_m.multiplyMatrices(rootM,l.leg.matrix).multiply(l.shin.matrix).multiply(l.paw.matrix);_m.decompose(_a,_q,_s);
-   const y=l.qA.clone().invert();_q.multiply(y);T=T.clone().lerp(_a,1-w);Qf=Qf.clone().slerp(_q,1-w);
+   const y=l.qA.clone().invert();_q.multiply(y);T=T?T.clone().lerp(_a,1-w):_a.clone();Qf=Qf?Qf.clone().slerp(_q,1-w):_q.clone();
+   /* бьёт или возвращается, а под лапой холм: ниже земли она не опускается */
+   if(!s.dead){_b.copy(T).applyMatrix4(W);const low=s.ground(_b.x,_b.z)+l.A.y*S*.85;if(_b.y<low){_b.y=low;T.copy(_b).applyMatrix4(_mi)}else if(!w)continue}else if(!w)continue;
   }
+  touch(l.leg);touch(l.shin);touch(l.paw);
   const max=(l.l1+l.l2)*.998;let d=_a.copy(T).sub(h).length(),st=1;
   if(d>max){st=Math.min(1.10,d/max);if(d>max*st){T=T.clone().sub(h).multiplyScalar(max*st/d).add(h);d=max*st}}
-  _a.copy(T).sub(h);d=Math.max(d,abs(l.l1-l.l2)*1.04+.01);
+  _a.copy(T).sub(h);if(window.__dbg)q.dbg=[h.toArray().map(x=>+x.toFixed(2)),T.toArray().map(x=>+x.toFixed(2)),+d.toFixed(2),+st.toFixed(2),+_h.length().toFixed(2)];d=Math.max(d,abs(l.l1-l.l2)*1.04+.01);
   const l1=l.l1*st,l2=l.l2*st;_a.normalize();                                     /* к лодыжке */
   _b.copy(l.pole).applyQuaternion(spin);_b.addScaledVector(_a,-_b.dot(_a)).normalize();
   const ca=cl((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1),sa=Math.sqrt(1-ca*ca);
@@ -279,7 +290,7 @@ function extraLeg(rig,l,q,arm){
 /* поворот стопы: куда смотрит, наклон земли, отрыв пятки */
 function footQ(q,psi,tilt,qw,out){
  out.setFromAxisAngle(Z,-tilt);_q2.setFromAxisAngle(Y,psi);out.premultiply(_q2);
- const e=q.on?1:sm(q.k||0,.7,1);if(q.ny<.9995&&e){_n.set(q.nx*e,1-(1-q.ny)*e,q.nz*e).normalize().applyQuaternion(qw);_q2.setFromUnitVectors(Y,_n);out.premultiply(_q2)}
+ if(q.ny<.9995){_n.set(q.nx,q.ny,q.nz).normalize().applyQuaternion(qw);_q2.setFromUnitVectors(Y,_n);out.premultiply(_q2)}
  else{_n.set(0,1,0).applyQuaternion(qw);_q2.setFromUnitVectors(Y,_n);out.premultiply(_q2)}   /* тело наклонено, а стопа лежит на земле */
  return out;
 }

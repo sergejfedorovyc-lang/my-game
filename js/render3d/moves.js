@@ -200,8 +200,11 @@ export function movesFrame(rig,t,dt,s){
  const k=1-Math.exp(-dt*rate);for(const q of CH){c[q]+=(w[q]-c[q])*k;if(abs(c[q])<1e-4)c[q]=0}
  M.flap=c.wa*Math.min(1,c.wf);M.spread=Math.min(1,c.wf);M.sweep=c.wy;M.arm=[c.Lz,c.Rz];      /* этим же машут крылья мутаций и чужие крылья */
  apply(rig,c,M,B);
+ /* упавший лежит на земле боком, а не наполовину в ней */
+ M.down=s.dead?(M.down||0)+(1-(M.down||0))*(1-Math.exp(-dt*7)):0;if(M.down>.01)shift(rig,'root',0,0,-SIDE[rig.id]*M.down);
  if(B)gaitLegs(rig,s,dt,M,b=>touch(rig,b),freeLegs(rig,c,M));
 }
+const SIDE=[.19,.26,.22,.33,.42,.27,.33,.27];                            /* половина толщины тела */
 /* какие лапы сейчас заняты не ходьбой: бьют, машут, оторвались вместе с телом (0 — стоит на земле, 1 — свободна) */
 const FREE={},HOVER={FL:1,FR:1,BL:1,BR:1,L:1,R:1};
 function freeLegs(rig,c,M){

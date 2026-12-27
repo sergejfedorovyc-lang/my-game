@@ -265,7 +265,7 @@ export function gaitLegs(rig,s,dt,M,touch,free){
   touch(l.leg);touch(l.shin);touch(l.paw);
   const max=(l.l1+l.l2)*.998;let d=_a.copy(T).sub(h).length(),st=1;
   if(d>max){st=Math.min(1.10,d/max);if(d>max*st){T=T.clone().sub(h).multiplyScalar(max*st/d).add(h);d=max*st}}
-  _a.copy(T).sub(h);if(window.__dbg)q.dbg=[h.toArray().map(x=>+x.toFixed(2)),T.toArray().map(x=>+x.toFixed(2)),+d.toFixed(2),+st.toFixed(2),+_h.length().toFixed(2)];d=Math.max(d,abs(l.l1-l.l2)*1.04+.01);
+  _a.copy(T).sub(h);d=Math.max(d,abs(l.l1-l.l2)*1.04+.01);
   const l1=l.l1*st,l2=l.l2*st;_a.normalize();                                     /* к лодыжке */
   _b.copy(l.pole).applyQuaternion(spin);_b.addScaledVector(_a,-_b.dot(_a)).normalize();
   const ca=cl((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1),sa=Math.sqrt(1-ca*ca);

@@ -126,7 +126,7 @@ export function mountArena3D(wrap,overlay){
   /* 2D-слой: стоя ширина 360 единиц, лёжа высота 390, чтобы надписи были одного размера с кнопками */
   /* веер кнопок справа занимает около 285 точек: чем уже экран, тем левее держим бойцов */
   if(wide){WIDE.side=clamp(72/w,.05,.13);WIDE.right=clamp(1-2*(h>=620?330:285)/w,0,.6)}
-  a3.view=wide?WIDE:w/h<.8?TALL:SQUARE;a3.W=wide?Math.round(390*w/h):360;a3.H=wide?390:Math.round(360*h/w);a3.top=wide?84:112;a3.low=a3.H-(wide?64:250);
+  a3.view=wide?WIDE:w/h<.8?TALL:SQUARE;a3.W=wide?Math.round(390*w/h):360;a3.H=wide?390:Math.round(360*h/w);a3.top=wide?98:112;a3.low=a3.H-(wide?64:250);
   if(battle)battle.ctx=makeCanvas(overlay,a3.W,a3.H);
   frameCam(w,h);a3.cw=w;a3.ch=h;
   if(a3.gl)sizeTo(getRenderer().domElement,w,h);
@@ -363,27 +363,29 @@ export function overlay3D(c,t){
  const b=battle;if(!b||!a3.drawn)return;
  const W=a3.W,H=a3.H;c.clearRect(0,0,W,H);c.textAlign='center';
  if(!b.gl)flatView(c,b,t);
+ const rows=[];                                              /* занятые места: надписи и знаки не ложатся друг на друга */
  const head=f=>spot(f.px,2.05+f.py,f.pz);                  /* враг в замахе встаёт на задние лапы: знак держим над ним */
  if(b.telegraph>0){
   const q=head(b.e),z=b.space.zone,hot=z?.locked;
-  const g=c.createRadialGradient(W/2,H*.42,W*.45,W/2,H*.42,H*.62);g.addColorStop(0,'#f0644b00');g.addColorStop(1,hot?'#ffb03a55':'#f0644b55');c.fillStyle=g;c.fillRect(0,0,W,H);
+  /* свечение только по краям экрана, какой бы формы он ни был: сами бойцы не перекрашиваются */
+  const g=c.createRadialGradient(0,0,.98,0,0,1.42);g.addColorStop(0,hot?'#ffb03a00':'#f0644b00');g.addColorStop(1,hot?'#ffb03a90':'#f0644b90');c.save();c.translate(W/2,H/2);c.scale(W/2,H/2);c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
   if(q.ok){
-   c.save();c.translate(q.x,clamp(q.y-14,a3.top-16,H*.6));c.rotate(Math.sin(t*19)*.08);const s=hot?1.18:1;c.scale(s,s);
+   const s=hot?1.18:1,y=clamp(q.y-14,a3.top-16,H*.6);rows.push({x:q.x,y:y+14*s,w:22*s,h:40*s});
+   c.save();c.translate(q.x,y);c.rotate(Math.sin(t*19)*.08);c.scale(s,s);
    c.beginPath();c.moveTo(0,-24);c.lineTo(21,13);c.lineTo(-21,13);c.closePath();c.fillStyle=hot?'#7a4a00':'#5a0f1a';c.strokeStyle=hot?Y:R;c.lineWidth=2.5;c.lineJoin='round';c.fill();c.stroke();
    c.fillStyle='#fff';c.font='800 27px SofiaX,sans-serif';c.fillText('!',0,8);c.restore();
   }
  }
  if(b.perfectFlash>0){const k=b.perfectFlash,q=spot(b.p.px,.9,b.p.pz);c.save();c.globalAlpha=clamp(k,0,1)*.6;c.strokeStyle='#fff';c.lineWidth=3*k;c.beginPath();c.arc(q.x,q.y,50+(1-k)*110,0,TAU);c.stroke();c.strokeStyle=C;c.lineWidth=2*k;c.beginPath();c.arc(q.x,q.y,26+(1-k)*70,0,TAU);c.stroke();c.restore()}
  goalMark(c,b,t);if(!b.ended)edgeMarks(c,b,t);
- const rows=[];
  for(const a of [...b.texts].reverse()){
   const f=a.f||b.p,q=spot(f.px,1.35+f.py,f.pz);if(!q.ok)continue;
   c.globalAlpha=clamp(a.life*2,0,1);
-  c.font=`800 ${Math.round(22*(a.size||1))}px SofiaX,"Arial Narrow",sans-serif`;
+  const h=Math.round(22*(a.size||1));c.font=`800 ${h}px SofiaX,"Arial Narrow",sans-serif`;
   const w=c.measureText(a.text).width/2+6,x=clamp(q.x+(a.ox||0)*1.6,w,W-w);
-  let y=clamp(q.y-(116-a.y)*1.25,a3.top,a3.low);const hit=o=>Math.abs(o.x-x)<o.w+w&&Math.abs(o.y-y)<19;
-  for(let n=0;n<6;n++){const o=rows.find(hit);if(!o)break;y=o.y-19}       /* надписи не ложатся друг на друга */
-  rows.push({x,y,w});
+  let y=clamp(q.y-(116-a.y)*1.25,a3.top+(h-22)*.7,a3.low);const hit=o=>Math.abs(o.x-x)<o.w+w&&y>o.y-o.h*.78-3&&y-h*.78-3<o.y;
+  let o;for(let n=0;n<8&&(o=rows.find(hit));n++)y=o.y-o.h*.78-4;            /* новая надпись на своём месте, старые выше */
+  if(y<a3.top-8)continue;rows.push({x,y,w,h});
   c.lineWidth=4;c.lineJoin='round';c.strokeStyle='#142324';c.strokeText(a.text,x,y);c.fillStyle=a.color;c.fillText(a.text,x,y);
  }
  c.globalAlpha=1;

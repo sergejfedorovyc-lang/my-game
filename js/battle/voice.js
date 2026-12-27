@@ -26,7 +26,9 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lang=()=>S.lang==='uk'?2:S.lang==
 let B=null,M=[],D=null,cam3D=null;                   /* бой, кто умеет говорить, танец, сцена объёмного боя */
 
 /* ---------- начало и конец боя ---------- */
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* свой жребий: слова гуся не должны менять ход боя, который считает engine.js */
+let sd=1+Date.now()%2147483000;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function begin(b){
  B=b;M=[];D=null;
  for(const f of [b.p,b.e]){
@@ -95,13 +97,13 @@ function watch(q,b){
  if(q.adr>=99&&f.adr<5||!f.player&&b.ultE&&!q.ult)say(q,'ult',{cut:true});
  else if(hp<.24&&!q.did.last&&f.stun<=0){if(say(q,'last'))q.did.last=q.did.hurt=true}
  else if(hp<.5&&!q.did.hurt&&f.stun<=0){if(say(q,'hurt'))q.did.hurt=true}
- else if(f.player&&b.st.saved>q.saved){if(!(o.stun>1.3&&Math.random()<.5&&say(q,'laugh',{cut:true})))say(q,f.guard>.4&&q.tele>0&&b.telegraph<=0&&!f.roll?'parry':'dodge',{cut:true})}
- else if(!f.player&&b.telegraph>0&&!(q.tele>0)&&!b.ultE){if(Math.random()>=PACE.wind||!say(q,'heavy'))hiss(q,5)}      /* гусь-враг замахнулся */
+ else if(f.player&&b.st.saved>q.saved){if(!(o.stun>1.3&&rnd()<.5&&say(q,'laugh',{cut:true})))say(q,f.guard>.4&&q.tele>0&&b.telegraph<=0&&!f.roll?'parry':'dodge',{cut:true})}
+ else if(!f.player&&b.telegraph>0&&!(q.tele>0)&&!b.ultE){if(rnd()>=PACE.wind||!say(q,'heavy'))hiss(q,5)}      /* гусь-враг замахнулся */
  else if(f.player&&b.telegraph>0&&!(q.tele>0))hiss(q,PACE.wary);                                                          /* на гуся замахнулись: огрызается */
  else if(o.stun>1.3&&!(q.ostun>.1)&&say(q,'laugh',{cut:true}));                                                  /* врезался или надолго оглушён: хохочет над ним */
- else if(o.stun>.55&&!(q.ostun>.1)&&Math.random()<PACE.open)say(q,'heavy');                                       /* враг открылся */
- else if(o.hit>.2&&!(q.ohit>.15)&&f.action>0&&Math.random()<(b.shake>=7?PACE.hit.heavy:PACE.hit.light))say(q,'hit');
- else if(near&&f.action<=0&&f.stun<=0&&t>q.free+2.5&&Math.random()<.02)hiss(q,PACE.hiss);
+ else if(o.stun>.55&&!(q.ostun>.1)&&rnd()<PACE.open)say(q,'heavy');                                       /* враг открылся */
+ else if(o.hit>.2&&!(q.ohit>.15)&&f.action>0&&rnd()<(b.shake>=7?PACE.hit.heavy:PACE.hit.light))say(q,'hit');
+ else if(near&&f.action<=0&&f.stun<=0&&t>q.free+2.5&&rnd()<.02)hiss(q,PACE.hiss);
  else if(t>q.free+PACE.idle&&f.stun<=0)say(q,'idle');
  done();
 }

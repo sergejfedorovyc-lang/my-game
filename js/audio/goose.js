@@ -92,7 +92,7 @@ function puff(a,out,t,{f=900,f2=0,d=.12,v=.2,q=1,type='bandpass',a0=.005}){
  const b=noiseBuffer();if(!b)return;const s=a.createBufferSource(),l=a.createBiquadFilter(),g=a.createGain();s.buffer=b;s.loop=true;l.type=type;l.Q.value=q;
  l.frequency.setValueAtTime(f,t);if(f2)l.frequency.exponentialRampToValueAtTime(f2,t+d);
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a0);g.gain.exponentialRampToValueAtTime(.0001,t+d);
- s.connect(l);l.connect(g);g.connect(out);s.start(t,Math.random());s.stop(t+d+.03);
+ s.connect(l);l.connect(g);g.connect(out);s.start(t,t*7.31%1);s.stop(t+d+.03);
 }
 /* шипение кодом: запасное, пока записи не скачались */
 export function hissing(d=1.1,vol=1){

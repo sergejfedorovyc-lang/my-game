@@ -14,7 +14,7 @@ import { evoCount, evoName, evoUlt, heroStats, pathOf } from '../game/evo.js';
 import { gateText, genomeOpen, isOpen, nextGoal } from '../game/goals.js';
 import { btn, modal, segment, statBar } from './dom.js';
 import { gearList } from '../render3d/gear.js';
-import { placeName } from '../render3d/places.js';
+import { placeName, riskName } from '../render3d/places.js';
 import { footer, header, leagueK, updateHeader } from './header.js';
 import { battle, evoTab, marketTab, page, rankTab } from './state.js';
 import { thumb } from './thumbs.js';
@@ -26,7 +26,7 @@ import { getRenderer, use3D } from '../render3d/scenes.js';
 import { GFX, gfxNow } from '../render3d/quality.js';
 import { report3D } from '../render3d/why.js';
 import { ULTS } from '../battle/engine.js';
-export const VERSION='6.1';
+export const VERSION='6.2';
 /* сводка для снимка экрана: что с 3D на этом телефоне */
 export function check3D(){
  modal(T('Проверка 3D','Перевірка 3D','3D check'),`<div class="rep3d">${[[T('Версия игры','Версія гри','Game version'),VERSION],...report3D(getRenderer()?.getContext())].map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
@@ -224,7 +224,8 @@ export function leaguesView(){
   return `<div class="card lg ${here?'here':open?'':'far'}">
   <img src="img/places/${l}.webp" alt="" width="96" height="72" loading="lazy">
   <div class="grow"><div class="between"><b class="lg-n" style="color:${LEAGUE_COLORS[l]}">${leagueName(l)}</b><span class="tiny muted">${here?T('ты здесь','ти тут','you are here'):T(`с ${fmt(L.mmr)}`,`від ${fmt(L.mmr)}`,`from ${fmt(L.mmr)}`)}</span></div>
-  <span class="tiny">${placeName(l)}${hero.length?`, ${T('новый зверь','новий звір','new animal')}: ${hero.map(short).join(', ')}`:''}</span>
+  <span class="tiny block">${placeName(l)}: ${riskName(l)}</span>
+  ${hero.length?`<span class="tiny block">${T('Новый зверь','Новий звір','New animal')}: ${hero.map(short).join(', ')}</span>`:''}
   ${here?`<div class="bar mt-2"><i style="width:${leagueK()}%;background:${LEAGUE_COLORS[l]}"></i></div><span class="tiny muted">${l<LEAGUES.length-1?T(`Рейтинг ${fmt(m)}, до следующей лиги ${fmt(LEAGUES[l+1].mmr-m)}`,`Рейтинг ${fmt(m)}, до наступної ліги ${fmt(LEAGUES[l+1].mmr-m)}`,`Rating ${fmt(m)}, ${fmt(LEAGUES[l+1].mmr-m)} to the next league`):T(`Рейтинг ${fmt(m)}`,`Рейтинг ${fmt(m)}`,`Rating ${fmt(m)}`)}</span>`
    :`<span class="tiny muted block">${T('за победу','за перемогу','per win')} ${icon('gold',14,Y)} ${L.gold} ${icon('dna',14,G)} ${L.dna}, ${T('добыча','здобич','loot')} ${Math.round(LOOT_CHANCE[l]*100)}%</span>`}</div></div>`}).join('')
   +(DEBUG?`<div class="mt-3">${btn('TEST · +150 MMR','testMmr','','cyanbtn full')}</div>`:'');

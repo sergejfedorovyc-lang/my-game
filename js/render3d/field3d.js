@@ -172,22 +172,30 @@ function merge(list){
 /* ---------- рисунок земли: красный — вытоптанная земля, зелёный — свет и тень, синий — лужа ---------- */
 const POOLS={mud:0,ice:1,bog:2,lava:3};
 const wob=a=>1+.07*Math.sin(a*3+1.3)+.05*Math.sin(a*7+.4)+.03*Math.sin(a*13);
-function paintOf(F){
- const n=256,c=canvas(n,n),x=c.getContext('2d'),im=x.createImageData(n,n),D=im.data,h=new Float32Array(33*33),r=rng(F.key.length*77+F.rank*13+5);for(let i=0;i<h.length;i++)h[i]=r();
+const base={};                                              /* пятна земли без укрытий: одни на лигу */
+function baseOf(rank){
+ if(base[rank])return base[rank];for(const k in base)delete base[k];
+ const n=256,B=base[rank]=new Float32Array(n*n),h=new Float32Array(33*33),r=rng(5*77+rank*13+5);for(let i=0;i<h.length;i++)h[i]=r();
  const noise=(u,v)=>{const a=((u%32)+32)%32,b=((v%32)+32)%32,i=Math.floor(a),j=Math.floor(b),s=smooth(a-i),t=smooth(b-j),q=(i,j)=>h[(j%32)*33+(i%32)];return(q(i,j)*(1-s)+q(i+1,j)*s)*(1-t)+(q(i,j+1)*(1-s)+q(i+1,j+1)*s)*t};
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=((i+.5)/n-.5)*PAINT,Z=((j+.5)/n-.5)*PAINT,l=Math.sqrt(X*X+Z*Z);
+  B[j*n+i]=(noise(X*.42+9,Z*.42+3)*.6+noise(X*1.1,Z*1.1)*.4-.5)*1.25+.52*smooth(cl(1-Math.abs(l-RING+.35)/1.1))+.34*cl(1-l/RING)}
+ return B;
+}
+function paintOf(F){
+ const n=256,c=canvas(n,n),x=c.getContext('2d'),im=x.createImageData(n,n),D=im.data,e=Float32Array.from(baseOf(F.rank)),s=new Float32Array(n*n).fill(1),w=new Float32Array(n*n);
  const sl=.66,sx=-SUN.x/SUN.y*sl,sz=-SUN.z/SUN.y*sl;                                     /* куда и насколько тянется тень на единицу высоты */
- const spots=[[-4,0,1.7],[4,0,1.7],...F.spots.map(s=>[s.x,s.z,1.1]),...F.balls.map(s=>[s.x,s.z,.8])];
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-  const X=((i+.5)/n-.5)*PAINT,Z=((j+.5)/n-.5)*PAINT,l=Math.hypot(X,Z),k=noise(X*.42+9,Z*.42+3)*.6+noise(X*1.1,Z*1.1)*.4;
-  let e=(k-.5)*1.25+.52*smooth(cl(1-Math.abs(l-RING+.35)/1.1));e+=.34*cl(1-l/RING);for(const [a,b,q] of spots)e+=.5*smooth(cl(1-Math.hypot(X-a,Z-b)/q/1.6));
-  let s=1,w=0;
-  for(const o of F.solids){
-   const dx=X-o.x,dz=Z-o.z,d=Math.hypot(dx,dz);if(d<o.r+.8)s=Math.min(s,.42+.58*smooth(cl((d-o.r*.82)/.85)));
-   const L=o.h,t=cl((dx*sx+dz*sz)/((sx*sx+sz*sz)*L)),q=Math.hypot(dx-sx*L*t,dz-sz*L*t);if(q<o.r+.3)s=Math.min(s,1-.5*smooth(cl((o.r*(1-.12*t)+.16-q)/.36)));
-  }
-  for(const o of F.pools){const dx=X-o.x,dz=Z-o.z,d=Math.hypot(dx,dz);w=Math.max(w,cl(.5+(o.r*wob(Math.atan2(dz,dx)+o.x)-d)/1.6));e+=.6*smooth(cl(1-(d-o.r)/.7))}
-  const q=(j*n+i)*4,edge=smooth(cl((12.6-l)/1.2));D[q]=255*cl(.42+e*.55)*edge;D[q+1]=255*s;D[q+2]=255*w;D[q+3]=255;
+ /* каждое укрытие, лужа и пятно трогают только свой кусочек рисунка: так поле собирается без рывка */
+ const px=v=>(v/PAINT+.5)*n,near=(x0,x1,z0,z1,fn)=>{const a=Math.max(0,Math.floor(px(x0))),b=Math.min(n-1,Math.ceil(px(x1))),c=Math.max(0,Math.floor(px(z0))),d=Math.min(n-1,Math.ceil(px(z1)));for(let j=c;j<=d;j++)for(let i=a;i<=b;i++)fn(((i+.5)/n-.5)*PAINT,((j+.5)/n-.5)*PAINT,j*n+i)};
+ for(const [a,b,q] of [[-4,0,1.7],[4,0,1.7],...F.spots.map(s=>[s.x,s.z,1.1]),...F.balls.map(s=>[s.x,s.z,.8])]){const R=q*1.6;near(a-R,a+R,b-R,b+R,(X,Z,i)=>{e[i]+=.5*smooth(cl(1-Math.sqrt((X-a)**2+(Z-b)**2)/R))})}
+ for(const o of F.solids){
+  const L=o.h,ex=sx*L,ez=sz*L,m=o.r+.85,LL=(sx*sx+sz*sz)*L;
+  near(o.x+Math.min(0,ex)-m,o.x+Math.max(0,ex)+m,o.z+Math.min(0,ez)-m,o.z+Math.max(0,ez)+m,(X,Z,i)=>{
+   const dx=X-o.x,dz=Z-o.z,d=Math.sqrt(dx*dx+dz*dz);if(d<o.r+.8)s[i]=Math.min(s[i],.42+.58*smooth(cl((d-o.r*.82)/.85)));
+   const t=cl((dx*sx+dz*sz)/LL),q=Math.sqrt((dx-ex*t)**2+(dz-ez*t)**2);if(q<o.r+.3)s[i]=Math.min(s[i],1-.5*smooth(cl((o.r*(1-.12*t)+.16-q)/.36)));
+  });
  }
+ for(const o of F.pools){const m=o.r*1.35+1.7;near(o.x-m,o.x+m,o.z-m,o.z+m,(X,Z,i)=>{const dx=X-o.x,dz=Z-o.z,d=Math.sqrt(dx*dx+dz*dz);w[i]=Math.max(w[i],cl(.5+(o.r*wob(Math.atan2(dz,dx)+o.x)-d)/1.6));e[i]+=.6*smooth(cl(1-(d-o.r)/.7))})}
+ for(let j=0,i=0;j<n;j++)for(let k=0;k<n;k++,i++){const X=((k+.5)/n-.5)*PAINT,Z=((j+.5)/n-.5)*PAINT,q=i*4;D[q]=255*cl(.42+e[i]*.55)*smooth(cl((12.6-Math.sqrt(X*X+Z*Z))/1.2));D[q+1]=255*s[i];D[q+2]=255*w[i];D[q+3]=255}
  x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;t.anisotropy=4;return t;
 }
 /* высота земли, как она нарисована: в круге — та же, что в расчёте, за кругом поднимается вал или обрывается склон */
@@ -326,7 +334,7 @@ export function buildField(F){
   u.pads=new THREE.InstancedMesh(geo,holed(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,envMapIntensity:.7})),F.pads.length);u.pads.castShadow=true;u.pads.frustumCulled=false;u.padS=F.pads.map(()=>({n:0,v:0,s:0}));g.add(u.pads);
  }
  /* находки: знак над землёй, круг и столб света, чтобы видеть издалека */
- u.finds={};for(const kind of KINDS){const m=new THREE.InstancedMesh(findGeo(kind),new THREE.MeshStandardMaterial({color:FIND_COLOR[kind],emissive:FIND_COLOR[kind],emissiveIntensity:.35,roughness:.35}),6);m.frustumCulled=false;m.castShadow=true;g.add(m);u.finds[kind]=m}
+ u.finds={};for(const kind of KINDS){const m=new THREE.InstancedMesh(findGeo(kind),new THREE.MeshStandardMaterial({color:FIND_COLOR[kind],emissive:FIND_COLOR[kind],emissiveIntensity:.35,roughness:.35}),6);m.frustumCulled=false;g.add(m);u.finds[kind]=m}
  u.beams=new THREE.InstancedMesh(new THREE.CylinderGeometry(.42,.5,1,20,1,true).translate(0,.5,0),new THREE.MeshBasicMaterial({map:beamTex(),transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false,fog:false}),12);u.beams.frustumCulled=false;u.beams.renderOrder=2;
  u.halo=discMesh(12,new THREE.RingGeometry(.5,.62,32).rotateX(-Math.PI/2),lay(0xffffff,.85));g.add(u.beams,u.halo);
  /* камнепад, газ: круги-предупреждения и то, что падает */
@@ -344,7 +352,8 @@ export function dropField(g){if(!g)return;const m=g.children.find(o=>o.material?
 
 /* ---------- кадр: что сейчас на поле ---------- */
 const flatAt=(m,i,F,x,z,s,yaw=0,lift=.05)=>{m.setMatrixAt(i,M.compose(V.set(x,groundAt(F,x,z)+lift,z),Q.setFromUnitVectors(UP,slope(F,x,z)),SC.set(s,1,s)))};
-const none=(m,from)=>{for(let i=from;i<m.count;i++)m.setMatrixAt(i,M.makeScale(0,0,0));m.instanceMatrix.needsUpdate=true};
+/* рисуются только занятые места набора; пустой набор телефон не трогает */
+const none=(m,n)=>{m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true};
 export function stirField(g,sp,p,t,dt){
  const u=g.userData,F=u.F;FLOW.uTime.value=t;
  let nb=0,nc=0,bl=0,nr=0;

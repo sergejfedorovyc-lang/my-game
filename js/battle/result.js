@@ -9,7 +9,7 @@ import { $, clamp, fmt } from '../core/utils.js';
 import { G, Y } from '../data/colors.js';
 import { HEROES, LEAGUE_COLORS } from '../data/heroes.js';
 import { fights, genomeOpen, nextGoal } from '../game/goals.js';
-import { placeName } from '../render3d/places.js';
+import { placeName, riskName } from '../render3d/places.js';
 import { addBit, lootChance, rollLoot } from '../game/genome.js';
 import { FORM_MAX, formOf } from '../game/hunt.js';
 import { warmFoe } from '../render3d/warm.js';
@@ -98,7 +98,7 @@ export function showResult(){
   ${a.win?`<span>${icon('gold',26,Y)} <span id="resGold">${fmt(a.gold)}</span></span>`:''}
   <span>${icon('dna',26,G)} <span id="resDna">${fmt(a.dna)}</span></span></div>
  <div class="res-l"><b style="color:${LEAGUE_COLORS[l]}">${leagueName(l)}</b><span class="bar"><i id="resBar" style="width:${leagueK(Math.max(LEAGUES[l].mmr,Math.min(a.from??S.mmr[0],l<LEAGUES.length-1?LEAGUES[l+1].mmr-1:1e9)))}%;background:${LEAGUE_COLORS[l]}"></i></span><b class="${a.delta<0?'red':''}">${a.delta>0?'+':a.delta<0?'−':''}${Math.abs(a.delta)}</b></div>
- ${up?`<div class="card row"><img src="img/places/${l}.webp" alt="" width="84" height="63" style="border-radius:12px"><div class="grow"><b class="text-lg">${T(`Новая лига: ${leagueName(l)}`,`Нова ліга: ${leagueName(l)}`,`New league: ${leagueName(l)}`)}</b><p class="tiny">${T(`Теперь бои идут здесь: ${placeName(l)}. Золота за победу ${LEAGUES[l].gold}.`,`Тепер бої тут: ${placeName(l)}. Золота за перемогу ${LEAGUES[l].gold}.`,`You now fight at the ${placeName(l)}. ${LEAGUES[l].gold} gold per win.`)}</p></div></div>`:''}
+ ${up?`<div class="card row"><img src="img/places/${l}.webp" alt="" width="84" height="63" style="border-radius:12px"><div class="grow"><b class="text-lg">${T(`Новая лига: ${leagueName(l)}`,`Нова ліга: ${leagueName(l)}`,`New league: ${leagueName(l)}`)}</b><p class="tiny">${T(`Теперь бои идут здесь: ${placeName(l)}. Осторожно, ${riskName(l)}. Золота за победу ${LEAGUES[l].gold}.`,`Тепер бої тут: ${placeName(l)}. Обережно, ${riskName(l)}. Золота за перемогу ${LEAGUES[l].gold}.`,`You now fight at the ${placeName(l)}. Watch out, ${riskName(l)}. ${LEAGUES[l].gold} gold per win.`)}</p></div></div>`:''}
  ${down?`<p class="small red">${T(`Лига понизилась: ${leagueName(l)}`,`Ліга знизилася: ${leagueName(l)}`,`League dropped to ${leagueName(l)}`)}</p>`:''}
  ${a.loot.map(x=>bitCard(x.r,x.mutant)).join('')}
  ${a.win?'':lossTip()}
@@ -115,7 +115,7 @@ export function showResult(){
 function lossTip(){
  const b=battle,st=b.st||{heavy:0,saved:0},left=clamp(Math.round(Math.max(0,b.e.hp)/b.e.max*100),1,100),miss=Math.max(0,st.heavy-st.saved);
  const line=T(`У врага осталось ${left}% здоровья`,`У ворога лишилося ${left}% здоровʼя`,`The foe had ${left}% health left`)+'.'+(st.heavy?T(` Сильных ударов отбито: ${st.saved} из ${st.heavy}.`,` Сильних ударів відбито: ${st.saved} із ${st.heavy}.`,` Heavy strikes stopped: ${st.saved} of ${st.heavy}.`):'');
- const tip=miss>=2&&miss>=st.heavy/2?T('Когда на полу красное, жми «Отбить» или уходи в сторону: это спасает больше всего.','Коли на підлозі червоне, тисни «Відбити» або відходь убік: це рятує найбільше.','When the floor turns red, press Parry or step aside: it saves you the most.'):
+ const tip=miss>=2&&miss>=st.heavy/2?b.space?T('Когда на земле красное, жми «Отбить» или прячься за камень: враг врежется и застынет.','Коли на землі червоне, тисни «Відбити» або ховайся за камінь: ворог вріжеться й завмре.','When the ground turns red, press Parry or hide behind a rock: the foe crashes and freezes.'):T('Когда на полу красное, жми «Отбить»: это спасает больше всего.','Коли на підлозі червоне, тисни «Відбити»: це рятує найбільше.','When the floor turns red, press Parry: it saves you the most.'):
   formOf()>=2?T('Следующий соперник будет чуть слабее. Самое время вырастить уровень или мутацию.','Наступний суперник буде трохи слабший. Саме час виростити рівень або мутацію.','The next foe will be a bit weaker. A good time to grow a level or a mutation.'):
   T('Блок держит один обычный удар, а серия без пауз бьёт всё сильнее.','Блок тримає один звичайний удар, а серія без пауз бʼє дедалі сильніше.','Block stops one normal hit, and a combo without pauses keeps getting stronger.');
  return `<div class="card small"><b>${line}</b><p class="muted mt-1">${tip}</p></div>`;

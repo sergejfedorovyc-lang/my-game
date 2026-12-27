@@ -61,7 +61,7 @@ function* steps(){
  yield;
  useEnv(s);s.environmentIntensity=.8;yield;
  a3.zone=zoneMesh();s.add(a3.zone);buildSwipes(s);buildSparks(s);
- a3.scene=s;
+ a3.scene=s;drawWaves(0);
 }
 
 /* ---------- опасная зона: красная ещё следит за игроком, жёлтая замерла, пора уходить ---------- */
@@ -119,7 +119,7 @@ export function mountArena3D(wrap,overlay){
   const r=wrap.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);
   a3.W=360;a3.H=Math.round(360*h/w);
   if(battle)battle.ctx=makeCanvas(overlay,a3.W,a3.H);
-  frameCam(w,h);
+  frameCam(w,h);a3.cw=w;a3.ch=h;
   if(a3.gl)sizeTo(getRenderer().domElement,w,h);
  };
  Object.assign(a3,{gl:false,init:false,zoom:1,prev:{},cine:0,end:0,lastT:0,F:battle?.space?.F||a3.F});
@@ -225,7 +225,7 @@ function moveCamera(b,dt,t){
 }
 /* окошки в препятствиях: место обоих бойцов на экране */
 function openHoles(b,r){
- const s=r.getPixelRatio(),d=r.domElement,W=d.clientWidth*s,H=d.clientHeight*s;
+ const s=r.getPixelRatio(),W=a3.cw*s,H=a3.ch*s;
  [b.p,b.e].forEach((f,i)=>{
   const u=HOLE.uHole.value[i],y=gy(f.px,f.pz)+f.py;v2.set(f.px,y+.85,f.pz);const z=v2.distanceTo(a3.cam.position);v1.copy(v2).applyMatrix4(a3.cam.matrixWorldInverse);v2.project(a3.cam);
   const k=H/(2*Math.tan(a3.cam.fov*Math.PI/360))/z;u.set((v2.x*.5+.5)*W,(v2.y*.5+.5)*H,-v1.z-(i?1.1:.75),Math.max(1,k*(i?1.05:1.5)));

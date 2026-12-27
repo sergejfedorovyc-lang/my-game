@@ -28,6 +28,9 @@ export const PLACES=[
   sun:0xfff0d0,sunI:2.9,air:[0xdcecf6,0x77725f,1.1],glow:[.62,'#fff6d8'],clouds:true,props:['boulder','rock','tuft'],mote:0xfff6da}
 ];
 export const placeName=n=>T(...PLACES[n%PLACES.length].n);
+/* чего беречься на поле каждой лиги (правила: js/battle/field.js и wild.js) */
+const RISK=[['лужи замедляют','калюжі сповільнюють','puddles slow you down'],['грибы подбрасывают вверх','гриби підкидають угору','mushrooms launch you up'],['сверху падают камни','згори падає каміння','rocks fall from above'],['лёд скользкий','лід слизький','the ice is slippery'],['топь замедляет и пускает газ','трясовина сповільнює й пускає газ','the bog slows you and leaks gas'],['лава жжёт','лава пече','lava burns'],['ветер сносит, прячься за колонны','вітер зносить, ховайся за колони','wind pushes you, hide behind columns']];
+export const riskName=n=>T(...RISK[n%RISK.length]);
 
 /* ---------- кисти ---------- */
 export const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;

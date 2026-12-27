@@ -8,16 +8,17 @@
    Шкура красит само тело: рисунок считается по месту на теле, текстуры не меняются.
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
-import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
+import { loadGLB } from './glb.js';
 import { ANCHORS } from './geneAnchors.js';
 import { ASSETS } from './models.js';
 
 export let KIT=null;let WAIT=null;
-export const geneAsset=()=>WAIT||(WAIT=new Promise(res=>new GLTFLoader().load('models/genes.glb',g=>{
+export const geneReady=()=>!!KIT;
+export const geneAsset=()=>WAIT||(WAIT=loadGLB('models/genes.glb').then(g=>{
  KIT={};let map=null;
  g.scene.traverse(o=>{if(!o.isMesh)return;const [id,part,mat]=o.name.split('__');if(o.material.map)map=o.material.map;(KIT[id]||(KIT[id]=[])).push({part,mat,geo:o.geometry})});
- KIT.map=map;ASSETS.rev++;res(true);
-},undefined,()=>{WAIT=null;res(false)})));
+ KIT.map=map;ASSETS.rev++;g.parser=null;return true;
+}).catch(()=>{WAIT=null;return false}));
 
 const RE=/^g(\d)([hjnectag])@(\d)$/;
 export const hasGenes=look=>/(^|,)g\d[hjnectag]@/.test(look||'');

@@ -1,4 +1,6 @@
-import { mountCapsule, portrait } from '../render3d/scenes.js';
+import { mountCapsule, onGL, portrait, use3D } from '../render3d/scenes.js';
+import { heroReady } from '../render3d/models.js';
+import { keepPic, ownPic, pic } from './pics.js';
 import { fighter } from './animals.js';
 import { TAU, curve, ellipse, glow, gradient, metal, radial, seeded, shape } from './primitives.js';
 import { buildArenaBg } from '../battle/arena.js';
@@ -113,7 +115,7 @@ export function capsule(c,id,t,donor=-1){
   ellipse(c,x-r*.3,y-r*.35,r*.25,r*.2,'#deffef99');
  }
 
- fighter(c,id,180,228+Math.sin(t*1.9)*2.5,1.005,t,{donor,skin:skinOf(id),focus:Math.sin(t*.6)*.6});
+ fighter(c,id,180,232+Math.sin(t*1.9)*1.2,1.005,t,{donor,skin:skinOf(id),focus:Math.sin(t*.6)*.6});
 
  const scan=42+(Math.sin(t*1.22)*.5+.5)*175;
  c.fillStyle=gradient(c,0,scan-29,0,scan+5,
@@ -157,7 +159,7 @@ export function mountArt(){
  els.forEach(el=>{
   const id=Number(el.dataset.hero);
   const c=makeCanvas(el,80,75);
-  portraitContexts.push({c,id,el,visible:true});
+  portraitContexts.push({c,id,el,visible:true,plain:el.dataset.plain!==undefined});
  });
  if(typeof IntersectionObserver==='function'){
   portraitRO=new IntersectionObserver(entries=>{
@@ -175,20 +177,38 @@ export function mountArt(){
   const id=+gp.dataset.id,lvl=+gp.dataset.lvl;
   const img=portrait(id,skinOf(id),-1,lvl,S.ascend[id]||0,320,240,fullLook(id));
   if(img){gp.width=320;gp.height=240;gp.getContext('2d').drawImage(img,0,0)}
-  else gp.closest('.gear-view')?.remove();
+  else if(!use3D())gp.closest('.gear-view')?.remove();
+  /* модель ещё грузится: снимем, когда придёт (раньше превью в этом случае пропадало) */
+  else{const again=()=>{if(!gp.isConnected)return;if(heroReady(id,fullLook(id)))mountGear();else setTimeout(again,400)};const mountGear=()=>{const im=portrait(id,skinOf(id),-1,lvl,S.ascend[id]||0,320,240,fullLook(id));if(im){gp.width=320;gp.height=240;gp.getContext('2d').drawImage(im,0,0)}};setTimeout(again,400)}
  }
 }
+/* Ряд героев: обычный герой — готовая картинка из img/heroes, изменённый (броня, звёзды, скин, мутации, гены) — снимок
+   игры, он хранится до следующего запуска. Сама модель ради портрета не скачивается: раньше ряд тянул по 2–3 МБ на зверя,
+   а до этого показывал грубую заготовку. Холст перерисовываем, только когда картинка сменилась. */
+const lookOf=id=>{const a=[skinOf(id),S.native[id]||0,S.ascend[id]||0,fullLook(id)];return a.some(Boolean)?a.join('|'):''};
 export function drawPortraits(t){
  if(document.hidden||overlayOpen||battle)return;
- for(const {c,id,visible} of portraitContexts){
+ let shot=false;
+ for(const p of portraitContexts){
+  const {c,id,visible,plain}=p;
   if(visible===false)continue;
-  c.clearRect(0,0,80,75);
+  const key=plain?'':lookOf(id);let im=key?ownPic(id,key):pic(id);
+  if(key&&!im&&!shot&&t-born>2.5&&use3D()&&heroReady(id,fullLook(id))){
+   shot=true;im=portrait(id,skinOf(id),-1,S.native[id]||0,S.ascend[id]||0,192,192,fullLook(id));if(im)keepPic(id,key,im);
+  }
+  im=im||pic(id);
+  if(!im||p.im===im)continue;
+  p.im=im;c.clearRect(0,0,80,75);
   glow(c,40,39,45,HEROES[id].color);
-  const img=portrait(id,skinOf(id),-1,S.native[id]||0,S.ascend[id]||0,160,150,fullLook(id));   /* 3D snapshot, cached */
-  if(img)c.drawImage(img,0,0,80,75);
-  else fighter(c,id,40,80,.395,t+id*.7,{donor:-1,skin:skinOf(id)});
+  c.drawImage(im,0,0,80,80);
  }
 }
+const born=performance.now()/1000;
+/* видеокарта пропала или вернулась, пока открыта капсула */
+onGL(ok=>{
+ if(battle)return;const stage=$('stage')||$('evoStage'),flat=$('capsuleCanvas');if(!stage||!flat)return;
+ if(ok)stage3D=mountCapsule(stage);else{stage3D=false;flat.style.display=''}
+});
 export function getCapsuleBg(){
  if(!capsuleBg)capsuleBg=buildCapsuleBg();
  return capsuleBg;

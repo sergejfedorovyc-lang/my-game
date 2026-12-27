@@ -28,10 +28,17 @@ const weights=(geo,names,re)=>{
 };
 /* вершины, разрезанные швами развёртки, снова считаем одной; соседи берём из треугольников */
 function weld(geo){
- const P=geo.attributes.position,n=P.count,id=new Int32Array(n),M=new Map();let c=0;
- for(let i=0;i<n;i++){const k=Math.round(P.getX(i)*8e3)+'_'+Math.round(P.getY(i)*8e3)+'_'+Math.round(P.getZ(i)*8e3);let v=M.get(k);if(v===undefined)M.set(k,v=c++);id[i]=v}
- const nb=Array.from({length:c},()=>new Set()),I=geo.index;
- for(let t=0;t<I.count;t+=3){const a=id[I.getX(t)],b=id[I.getX(t+1)],d=id[I.getX(t+2)];nb[a].add(b).add(d);nb[b].add(a).add(d);nb[d].add(a).add(b)}
+ const P=geo.attributes.position,n=P.count,id=new Int32Array(n);let c=0,cap=1;while(cap<n*2)cap*=2;
+ const T=new Int32Array(cap).fill(-1),K=new Int32Array(n*3);                    /* своя таблица вместо строк-ключей: на телефоне это сотни миллисекунд */
+ for(let i=0;i<n;i++){
+  const x=Math.round(P.getX(i)*8e3),y=Math.round(P.getY(i)*8e3),z=Math.round(P.getZ(i)*8e3);
+  let h=(Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791))&(cap-1),v;
+  while((v=T[h])>=0&&(K[v*3]!==x||K[v*3+1]!==y||K[v*3+2]!==z))h=(h+1)&(cap-1);
+  if(v<0){v=T[h]=c++;K[v*3]=x;K[v*3+1]=y;K[v*3+2]=z}
+  id[i]=v;
+ }
+ const nb=Array.from({length:c},()=>[]),I=geo.index,link=(v,u)=>{const l=nb[v];if(!l.includes(u))l.push(u)};
+ for(let t=0;t<I.count;t+=3){const a=id[I.getX(t)],b=id[I.getX(t+1)],d=id[I.getX(t+2)];link(a,b);link(a,d);link(b,a);link(b,d);link(d,a);link(d,b)}
  return {id,nb,c};
 }
 
@@ -178,6 +185,7 @@ export function cutParts(rig,key){
    Свои крылья гуся и совы сложены и слиты с боком. Когда герой машет, тело меняется на то же самое, но с гладким
    боком, а из плеч раскрываются крылья с перьями (models/wings.glb). Сложил крылья — снова исходная модель. */
 const SHOULDER={goose:[[-.011,1.17,-.25],[-.011,1.17,.25],.92],owl:[[-.10,1.24,-.27],[-.10,1.24,.27],.80]};
+export const noWingsTest=noWings;
 export function openWings(rig,key,kit){
  const S=SHOULDER[key],fire=key==='goose'&&rig.cut?.wing&&!rig.cut.geneWing&&/dragon\.IVb/.test(rig.look)&&!/dragon\.IIa/.test(rig.look);
  if(!S||rig.cut?.wing&&!fire||!kit)return;

@@ -6,20 +6,26 @@
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { keepMoves } from './moves.js';
-import { TIERS, measure, ratio, settle, tier } from './quality.js';
-import { buildHero, animateHero, damageHero, updateDebris, clearDebris, disposeHero, HERO3D, SHELLS, ASSETS } from './models.js';
+import { TIERS, due, measure, ratio, settle, tier } from './quality.js';
+import { buildHero, animateHero, assetKey, damageHero, ensureAsset, heroFile, heroReady, updateDebris, clearDebris, disposeHero, HERO_GLB, SHELLS } from './models.js';
+import { evoAsset } from './evo3d.js';
+import { geneAsset, hasGenes, onlyEvo } from './gene3d.js';
+import { progress } from './glb.js';
+import { FRAME } from '../art/pics.js';
+import { battle } from '../ui/state.js';
+import { overlayOpen } from '../ui/dom.js';
 import { T } from '../core/i18n.js';
 import { clamp } from '../core/utils.js';
 
 /* ---------- поддержка и общий рендерер ---------- */
-let failed=false;
+let failed=false,lost=false;
 export function use3D(){
- if(failed)return false;
+ if(failed||lost)return false;
  if(/[?&]gfx=2d\b/.test(location.search))return false;
  return HAS_WEBGL;
 }
 export const HAS_WEBGL=(()=>{
- try{const c=document.createElement('canvas');return !!(window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl')))}
+ try{const c=document.createElement('canvas'),g=c.getContext('webgl2');g?.getExtension('WEBGL_lose_context')?.loseContext();return !!g}      /* three.js умеет только WebGL2; пробный контекст сразу отпускаем */
  catch{return false}
 })();
 
@@ -32,6 +38,7 @@ function makeRenderer(alpha=true){
  THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('Desaturation = 0.15','Desaturation = 0.05');
  r.toneMapping=THREE.NeutralToneMapping;         /* цвета шкуры остаются такими, какие они в модели */
  r.toneMappingExposure=1.12;
+ r.debug.checkShaderErrors=/[?&]debug=1\b/.test(location.search);      /* проверка заставляла ждать сборку каждого шейдера: рывок на телефоне */
  r.shadowMap.enabled=true;
  r.shadowMap.type=THREE.PCFSoftShadowMap;
  return r;
@@ -39,16 +46,66 @@ function makeRenderer(alpha=true){
 export function getRenderer(){
  if(renderer)return renderer;
  try{
-  renderer=makeRenderer(true);
-  renderer.domElement.className='gl-canvas';
-  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;renderer.domElement.remove()});
+  renderer=makeRenderer(true);const el=renderer.domElement;
+  el.className='gl-canvas';
+  el.addEventListener('webglcontextlost',e=>{e.preventDefault();if(renderer?.domElement===el)onLost()});
+  el.addEventListener('webglcontextrestored',()=>{if(renderer?.domElement===el)onBack()});
  }catch{failed=true;renderer=null}
  return renderer;
 }
+/* ---------- видеокарта отвалилась ----------
+   Телефон отбирает её у свёрнутой игры, когда ему не хватает памяти. Раньше после этого до перезапуска оставалась пустая
+   капсула. Теперь на это время включается плоский вид с картинкой героя, а потом 3D возвращается само. */
+let losses=0,revive=0;
+const watch=[];
+export const glOn=()=>!!renderer&&!lost&&!failed;
+export const onGL=fn=>watch.push(fn);                /* fn(true) — 3D вернулось, fn(false) — пропало */
+function onLost(){
+ lost=true;losses++;renderer.domElement.style.display='none';
+ if(battle?.gl){battle.gl=false;battle.hadGL=true}
+ clearTimeout(revive);
+ if(losses>6)failed=true;else revive=setTimeout(rebuild,document.hidden?15000:4000);     /* обычно браузер возвращает её сам; если нет — новый холст */
+ for(const fn of watch)fn(false);
+}
+function onBack(){
+ clearTimeout(revive);lost=false;renderer.domElement.style.display='';
+ envCache.delete(renderer);const env=studioEnv(renderer);      /* карта бликов жила только в видеопамяти */
+ for(const q of envScenes)q.environment=env;
+ applied='';settle(60);last=null;
+ if(battle?.hadGL)battle.gl=true;
+ for(const fn of watch)fn(true);
+}
+function rebuild(){
+ if(!lost||failed)return;
+ if(document.hidden){revive=setTimeout(rebuild,3000);return}
+ const old=renderer;renderer=null;
+ const r=getRenderer();if(!r){for(const fn of watch)fn(false);return}
+ r.domElement.style.cssText=old.domElement.style.cssText;old.domElement.replaceWith(r.domElement);
+ const z=old.getSize(new THREE.Vector2());r.setSize(z.x,z.y,false);try{old.dispose()}catch{}
+ onBack();
+}
+/* ---------- шейдеры ----------
+   three.js выбрасывает собранный шейдер вместе с последней моделью, которая им рисовалась, и при каждой смене героя
+   собирал те же самые заново. Держим их: разных всего несколько десятков. */
+const pinned=new WeakSet();
+export function pin(){for(const p of renderer?.info.programs||[])if(!pinned.has(p)&&renderer.info.programs.length<160){pinned.add(p);p.usedTimes++}}
+const tick=()=>new Promise(r=>{let ok=false;const go=()=>{if(!ok){ok=true;r()}};requestAnimationFrame(go);setTimeout(go,120)});
+/* Собрать шейдеры и отправить картинки в видеопамять до первого показа, не останавливая игру. Герой пока невидим. */
+export async function readyHero(o,scene,cam){
+ const r=getRenderer();if(!r||lost)return;
+ o.userData.busy=true;
+ try{
+  await Promise.race([r.compileAsync(o,cam,scene),new Promise(q=>setTimeout(q,8000))]);pin();
+  const tex=new Set();o.traverse(m=>{for(const q of m.material?[].concat(m.material):[])for(const k of ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap'])if(q[k]?.image)tex.add(q[k])});
+  for(const t of tex){if(lost||o.userData.gone)break;r.initTexture(t);await tick()}
+ }catch{}
+ o.userData.busy=false;
+ if(o.userData.gone)disposeHero(o);
+}
 /* Подстройка под телефон (ступени — в quality.js): sc 0 — капсула, 1 — бой */
 let applied='',last=null;
-export function adapt(r,sc=0,key=null){
- measure(sc);
+export function adapt(r,sc=0,key=null,fps=60){
+ measure(sc,fps);
  const t=tier(sc),pr=ratio(sc),id=sc+'|'+t+'|'+pr;
  if(applied!==id){
   applied=id;const q=TIERS[t];
@@ -68,7 +125,8 @@ export function sizeTo(el,w,h){
 
 /* ---------- отражения: маленькая «студия» со светящимися панелями ----------
    Металл и глянец без отражений выглядят чёрными; эта карта даёт им блики. */
-const envCache=new WeakMap();
+const envCache=new WeakMap(),envScenes=[];
+export const useEnv=s=>{s.environment=studioEnv(getRenderer());envScenes.push(s)};
 export function studioEnv(r){
  if(envCache.has(r))return envCache.get(r);
  const s=new THREE.Scene();
@@ -125,7 +183,7 @@ function tank(color,h=3.2,r=.55){
 /* ============================================================
    КАПСУЛА
    ============================================================ */
-const cap={lift:0,scene:null,camera:null,hero:null,key:'',bubbles:null,scan:null,scanLight:null};
+const cap={lift:0,scene:null,camera:null,hero:null,key:'',next:null,old:null,shown:-1,bubbles:null,scan:null};
 function buildCapsuleScene(){
  const s=new THREE.Scene();
  const cam=new THREE.PerspectiveCamera(30,360/290,.1,40);
@@ -167,7 +225,7 @@ function buildCapsuleScene(){
  s.add(bub);
  /* сканер */
  const scan=new THREE.Mesh(new THREE.TorusGeometry(R*1.01,.008,6,80),glowMat(0x7dff6a,2));scan.rotation.x=Math.PI/2;shell.add(scan);
- s.environment=studioEnv(getRenderer());s.environmentIntensity=.85;
+ useEnv(s);s.environmentIntensity=.85;
  Object.assign(cap,{scene:s,camera:cam,bubbles:bub,scan});
 }
 const paint=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
@@ -198,7 +256,7 @@ const tmpM=new THREE.Matrix4(),tmpQ=new THREE.Quaternion(),tmpV=new THREE.Vector
    Палец вбок поворачивает модель, вверх-вниз по-прежнему листает страницу
    (touch-action: pan-y в css). Отпустил — модель докручивается и остаётся,
    как её повернули; через несколько секунд снова слегка покачивается. */
-const spin={yaw:-.25,vel:0,sway:1,idle:9,held:false,id:-1,t:0};
+const spin={yaw:-.25,vel:0,sway:1,idle:9,held:false,id:-1,t:0,from:0};
 const SPUN='genesis_spun';
 const spunBefore=()=>{try{return localStorage.getItem(SPUN)==='1'}catch{return true}};
 function bindSpin(stage){
@@ -227,13 +285,13 @@ function bindSpin(stage){
 }
 function spinYaw(id,t){
  const dt=Math.min(.05,Math.max(0,t-spin.t));spin.t=t;
- if(spin.id!==id){if(spin.id>=0)spin.yaw=-.25;spin.id=id;spin.vel=0;spin.sway=1;spin.idle=9}
+ if(spin.id!==id){if(spin.id>=0)spin.yaw=-.25;spin.id=id;spin.vel=0;spin.sway=1;spin.idle=9;spin.from=t}
  if(spin.held){spin.sway=Math.max(0,spin.sway-dt*6)}
  else{
   spin.yaw+=clamp(spin.vel,-8,8)*dt;spin.vel=clamp(spin.vel,-8,8)*Math.exp(-dt*4.5);spin.idle+=dt;
   spin.sway=clamp(spin.sway+(spin.idle>4?dt*.35:-dt*6),0,1);
  }
- return spin.yaw+Math.sin(t*.45)*.55*spin.sway;
+ return spin.yaw+Math.sin((t-spin.from)*.45)*.55*spin.sway;
 }
 export function mountCapsule(stage){
  if(!use3D()||!stage)return false;
@@ -265,28 +323,68 @@ function aimCapsule(id,dt){
  if(rig.head){rig.head.getWorldPosition(tmpV);top=Math.max(top,tmpV.y+(id===0?.22:.34))}
  if(cap.open){top=Math.max(top,cap.reach*2.1*.8+.33);wide=Math.max(wide,cap.reach)}
  wide+=sp*.55;top=Math.max(top,sp?h0+sp*.12:0);
- const low=.1,mid=(top+low)/2+.02,z=Math.max((top-low)/2/th*1.10+.35,wide/th/c.aspect*1.02+.5,3.5),k=view.z?1-Math.exp(-dt*3):1;
+ const low=.1;let mid=(top+low)/2+.02,z=Math.max((top-low)/2/th*1.10+.35,wide/th/c.aspect*1.02+.5,3.5);const k=view.z?1-Math.exp(-dt*3):1;
+ if(rig.card){const F=FRAME[HERO_GLB[id]].cam;if(F[1]>z){z=F[1];mid=F[0]-z*.075}}      /* картинка снята с этого места: модель сменит её без скачка */
  view.z+=(z-view.z)*k;view.y+=(mid-view.y)*k;
  c.position.set(0,view.y+view.z*.075,view.z);c.lookAt(0,view.y-.02,0);
 }
+/* поставить героя в капсулу вместо прежнего; картинка, уступая модели, мягко гаснет поверх неё */
+function putHero(h,id,look,t){
+ const was=cap.hero,same=cap.shown===id;
+ if(cap.old){cap.scene.remove(cap.old);disposeHero(cap.old);cap.old=null}
+ if(was){
+  keepMoves(was,h);
+  if(same&&was.userData.rig.card&&!h.userData.rig.card){cap.old=was;was.userData.rig.fade=0;if(!spin.held&&spin.idle>=9){spin.yaw=-.25;spin.from=t}}
+  else{cap.scene.remove(was);disposeHero(was)}
+ }
+ h.visible=true;if(h.parent!==cap.scene)cap.scene.add(h);
+ cap.hero=h;cap.shown=id;fitCapsule(look&&!h.userData.rig.card?heroReach(h):0);settle();
+}
+const seatHero=h=>{h.position.set(0,.33,0);h.scale.setScalar(.8);const c=h.userData.rig.card;if(c)c.material.depthTest=false;return h};
+/* пока файл в пути — сколько скачано; потом та же строка снова подсказывает, что героя можно крутить */
+let hintAt=0;
+function loadHint(el,id,wait,t){
+ if(t-hintAt<.25)return;hintAt=t;const stage=el.parentNode;let h=stage?.querySelector('.load-hint');
+ if(!wait){if(h){h.remove();stage.querySelector('.spin-hint')?.style.removeProperty('display')}return}
+ const p=progress[heroFile(id)],text=T('Загружаю модель','Завантажую модель','Loading the model')+(p?' '+Math.round(p*100)+'%':'…');
+ if(!h){h=document.createElement('div');h.className='spin-hint load-hint';h.setAttribute('role','status');stage.appendChild(h);const q=stage.querySelector('.spin-hint:not(.load-hint)');if(q)q.style.display='none'}
+ if(h.textContent!==text)h.textContent=text;
+}
+/* что сделать, когда игрок просто смотрит на капсулу: warm.js заранее готовит следующий бой */
+export const calm={fn:null,keep:null};
 export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
- const r=getRenderer();if(!r||!cap.scene||!r.domElement.isConnected)return;
+ const r=getRenderer();if(!r||lost||!cap.scene||!r.domElement.isConnected)return;
+ /* спокойной капсуле хватает 30 кадров в секунду, под пальцем и во время смены героя — все 60 */
+ const live=spin.held||spin.idle<1.5||cap.old||cap.next||cap.lift>.01&&cap.lift<.99,fps=live?60:30;
+ if(!due(0,fps))return;
  const el=r.domElement,w=el.clientWidth;if(!w)return;
  const h=el.clientHeight||w*290/360;
  sizeTo(el,w,h);
  if(Math.abs(cap.camera.aspect-w/h)>.001){cap.camera.aspect=w/h;cap.camera.updateProjectionMatrix()}
- const key=id+'|'+donor+'|'+skin+'|'+lvl+'|'+star+'|'+mut+'|'+look+'|'+ASSETS.rev;
+ const full=heroReady(id,look),key=id+'|'+donor+'|'+skin+'|'+lvl+'|'+star+'|'+mut+'|'+look+'|'+assetKey(id,look);
  if(cap.key!==key){
-  const was=cap.hero;if(was)cap.scene.remove(was);
-  cap.hero=buildHero(id,{skin,donor,lvl,star,mut,look});keepMoves(was,cap.hero);if(was)disposeHero(was);cap.hero.position.set(0,.33,0);
-  cap.hero.scale.setScalar(.8);
-  fitCapsule(look?heroReach(cap.hero):0);
-  cap.scene.add(cap.hero);cap.key=key;settle();
+  cap.key=key;cap.wait=t;calm.fn=calm.keep;
+  if(cap.next){cap.scene.remove(cap.next);disposeHero(cap.next);cap.next=null}
+  const q=seatHero(buildHero(id,{skin,donor,lvl,star,mut,look}));
+  if(q.userData.rig.card)putHero(q,id,look,t);
+  else{                                              /* модель собирается невидимой, на экране пока прежний вид */
+   q.visible=false;cap.next=q;cap.scene.add(q);
+   readyHero(q,cap.scene,cap.camera).then(()=>{if(cap.next===q)cap.nextOk=q});
+  }
  }
+ if(cap.next){
+  if(cap.nextOk===cap.next){const q=cap.next;cap.next=cap.nextOk=null;putHero(q,id,look,t)}
+  else if(cap.shown!==id&&t-cap.wait>.12)putHero(seatHero(buildHero(id,{card:true})),id,look,t);
+ }
+ if(!full&&t-(cap.ask||0)>5){cap.ask=t;ensureAsset(HERO_GLB[id],true);if(onlyEvo(look))evoAsset(HERO_GLB[id]);if(hasGenes(look))geneAsset()}     /* связь пропадала — просим ещё раз */
+ if(full&&!cap.next&&calm.fn&&t-cap.wait>1.6&&!live){const f=calm.fn;calm.fn=null;f()}
+ if(!cap.hero)return;
+ loadHint(el,id,cap.hero.userData.rig.card,t);
  const dt=Math.min(.05,Math.max(0,t-(cap.t||0)));cap.t=t;
  animateHero(cap.hero,{t});
+ if(cap.old){animateHero(cap.old,{t});if(cap.old.userData.rig.card.material.opacity<=0){cap.scene.remove(cap.old);disposeHero(cap.old);cap.old=null}}
  {/* гусь и сова раскрывают крылья шире стекла: капсула на это время поднимается */
-  const rig=cap.hero.userData.rig,want=rig.open&&rig.mv?.spread>.02?1:0;cap.lift+=((want)-cap.lift)*.16;if(cap.lift<.002)cap.lift=0;
+  const rig=cap.hero.userData.rig,want=rig.open&&rig.mv?.spread>.02?1:0;cap.lift+=(want-cap.lift)*(1-Math.exp(-dt*10.5));if(cap.lift<.002)cap.lift=0;
   const y=cap.lift*cap.lift*(3-2*cap.lift)*3.4;cap.shell.position.y=y;cap.struts.position.y=y;cap.bubbles.visible=cap.lift<.3;
  }
  cap.hero.rotation.y=spinYaw(id,t);              /* animateHero ставит поворот, возвращаем вращение витрины */
@@ -301,7 +399,7 @@ export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
   tmpM.compose(tmpV,tmpQ,tmpS);cap.bubbles.setMatrixAt(i,tmpM);
  }
  cap.bubbles.instanceMatrix.needsUpdate=true;
- adapt(r,0,cap.key_);
+ adapt(r,0,cap.key_,fps);
  r.render(cap.scene,cap.camera);last=()=>r.render(cap.scene,cap.camera);
 }
 
@@ -388,7 +486,7 @@ function buildArenaScene(){
  const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(pos,3));
  ar.dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0x9fe8d2,size:.035,transparent:true,opacity:.5,depthWrite:false}));
  s.add(ar.dust);
- s.environment=studioEnv(getRenderer());s.environmentIntensity=.5;
+ useEnv(s);s.environmentIntensity=.5;
  Object.assign(ar,{scene:s,camera:cam});
 }
 function freeArena(){for(const k of Object.keys(ar.models)){ar.scene.remove(ar.models[k]);disposeHero(ar.models[k]);delete ar.models[k];delete ar.keys[k]}}
@@ -431,11 +529,11 @@ function evoSparks(f,m,dt){
  if(f.fx)f.fx.length=0;
 }
 export function drawArena(b,t,skins){
- const r=getRenderer();if(!r||!ar.scene||!r.domElement.isConnected)return;
+ const r=getRenderer();if(!r||lost||!ar.scene||!r.domElement.isConnected||!due(1,60))return;
  const dt=ar.lastT?Math.min(.05,Math.max(0,t-ar.lastT)):0;ar.lastT=t;
  const fighters=[['p',b.p],['e',b.e]];
  for(const [slot,f] of fighters){
-  const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+(f.mut||0)+'|'+(f.look||'')+'|'+ASSETS.rev;
+  const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+(f.mut||0)+'|'+(f.look||'')+'|'+assetKey(f.id,f.look);
   if(ar.keys[slot]!==key){
    if(ar.models[slot]){ar.scene.remove(ar.models[slot]);disposeHero(ar.models[slot])}
    ar.models[slot]=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor,lvl:f.lvl||0,star:f.star||0,mut:f.mut||0,look:f.look||''});
@@ -476,60 +574,58 @@ export function drawArena(b,t,skins){
  updateDebris(dt,ARENA_GROUND);
  updateSparks(dt);
  adapt(r,1,ar.key);
- r.render(ar.scene,cam);last=null;
+ r.render(ar.scene,cam);last=null;pin();
 }
 
 /* ============================================================
    ПОРТРЕТЫ (рисуются один раз и кэшируются)
    ============================================================ */
-let pr=null;
 const portraitCache=new Map();
+/* Снимает героя в капсуле при том же свете, что и готовые картинки из img/heroes, в углу того же холста: размер холста
+   не меняется и новые шейдеры не нужны. Зовём, только когда файлы героя уже здесь (heroReady). */
 export function portrait(id,skin,donor,lvl=0,star=0,w=160,h=150,look=''){
- const key=id+'|'+skin+'|'+donor+'|'+lvl+'|'+star+'|'+look+'|'+w+'x'+h+'|'+ASSETS.rev;
+ const key=id+'|'+skin+'|'+donor+'|'+lvl+'|'+star+'|'+look+'|'+w+'x'+h;
  if(portraitCache.has(key))return portraitCache.get(key);
- if(!use3D())return null;
+ if(!use3D()||!heroReady(id,look))return null;
+ const hide=[];let hero=null,r=null,was=null,pq=0,back=false;
  try{
-  const r=getRenderer();if(!r)return null;
-  if(!pr){
-   const s=new THREE.Scene();s.environment=studioEnv(r);s.environmentIntensity=.85;
-   s.add(new THREE.HemisphereLight(0xe4eef4,0x2a2724,.6));
-   const k=new THREE.DirectionalLight(0xfff1df,2.3);k.position.set(2,3,4);s.add(k);
-   const rim=new THREE.DirectionalLight(0x5dffa0,1.6);rim.position.set(-3,2,-2.5);s.add(rim);
-   const cool=new THREE.DirectionalLight(0xcfe9ff,1.8);cool.position.set(3,2.4,-2.5);s.add(cool);
-   const cam=new THREE.PerspectiveCamera(26,160/150,.1,30);
-   pr={s,cam};
-  }
-  pr.cam.aspect=w/h;pr.cam.updateProjectionMatrix();
-  const hero=buildHero(id,{skin,donor,lvl,star,look});
-  const tall=HERO3D[id].kind!=='mammal'||HERO3D[id].name==='hamster';
-  if(w>200){                                  /* превью в лаборатории: герой целиком */
-   if(HERO3D[id].kind==='goose'){pr.cam.position.set(2.1,1.35,6.6);pr.cam.lookAt(.25,1.02,0)}
-   else if(tall){pr.cam.position.set(1.9,1.15,5.8);pr.cam.lookAt(.15,.88,0)}
-   else{pr.cam.position.set(1.9,1.05,5.6);pr.cam.lookAt(.1,.62,0)}
-  }else if(id===0){pr.cam.position.set(1.7,1.5,4.9);pr.cam.lookAt(.3,1.28,0)}
-  else{pr.cam.position.set(1.6,tall?1.25:.95,4.1);pr.cam.lookAt(.35,tall?1.05:.75,0)}
-  hero.rotation.y=-.5;
-  animateHero(hero,{t:1.2});hero.rotation.y=-.5;
-  pr.s.add(hero);
-  const was=r.getSize(new THREE.Vector2()),pq=r.getPixelRatio(),sh=r.shadowMap.enabled;
-  r.setPixelRatio(1);r.setSize(w,h,false);r.shadowMap.enabled=false;
-  r.render(pr.s,pr.cam);
+  r=getRenderer();if(!r)return null;
+  if(!cap.scene)buildCapsuleScene();
+  hero=seatHero(buildHero(id,{skin,donor,lvl,star,look}));
+  const F=FRAME[HERO_GLB[id]],[cy,cz]=F.cam,whole=w>200,cam=new THREE.PerspectiveCamera(46,1,.1,40);
+  cam.position.set(0,cy,cz);cam.lookAt(0,cy-cz*.075-.02,0);
+  /* рамка: портрет — голова и грудь, большая картинка — зверь целиком с запасом под броню */
+  const [fx,fy,fs]=whole?F.full:F.port,q=fs*(whole?1.16:1),a=w/h,sh=whole?q:a>1?q/a:q,sw=sh*a,top=whole?fy+q/2+.02:fy+fs/2;
+  cam.setViewOffset(1000,1000,(fx-sw/2+1)*500,(1-top)*500,sw*500,sh*500);
+  animateHero(hero,{t:1.2});hero.rotation.y=whole?-.5:-.72;
+  for(const l of hero.userData.rig.lids||[])l.visible=false;
+  for(const o of cap.scene.children)if(!o.isLight&&o.visible){hide.push(o);o.visible=false}
+  cap.scene.add(hero);
+  const el=r.domElement,fit=el.width>=w&&el.height>=h;pq=r.getPixelRatio();was=r.getSize(new THREE.Vector2());
+  if(fit){r.setViewport(0,0,w/pq,h/pq);r.setScissor(0,0,w/pq,h/pq);r.setScissorTest(true)}
+  else{back=true;r.setPixelRatio(1);r.setSize(w,h,false)}
+  r.render(cap.scene,cam);
   const out=document.createElement('canvas');out.width=w;out.height=h;
-  out.getContext('2d').drawImage(r.domElement,0,0);
-  r.shadowMap.enabled=sh;r.setPixelRatio(pq);r.setSize(was.x,was.y,false);
-  if(r.domElement.isConnected)last?.();              /* вернуть на холст то, что на нём было */
-  settle(20);
-  pr.s.remove(hero);disposeHero(hero);
-  portraitCache.set(key,out);
+  out.getContext('2d').drawImage(el,0,el.height-h,w,h,0,0,w,h);
+  portraitCache.set(key,out);if(portraitCache.size>24)portraitCache.delete(portraitCache.keys().next().value);
   return out;
  }catch{return null}
+ finally{
+  for(const o of hide)o.visible=true;
+  if(hero){cap.scene?.remove(hero);pin();disposeHero(hero)}
+  if(r&&was){
+   if(back){r.setPixelRatio(pq);r.setSize(was.x,was.y,false)}else{r.setScissorTest(false);r.setViewport(0,0,was.x,was.y)}
+   if(r.domElement.isConnected)last?.();              /* вернуть на холст то, что на нём было */
+   settle(20);
+  }
+ }
 }
 
 /* для отладки (?debug=1): сколько рисуется и сколько занято памяти видеокарты */
 export function gfxInfo(){
  if(!renderer)return null;
  const i=renderer.info;
- return {calls:i.render.calls,triangles:i.render.triangles,geometries:i.memory.geometries,textures:i.memory.textures,pixelRatio:renderer.getPixelRatio(),quality:[tier(0),tier(1)]};
+ return {calls:i.render.calls,triangles:i.render.triangles,geometries:i.memory.geometries,textures:i.memory.textures,pixelRatio:renderer.getPixelRatio(),programs:i.programs.length,quality:[tier(0),tier(1)]};
 }
 /* для проверок: поставить героя в капсуле под нужным углом */
 export function spinTest(yaw){Object.assign(spin,{yaw,vel:0,sway:0,idle:0})}

@@ -126,8 +126,8 @@ function stepWeather(dt){
   if((c.t+=dt)<c.total)return true;
   fx(c.kind,c.x,c.z,{r:c.r});b.shake=Math.max(b.shake,4);
   for(const f of [p,e])if(f.hp>0&&f.py<.4&&f.dodge<=0&&near(f,c.x,c.z,c.r+.2)&&f.inv<=0){
-   const v=f.max*(c.kind==='gas'?.045:.065);hurt(f,v);floating(f,'−'+Math.round(v),R,1.1);f.hit=.24;
-   if(c.kind==='gas')slowed(f,2);else cc(f,'stun',.45);
+   const v=f.max*(c.kind==='gas'?.03:.05);hurt(f,v);floating(f,'−'+Math.round(v),R,1.1);f.hit=.24;
+   if(c.kind==='gas')slowed(f,1.5);else cc(f,'stun',.4);
    if(f.player)haptic('heavy');
   }
   smashed(p,o=>(o.x-c.x)**2+(o.z-c.z)**2<c.r*c.r);

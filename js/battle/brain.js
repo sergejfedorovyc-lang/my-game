@@ -6,7 +6,7 @@
 import { clamp, rand } from '../core/utils.js';
 import { battle } from '../ui/state.js';
 import { GIRTH, RING, clear, hillAt, poolAt } from './field.js';
-import { hop, sees, toward, walkTo } from './space.js';
+import { angry, hop, sees, toward, walkTo } from './space.js';
 
 /* непоседливость героев: насколько часто зверь отрывается и бьёт издалека. Капибара и медоед давят, сова и хомяк носятся */
 export const TEMPER=[.5,.2,.85,.35,.75,.25,.6,.9];
@@ -86,7 +86,7 @@ export function choose(e,p){
  if(!see)return '';
  if(g.l<=2.9)return (e.attacks+1)%3===0||Math.random()<.23?(e.attacks%2?'disc':'strip'):'hit';
  const r=Math.random();
- if(g.l>3.6&&r<.22+.34*T&&!b.easy)return 'shot';
+ if(g.l>3.6&&r<.22+.34*T+angry()*.3&&!b.easy)return 'shot';
  if(g.l<8.4&&r<.72)return 'strip';
  return g.l<7&&r<.88?'disc':'';
 }

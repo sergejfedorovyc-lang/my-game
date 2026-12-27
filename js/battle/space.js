@@ -10,6 +10,7 @@ import { clamp } from '../core/utils.js';
 import { battle } from '../ui/state.js';
 import { GIRTH, RING, START, clear, field, hillAt, poolAt, pushOut, ray, wayTo } from './field.js';
 import { think } from './brain.js';
+import { FOE } from './pace.js';
 import { launched, makeWild, smashed, stepWild, windOn } from './wild.js';
 export { RING };
 
@@ -32,14 +33,16 @@ function place(f,x){
 export function makeSpace(b,seed=Math.floor(Math.random()*2**31)){
  place(b.p,-START);place(b.e,START);
  const F=field(b.rank||0,seed);
- b.space={F,stick:{x:0,y:0},goal:null,cam:null,zone:null,shots:[],hits:[],fx:[]};
- makeWild(b.space,seed);
+ b.space={F,stick:{x:0,y:0},goal:null,cam:null,zone:null,shots:[],hits:[],fx:[],calm:0,hpP:b.p.hp};
+ makeWild(b.space,seed);b.e.max=Math.round(b.e.max*FOE.hp);b.e.hp=b.e.max;
  b.dodgeCD=0;b.slow=0;
 }
 /* всё, во что можно упереться: укрытия, целые ящики и предметы на своих местах */
 export const blocks=sp=>sp.F.solids.concat(sp.crates,sp.balls);
 const SPRINT=1.32;
-const moveSpeed=(f,run)=>((f.player?2.35:1.95)+.75*clamp(f.spd,.6,1.9))*(run?SPRINT:1)*(f.speed>0?1.15:1)*(f.slow>0?.68:1);
+/* соперник сердится, если от него всё время бегают: через 5 секунд без попаданий он разгоняется и чаще бросает издалека */
+export const angry=()=>clamp((battle.space.calm-5)/8,0,1);
+const moveSpeed=(f,run)=>((f.player?2.35:1.95+angry()*1.5)+.75*clamp(f.spd,.6,1.9))*(run?SPRINT:1)*(f.speed>0?1.15:1)*(f.slow>0?.68:1);
 /* видно ли врага: между бойцами нет укрытия */
 export const sees=(a,d,R=.12)=>clear(battle.space.F.solids,a.px,a.pz,d.px,d.pz,R);
 /* достанет ли обычный удар отсюда */
@@ -153,13 +156,19 @@ export function leapAway(f,other){
 /* ---------- движение за кадр ---------- */
 function clampRing(f){const l=Math.hypot(f.px,f.pz);if(l>RING){f.px*=RING/l;f.pz*=RING/l;return true}return false}
 function turnTo(f,yaw,rate,dt){f.yaw+=clamp(wrapAng(yaw-f.yaw),-rate*dt,rate*dt)}
+/* в прыжке можно лететь над камнем, но сесть на него нельзя: ко второй половине прыжка бойца плавно сносит к краю. k — доля прыжка */
+function softLand(f,k){
+ const w=smoothstep((k-.35)/.62);if(w<=0)return;
+ for(let n=0;n<2;n++)for(const s of battle.space.F.solids){const dx=f.px-s.x,dz=f.pz-s.z,m=(s.r+GIRTH)*w,q=dx*dx+dz*dz;if(q<m*m){const d=Math.sqrt(q)||1e-3;f.px=s.x+(q?dx/d:1)*m;f.pz=s.z+(q?dz/d:0)*m}}
+}
+const smoothstep=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 function stepRush(f,dt){
  const r=f.rush,sp=battle.space;r.t+=dt;
  const g=toward(f,r.d),ox=f.px,oz=f.pz;let done=false,ok=false;
  if(r.to){
   const k=Math.min(1,r.t/r.dur);
   f.px=r.from.x+(r.to.x-r.from.x)*k;f.pz=r.from.z+(r.to.z-r.from.z)*k;
-  if(r.arc)f.py=Math.sin(k*Math.PI)*r.arc;
+  if(r.arc){f.py=Math.sin(k*Math.PI)*r.arc;softLand(f,k)}
   if(r.sweep){smashed(f);if(toward(f,r.d).l<REACH&&inZone(sp.zone,r.d))done=ok=true}
   if(!done&&k>=1)done=true;
  }else{
@@ -167,7 +176,7 @@ function stepRush(f,dt){
   const v=r.arc?Math.max(4,left/Math.max(dt,r.dur-r.t)):r.speed;
   const s=clamp(v*dt,0,Math.max(0,left));
   f.px+=g.x*s;f.pz+=g.z*s;
-  if(r.arc){f.py=Math.sin(Math.min(1,r.t/r.dur)*Math.PI)*r.arc;done=r.t>=r.dur;ok=g.l<=REACH+.5}
+  if(r.arc){f.py=Math.sin(Math.min(1,r.t/r.dur)*Math.PI)*r.arc;softLand(f,r.t/r.dur);done=r.t>=r.dur;ok=g.l<=REACH+.5}
   else{pushOut(sp.F.solids,f);done=left<=s+.02||r.t>=r.max;ok=left<=s+.35}
   if(!r.arc&&left<r.speed*.09||r.arc&&r.dur-r.t<.12)f.action=Math.max(f.action,.24);   /* замах начинается чуть раньше касания */
   turnTo(f,yawOf(g.x,g.z),16,dt);
@@ -230,7 +239,7 @@ export function moveFighter(f,other,dt){
  /* бойцы не проходят друг сквозь друга */
  const n=toward(f,other);
  if(n.l<BODY&&other.py<.3&&!arc){const k=BODY-n.l;f.px-=n.x*k;f.pz-=n.z*k}
- let wall=arc?null:pushOut(blocks(sp),f);
+ let wall=arc?(softLand(f,f.roll?1-f.roll.t/f.roll.dur:1),null):pushOut(blocks(sp),f);
  if(clampRing(f)&&slam)wall=wall||{edge:true};
  if(wall){
   if(slam&&f.roll){f.roll=null;f.py=0;slam(wall)}
@@ -253,6 +262,7 @@ export function stepSpace(dt){
   if(b.telegraph<=0)sp.zone=null;                     /* удар сорван парированием или оглушением */
   else if(!z.locked&&b.telegraph<=z.lock)z.locked=true;
  }
+ sp.calm=b.p.hp<sp.hpP-.5?0:sp.calm+dt;sp.hpP=b.p.hp;
  for(const s of sp.shots)s.t+=dt;
  sp.shots=sp.shots.filter(s=>s.t<.16);
  stepWild(dt);

@@ -12,7 +12,7 @@ import { clamp } from '../core/utils.js';
 import { C, G, R, Y } from '../data/colors.js';
 import { rect } from '../core/shape.js';
 import { wrapAng, yawOf } from '../battle/space.js';
-import { RING, field } from '../battle/field.js';
+import { RING, field, poolAt } from '../battle/field.js';
 import { battle } from '../ui/state.js';
 import { league } from '../game/rules.js';
 import { keepMoves } from './moves.js';
@@ -325,9 +325,8 @@ export function drawArena3D(b,t,skins){
   h.rotation.set((f.hp>0?pv.lx:0)+pv.sx,f.yaw,(f.hp>0?pv.lz:0)+pv.sz);
   if(m.userData.rig.card){const e=a3.cam.matrixWorld.elements;m.userData.rig.flip=c*e[0]+s*e[2]<0}
   const heavy=f===b.e&&b.telegraph>0?clamp(1-b.telegraph/(b.space.zone?.total||.82),.05,1):f.rush?.arc||f.roll?.arc?.8:0;
-  const turn=wrapAng(f.yaw-(pv.yaw??f.yaw))/Math.max(dt,.001);pv.yaw=f.yaw;const go=b.hitstop>0||b.ended?0:1;      /* походка: скорость вперёд и вбок, поворот, в прыжке ли */
-  animateHero(m,{t:t+f.id*.5,fwd:fwd*32*go,side:side*32*go,spd:speed*go,turn:turn*go,air:f.py>.05,heavy,roll:!!f.roll?.dodge,won:f.hp>0&&o.hp<=0,intro:b.time<1.15&&speed<.3&&act<=0&&!heavy,flip:false,action:act,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24*.36*Math.max(0,1-(pv.out||0)*3),
-   dead:f.hp<=0,stun:f.stun,power:f.mutated>0||f.might>0||(f.charged&&f.player),vel:b.hitstop>0||b.ended?0:Math.min(90,speed*32),adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1});
+  animateHero(m,{t:t+f.id*.5,heavy,roll:!!f.roll?.dodge,won:f.hp>0&&o.hp<=0,intro:b.time<1.15&&speed<.3&&act<=0&&!heavy,flip:false,action:act,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24*.36*Math.max(0,1-(pv.out||0)*3),
+   dead:f.hp<=0,stun:f.stun,power:f.mutated>0||f.might>0||(f.charged&&f.player),vel:b.hitstop>0||b.ended?0:Math.min(90,speed*32),adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1,ground:gy,slip:f.py<.1&&poolAt(a3.F,f.px,f.pz)==='ice'});
   m.rotation.y=0;
   /* искры мутаций */
   for(const [ch,cl] of [['burn',0xff7a22],['ePo',0x7dff3a],['eBl',0xf0644b]])if(f[ch]>0&&Math.random()<dt*9)burst(f.px+(Math.random()-.5)*.6,.4+Math.random()*.8,f.pz+(Math.random()-.5)*.6,c,s,1,cl);

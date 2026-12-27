@@ -94,7 +94,7 @@ export function attachGenes(rig){
     else put('a'+d,i?'R':'L',b,pos,_q.setFromEuler(new THREE.Euler((i?-1:1)*.20,0,.10)).clone(),pos.y*1.03,{move:{kind:'leg',i}}).scale.multiply(_a.set(.70+.3*k,1,.70+.3*k)),E.move[E.move.length-1].s.copy(hold(b).children[hold(b).children.length-1].scale);
    });
   }else if(z==='c'){
-   for(const [p,rx,rz,b] of A.c){const s=rx*FOOT[d]*(.72+.28*k),right_=p[2]>0;put('c'+d,null,b,vec(p),new THREE.Quaternion(),new THREE.Vector3(s,s,right_?s:-s))}
+   for(const [p,rx,rz,b] of A.c){const s=rx*FOOT[d]*(.72+.28*k),right_=p[2]>0;put('c'+d,null,bone[b]?b:b.replace('foot','leg'),vec(p),new THREE.Quaternion(),new THREE.Vector3(s,s,right_?s:-s))}
   }else if(z==='j')jaws(put,A,rig.id,d,k,yaw,fwd,right);
   else if(z==='g')eyes(rig,E,hold,A,d,k);
   else if(z==='n')mane(rig,E,A,d,k,bi);
@@ -254,7 +254,7 @@ function hidden(geo,id,d,lv,skel){
  const g=new THREE.BufferGeometry();for(const [n,a] of Object.entries(geo.attributes))g.setAttribute(n,a);
  g.setIndex(geo.index);g.boundingSphere=geo.boundingSphere;g.boundingBox=geo.boundingBox;
  const P=geo.attributes.position,SI=geo.attributes.skinIndex,SW=geo.attributes.skinWeight,names=skel?skel.bones.map(b=>b.name):null,A=ANCHORS[id],n=P.count,arr=new Uint8Array(n*4),o=[0,0,0,0];
- const wOf=names?names.map(b=>/^(body|tail)/.test(b)?1:/^neck/.test(b)?(id===2?.25:.75):/^wing/.test(b)?.85:/^(leg|arm)/.test(b)?.35:0):null;
+ const wOf=names?names.map(b=>/^(body|tail)/.test(b)?1:/^neck/.test(b)?(id===2?.25:.75):/^wing/.test(b)?.85:/^(leg|shin|arm)/.test(b)||id>0&&/^foot/.test(b)?.35:0):null;
  const hOf=names?names.map(b=>/^(head|neck2)$/.test(b)?1:0):null;
  /* границы туловища по высоте в каждом сечении вдоль тела */
  let x0=9,x1=-9;const B=24,lo=new Float32Array(B).fill(9),hi=new Float32Array(B).fill(-9),W=new Float32Array(n),HW=new Float32Array(n);
@@ -316,7 +316,7 @@ export function geneFrame(rig,t,dt,s){
   else if(m.kind==='tail'){y=Math.sin(t*2.3)*m.amp;z=Math.sin(t*1.7+1)*m.amp*.5+act*.25}
   else if(m.kind==='ear'){z=-hit*.5+Math.sin(t*1.3+k)*.04;x=Math.pow(Math.max(0,Math.sin(t*.9+k*2)),24)*.25*k}
   else if(m.kind==='arm'){z=Math.sin(t*2.4+k)*.08+act*(m.i?.7:.45)+Math.pow(Math.max(0,Math.sin(t*1.1+k)),12)*.35+(rig.mv?.arm?.[m.i]||0)*.5}
-  else if(m.kind==='leg'){z=walk*Math.sin(t*15+(m.i?Math.PI:0))*.45+(rig.mv?.arm?.[m.i]||0)}
+  else if(m.kind==='leg'){if(m.steps)continue;m.g.scale.copy(m.s);z=walk*Math.sin(t*15+(m.i?Math.PI:0))*.45+(rig.mv?.arm?.[m.i]||0)}
   m.g.quaternion.copy(m.q).multiply(_q.setFromEuler(_e.set(x,y,z)));
  }
  const bl=((t+rig.seed)*.31)%1;if(E.eyes)for(const e of E.eyes)e.scale.y=e.scale.x*(bl<.035?.12:1);

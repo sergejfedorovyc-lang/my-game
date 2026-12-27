@@ -13,6 +13,7 @@
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { G, mesh, group, mat, plate, glow } from './models.js';
+import { shinBand } from './gait.js';
 
 /* подписи для экрана лаборатории */
 const COMMON=[
@@ -38,6 +39,12 @@ export function gearList(id){
 }
 
 const METAL='#8f9aa5',DARK='#262c33';
+
+/* когти сидят на стопе и поворачиваются с ней, а не с голенью */
+function onFoot(rig,leg){
+ const f=rig.scene?.getObjectByName(leg.name.replace('sock_leg','foot'));if(!f||f===leg.parent)return leg;
+ rig.scene.updateMatrixWorld(true);const g=new THREE.Group();f.matrixWorld.clone().invert().multiply(leg.matrixWorld).decompose(g.position,g.quaternion,g.scale);f.add(g);return g;
+}
 
 /* опорные точки тела для каждого вида (в координатах группы body/head) */
 function anchors(rig,d){
@@ -91,6 +98,12 @@ export function addGear(rig,d,accent,lvl,star){
  if(lvl>=1){
   const legs=d.kind==='mammal'?rig.legs.slice(0,2):rig.legs;
   for(const leg of legs){
+   const on=shinBand(rig,(leg.name||'').replace('sock_leg_',''));
+   if(on){                                                             /* у зверя с коленями кольцо сидит на самой голени */
+    const r=on.r*1.13+.006,h=Math.min(.42,r*5);mesh(G.torus,mat('glow',accent),[0,0,0],[r,r,h],[Math.PI/2,0,0],on.g);
+    if(lvl>=4)mesh(G.torus,mat('glow',accent),[0,-h*.17,0],[r*.98,r*.98,h*.7],[Math.PI/2,0,0],on.g);
+    continue;
+   }
    const r=A.band.r;
    mesh(G.torus,mat('glow',accent),[0,A.band.y,0],[r,r,.55],[Math.PI/2,0,0],leg);
    if(lvl>=4)mesh(G.torus,mat('glow',accent),[0,A.band.y-.07,0],[r*.95,r*.95,.4],[Math.PI/2,0,0],leg);
@@ -177,10 +190,10 @@ function signature(rig,d,A,accent,n){
    glow(vg,[.42,.05,0],accent,.55,.5);
    break;}
   case 5: /* сова: стальные когти */
-   for(const leg of rig.legs)for(let k=-1;k<=1;k++)mesh(G.cone,steel,[.11,-.22,k*.055],[.022,.15,.022],[0,0,-1.85],leg);
+   for(const leg of rig.legs.map(l=>onFoot(rig,l)))for(let k=-1;k<=1;k++)mesh(G.cone,steel,[.11,-.22,k*.055],[.022,.15,.022],[0,0,-1.85],leg);
    break;
   case 6: /* росомаха: выдвижные когти на передних лапах */
-   for(const leg of rig.legs.slice(0,2))for(let k=-1;k<=1;k++){
+   for(const leg of rig.legs.slice(0,2).map(l=>onFoot(rig,l)))for(let k=-1;k<=1;k++){
     mesh(G.cone,steel,[.22,-d.legLen-.02,k*.035],[.012,.26,.012],[0,0,-1.68],leg);
    }
    break;

@@ -15,6 +15,7 @@ import { ASSETS } from './models.js';
 import { loadGLB } from './glb.js';
 import { clone as skeletonClone } from '../vendor/addons/SkeletonUtils.js';
 import { TINT, GLOWS, MEAN } from './evotint.js';
+import { canWalk } from './gait.js';
 
 const FILE={};
 for(const k of ['goose','capy','owl','wolverine','raccoon','badger','opossum','hamster'])FILE[k]='models/'+k+'_evo.glb';
@@ -47,6 +48,13 @@ function unpack(o){
  if(U){const u=new Float32Array(U.count*2);for(let i=0;i<U.count;i++){u[i*2]=U.getX(i)*8;u[i*2+1]=U.getY(i)*8}g.setAttribute('uv',new THREE.BufferAttribute(u,2))}
  g.boundingBox=g.boundingSphere=null;g.computeBoundingSphere();
  return g;
+}
+
+/* за какими костями лапы идёт деталь: одна кость или несколько сразу */
+function legPart(e){
+ if(e.leg!==undefined)return e.leg;const J=e.geo.attributes.skinIndex,W=e.geo.attributes.skinWeight;if(!J||!W)return e.leg=null;
+ const sum={};for(let i=0;i<J.count;i++)for(let q=0;q<4;q++){const w=W.getComponent(i,q);if(w>.01)sum[J.getComponent(i,q)]=(sum[J.getComponent(i,q)]||0)+w}
+ const b=Object.entries(sum).sort((a,b)=>b[1]-a[1]);return e.leg={many:b.length>1,bone:+b[0][0]};
 }
 
 /* ---------- разбор вида ---------- */
@@ -221,12 +229,15 @@ export function attachEvo(rig,key){
  const want=new Set(Object.keys(L).map(id=>L.b1b&&BACK_ON_SHELL.test(id)?id+'_s':id));
  for(const m in REPLACED[key]||{})if(L[m])for(const x of REPLACED[key][m])want.delete(x);
  if(rig.cut)for(const m of [...want])if(rig.cut.geneWing&&OWN_WING.test(m)||rig.cut.geneTail&&OWN_TAIL.test(m))want.delete(m);   /* пара крыльев и хвост только одни: чужие, если они надеты */
- const stageOf=m=>L[m]||L[m.replace(/_s$/,'')]||4;
+ const stageOf=m=>L[m]||L[m.replace(/_s$/,'')]||4,walks=canWalk(rig);
  for(const e of kit.meshes){
   if(!want.has(e.mut)||rig.cut?.geneTail&&e.bone==='tail'||rig.cut?.geneWing&&/^wing/.test(e.bone))continue;
-  const m=new THREE.Mesh(stageGeo(e,stageOf(e.mut)),e.mat==='skin'?skin.material:e.mat==='skinghost'?ghostMat(skin.material):evoMat(e.mat));
+  /* деталь на лапе идёт за бедром, голенью или стопой: доли записаны в её файле */
+  const on=walks&&legPart(e),soft=on&&on.many&&!e.tag,geo=stageGeo(e,stageOf(e.mut)),mt=e.mat==='skin'?skin.material:e.mat==='skinghost'?ghostMat(skin.material):evoMat(e.mat);
+  const m=soft?new THREE.SkinnedMesh(geo,mt):new THREE.Mesh(geo,mt);
   m.castShadow=!m.material.transparent&&(m.geometry.index?.count||0)>600;m.receiveShadow=true;m.frustumCulled=false;
-  const h=hold(e.bone);
+  if(soft){skin.parent.add(m);m.bind(skin.skeleton,skin.bindMatrix);continue}
+  const h=hold(on?skin.skeleton.bones[on.bone].name:e.bone);
   const pv=kit.meta.piv?.[e.mut+'|'+e.tag];
   if(e.tag&&key!=='goose'){                            /* подвижная часть: своя группа в точке опоры */
    const id=e.mut+'|'+e.tag+'|'+e.bone;let T=E.tags[id];

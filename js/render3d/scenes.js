@@ -408,6 +408,7 @@ function updateSparks(dt){
  sparkMesh.instanceMatrix.needsUpdate=true;
 }
 export const ARENA_UNIT=60;               /* пикселей поля на 1 единицу мира */
+const FLAT=()=>ARENA_GROUND;                 /* пол ровный: по нему шагают лапы (gait.js) */
 export const ARENA_GROUND=-1.29;          /* уровень пола: ноги на y=220 из 285 */
 function buildArenaScene(){
  const s=new THREE.Scene();
@@ -485,7 +486,7 @@ export function drawArena(b,t,skins){
   const action=(f.action||0)/.24;
   m.position.set((f.x-180)/ARENA_UNIT,ARENA_GROUND+Math.sin(action*Math.PI)*.18,0);
   animateHero(m,{t:t+f.id*.5,flip:!f.player,action,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24,
-   dead:f.hp<=0,stun:f.stun,power:f.mutated>0||(f.charged&&f.player),vel:f.vx,adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1});
+   dead:f.hp<=0,stun:f.stun,power:f.mutated>0||(f.charged&&f.player),vel:f.vx,adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1,ground:FLAT,side:true});
   evoSparks(f,m,dt);
   /* искры при попадании и пыль при рывке */
   const hitNow=f.hit||0,prevHit=ar.prevHit[slot]||0;

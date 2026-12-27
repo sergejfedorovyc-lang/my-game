@@ -10,6 +10,7 @@ import { makeCanvas } from '../art/capsule.js';
 import { S } from '../core/save.js';
 import { clamp } from '../core/utils.js';
 import { C, G, R, Y } from '../data/colors.js';
+import { rect } from '../core/shape.js';
 import { wrapAng, yawOf } from '../battle/space.js';
 import { RING, field } from '../battle/field.js';
 import { battle } from '../ui/state.js';
@@ -22,7 +23,12 @@ import { due, settle } from './quality.js';
 import { ask3D, why } from './why.js';
 import { FX_BURST, adapt, footShadow, getRenderer, glOn, onGL, pin, readyHero, rehearse, sizeTo, use3D, useEnv } from './scenes.js';
 
-const TAU=Math.PI*2,SIZE=.88,TILT=[.66,.13];      /* камера сбоку от линии боя, чтобы свой герой не закрывал врага: вплотную сильно, издалека чуть-чуть */
+const TAU=Math.PI*2,SIZE=.88;
+/* два кадра одной камеры: стоя и лёжа. tilt — насколько она сбоку от линии боя, чтобы свой герой не закрывал врага (вплотную и издалека);
+   dist и up — как далеко и высоко (вплотную + прибавка издалека); left, right, top, low — где на экране должны помещаться оба бойца;
+   side — сдвиг картинки влево, чтобы бойцы не заходили под кнопки правой руки */
+const TALL={fov:50,shift:.085,tilt:[.66,.13],dist:[5,3.4],up:[3.55,3.7],left:.62,right:.62,top:.66,low:.44,side:0},
+ WIDE={fov:40,shift:-.045,tilt:[.8,.36],dist:[6.3,3.2],up:[3.9,3.3],left:.74,right:.34,top:.6,low:.72,side:.085},SQUARE={...TALL,fov:42,shift:.05};
 const a3={scene:null,cam:new THREE.PerspectiveCamera(50,.6,.15,90),holders:{},models:{},keys:{},next:{},prev:{},ready:{},drawn:true,W:360,H:640,yaw:0,look:new THREE.Vector3(),init:false,cine:0,end:0};
 const BLOB_E=new THREE.Euler(),v1=new THREE.Vector3(),v2=new THREE.Vector3(),m4=new THREE.Matrix4(),qq=new THREE.Quaternion(),vs=new THREE.Vector3(),col=new THREE.Color();
 
@@ -116,8 +122,9 @@ function stepSparks(dt){
 let ro=null;
 export function mountArena3D(wrap,overlay){
  const place=()=>{
-  const r=wrap.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);
-  a3.W=360;a3.H=Math.round(360*h/w);
+  const r=rect(wrap),w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height)),wide=w>=h*1.2;
+  /* 2D-слой: стоя ширина 360 единиц, лёжа высота 390, чтобы надписи были одного размера с кнопками */
+  a3.view=wide?WIDE:w/h<.8?TALL:SQUARE;a3.W=wide?Math.round(390*w/h):360;a3.H=wide?390:Math.round(360*h/w);a3.top=wide?84:112;a3.low=a3.H-(wide?64:250);
   if(battle)battle.ctx=makeCanvas(overlay,a3.W,a3.H);
   frameCam(w,h);a3.cw=w;a3.ch=h;
   if(a3.gl)sizeTo(getRenderer().domElement,w,h);
@@ -178,10 +185,10 @@ export async function prepareArena(p,e,skins,free,seed=0){
   }
  }catch{}finally{preparing=false}
 }
-/* кнопки закрывают низ экрана, поэтому бойцов держим выше середины */
-function frameCam(w,h){
- const c=a3.cam;c.aspect=w/h;c.fov=w/h<.8?50:42;
- c.setViewOffset(w,h,0,Math.round(h*(w/h<.8?.085:.05)),w,h);
+/* стоя кнопки закрывают низ экрана, поэтому бойцов держим выше середины; лёжа итог боя стоит справа, и победитель уходит влево */
+function frameCam(w,h,side=(a3.view||TALL).side){
+ const c=a3.cam,v=a3.view||TALL;c.aspect=w/h;c.fov=v.fov;a3.side=side;
+ c.setViewOffset(w,h,Math.round(w*side),Math.round(h*v.shift),w,h);
  c.updateProjectionMatrix();
 }
 
@@ -192,16 +199,18 @@ function moveCamera(b,dt,t){
  const c=a3.cam,p=b.p,e=b.e,gx=e.px-p.px,gz=e.pz-p.pz,l=Math.hypot(gx,gz)||1,want=yawOf(gx/l,gz/l);
  if(!a3.init){a3.init=true;a3.yaw=want;a3.px=p.px;a3.pz=p.pz;a3.ex=e.px;a3.ez=e.pz;a3.sep=l;a3.zoom=1;a3.py=gy(p.px,p.pz);a3.start=t}
  const k=x=>1-Math.exp(-dt*x);
- a3.yaw+=wrapAng(want-a3.yaw)*k(l<1.2?3:l>5?4:6);a3.sep+=(l-a3.sep)*k(3.2);
+ /* камера доворачивается за врагом, но не быстрее 2.6 рад/с: иначе «вверх» на стике уезжал бы из-под пальца */
+ a3.yaw+=clamp(wrapAng(want-a3.yaw)*k(l<1.2?3:l>5?4:6),-2.6*dt,2.6*dt);a3.sep+=(l-a3.sep)*k(3.2);
  a3.px+=(p.px-a3.px)*k(9);a3.pz+=(p.pz-a3.pz)*k(9);a3.ex+=(e.px-a3.ex)*k(6);a3.ez+=(e.pz-a3.ez)*k(6);a3.py+=(gy(p.px,p.pz)-a3.py)*k(4);
  if(b.space.ult){b.space.ult=0;a3.cine=1.05}
  a3.cine=Math.max(0,a3.cine-dt);
  const over=b.ended||b.p.hp<=0||b.e.hp<=0;a3.end=over?Math.min(1,a3.end+dt*1.3):0;
  /* первый миг боя: поле видно сверху, потом камера опускается к герою; ульта и конец боя: облёт сбоку */
  const intro=clamp(1-(t-a3.start)/1.5,0,1)**2,cine=Math.max(Math.sin(clamp(a3.cine/1.05,0,1)*Math.PI),a3.end),far=clamp((a3.sep-2.2)/6.5,0,1);
- const ang=a3.yaw+(TILT[0]+(TILT[1]-TILT[0])*Math.min(1,far*1.7))+cine*(.7+(a3.end?a3.end*.25*Math.sin(t*.5):0))+intro*.5;
+ const V=a3.view,ang=a3.yaw+(V.tilt[0]+(V.tilt[1]-V.tilt[0])*Math.min(1,far*1.7))+cine*(.7+(a3.end?a3.end*.25*Math.sin(t*.5):0))+intro*.5;
  const fx=Math.cos(ang),fz=-Math.sin(ang),sx=-fz,sz=fx;
- const z=a3.zoom,dist=(5+far*3.4+intro*4.5)*z-cine*(.9+far),up=(3.55+far*3.7+intro*6)*z-cine*(1.7+far);
+ const z=a3.zoom,dist=(V.dist[0]+far*V.dist[1]+intro*4.5)*z-cine*(.9+far),up=(V.up[0]+far*V.up[1]+intro*6)*z-cine*(1.7+far);
+ if(V===WIDE&&Math.abs(V.side+a3.end*.1-a3.side)>.002)frameCam(a3.cw,a3.ch,V.side+a3.end*.1);
  const m=.5-.14*far,win=a3.end&&(e.hp<=0?p:e),bx=win?a3.px+(win.px-a3.px)*a3.end:a3.px+(a3.ex-a3.px)*m*.35,bz=win?a3.pz+(win.pz-a3.pz)*a3.end:a3.pz+(a3.ez-a3.pz)*m*.35;
  c.position.set(bx-fx*dist,0,bz-fz*dist);
  c.position.y=Math.max(a3.py+up,gy(c.position.x,c.position.z)+1.3);
@@ -210,7 +219,7 @@ function moveCamera(b,dt,t){
  if(b.shake){c.position.x+=(Math.random()-.5)*b.shake*.012;c.position.y+=(Math.random()-.5)*b.shake*.012}
  c.lookAt(v1);c.updateMatrixWorld();
  /* оба бойца должны помещаться между полосой сверху и кнопками снизу: иначе камера отъезжает */
- let out=0;for(const f of [p,e]){const y=gy(f.px,f.pz);v2.set(f.px,y+.8,f.pz).project(c);out=Math.max(out,Math.abs(v2.x)/.62);v2.set(f.px,y+1.9,f.pz).project(c);out=Math.max(out,v2.y/.66);v2.set(f.px,y,f.pz).project(c);out=Math.max(out,-v2.y/.44)}
+ let out=0;for(const f of [p,e]){const y=gy(f.px,f.pz);v2.set(f.px,y+.8,f.pz).project(c);out=Math.max(out,v2.x/V.right,-v2.x/V.left);v2.set(f.px,y+1.9,f.pz).project(c);out=Math.max(out,v2.y/V.top);v2.set(f.px,y,f.pz).project(c);out=Math.max(out,-v2.y/V.low)}
  a3.zoom+=(clamp(z*(.4+.6*out),1,1.6)-z)*k(out>1.08?4:1.3);
  b.space.cam=ang;                                     /* «вверх» на стике — вглубь экрана */
  if(a3.gl){
@@ -237,7 +246,7 @@ function spot(x,y,z){v2.set(x,y+gy(x,z),z);const d=v2.distanceTo(a3.cam.position
 /* палец ткнул в экран: какая это точка поля; рядом с врагом — сам враг */
 export function pointAt(px,py){
  const b=battle;if(!b?.space||!a3.F)return null;
- const el=document.getElementById('arena')?.getBoundingClientRect();if(!el?.width)return null;
+ const box=document.getElementById('arena'),el=box&&rect(box);if(!el?.width)return null;
  const x=(px-el.left)/el.width*a3.W,y=(py-el.top)/el.height*a3.H,q=spot(b.e.px,.85+b.e.py,b.e.pz),k=a3.H/(2*Math.tan(a3.cam.fov*Math.PI/360))/q.d;
  if(q.ok&&Math.abs(x-q.x)<Math.max(26,.75*k)&&Math.abs(y-q.y)<Math.max(34,1.15*k))return{foe:true};
  v1.set(x/a3.W*2-1,1-y/a3.H*2,.5).unproject(a3.cam).sub(a3.cam.position).normalize();
@@ -314,7 +323,8 @@ export function drawArena3D(b,t,skins){
   h.rotation.set((f.hp>0?pv.lx:0)+pv.sx,f.yaw,(f.hp>0?pv.lz:0)+pv.sz);
   if(m.userData.rig.card){const e=a3.cam.matrixWorld.elements;m.userData.rig.flip=c*e[0]+s*e[2]<0}
   const heavy=f===b.e&&b.telegraph>0?clamp(1-b.telegraph/(b.space.zone?.total||.82),.05,1):f.rush?.arc||f.roll?.arc?.8:0;
-  animateHero(m,{t:t+f.id*.5,heavy,roll:!!f.roll?.dodge,won:f.hp>0&&o.hp<=0,intro:b.time<1.15&&speed<.3&&act<=0&&!heavy,flip:false,action:act,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24*.36*Math.max(0,1-(pv.out||0)*3),
+  const turn=wrapAng(f.yaw-(pv.yaw??f.yaw))/Math.max(dt,.001);pv.yaw=f.yaw;const go=b.hitstop>0||b.ended?0:1;      /* походка: скорость вперёд и вбок, поворот, в прыжке ли */
+  animateHero(m,{t:t+f.id*.5,fwd:fwd*32*go,side:side*32*go,spd:speed*go,turn:turn*go,air:f.py>.05,heavy,roll:!!f.roll?.dodge,won:f.hp>0&&o.hp<=0,intro:b.time<1.15&&speed<.3&&act<=0&&!heavy,flip:false,action:act,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24*.36*Math.max(0,1-(pv.out||0)*3),
    dead:f.hp<=0,stun:f.stun,power:f.mutated>0||f.might>0||(f.charged&&f.player),vel:b.hitstop>0||b.ended?0:Math.min(90,speed*32),adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1});
   m.rotation.y=0;
   /* искры мутаций */
@@ -357,7 +367,7 @@ export function overlay3D(c,t){
   const q=head(b.e),z=b.space.zone,hot=z?.locked;
   const g=c.createRadialGradient(W/2,H*.42,W*.45,W/2,H*.42,H*.62);g.addColorStop(0,'#f0644b00');g.addColorStop(1,hot?'#ffb03a55':'#f0644b55');c.fillStyle=g;c.fillRect(0,0,W,H);
   if(q.ok){
-   c.save();c.translate(q.x,clamp(q.y-14,96,H*.6));c.rotate(Math.sin(t*19)*.08);const s=hot?1.18:1;c.scale(s,s);
+   c.save();c.translate(q.x,clamp(q.y-14,a3.top-16,H*.6));c.rotate(Math.sin(t*19)*.08);const s=hot?1.18:1;c.scale(s,s);
    c.beginPath();c.moveTo(0,-24);c.lineTo(21,13);c.lineTo(-21,13);c.closePath();c.fillStyle=hot?'#7a4a00':'#5a0f1a';c.strokeStyle=hot?Y:R;c.lineWidth=2.5;c.lineJoin='round';c.fill();c.stroke();
    c.fillStyle='#fff';c.font='800 27px SofiaX,sans-serif';c.fillText('!',0,8);c.restore();
   }
@@ -370,7 +380,7 @@ export function overlay3D(c,t){
   c.globalAlpha=clamp(a.life*2,0,1);
   c.font=`800 ${Math.round(22*(a.size||1))}px SofiaX,"Arial Narrow",sans-serif`;
   const w=c.measureText(a.text).width/2+6,x=clamp(q.x+(a.ox||0)*1.6,w,W-w);
-  let y=clamp(q.y-(116-a.y)*1.25,112,H-250);const hit=o=>Math.abs(o.x-x)<o.w+w&&Math.abs(o.y-y)<19;
+  let y=clamp(q.y-(116-a.y)*1.25,a3.top,a3.low);const hit=o=>Math.abs(o.x-x)<o.w+w&&Math.abs(o.y-y)<19;
   for(let n=0;n<6;n++){const o=rows.find(hit);if(!o)break;y=o.y-19}       /* надписи не ложатся друг на друга */
   rows.push({x,y,w});
   c.lineWidth=4;c.lineJoin='round';c.strokeStyle='#142324';c.strokeText(a.text,x,y);c.fillStyle=a.color;c.fillText(a.text,x,y);
@@ -388,10 +398,10 @@ function goalMark(c,b,t){
 const MARK={heal:['#5fe08a','M-2 -7h4v5h5v4h-5v5h-4v-5h-5v-4h5z'],ult:['#ffd84a','M2 -8l-7 9h4l-1 7 7-9h-4z'],might:['#ff9a4a','M0 -8l7 8h-4v7h-6v-7h-4z'],foe:['#ff6a55','M-1.6 -7h3.2l-.6 8h-2zM-1.6 3h3.2v3.2h-3.2z']};
 const SIGN={};
 function edgeMarks(c,b,t){
- const W=a3.W,H=a3.H,top=118,low=H-250,cx=W/2,cy=(top+low)/2;
+ const W=a3.W,H=a3.H,top=a3.top+6,low=a3.low,cx=W/2,cy=(top+low)/2;
  const mark=(x,y,z,kind,small)=>{
   const q=spot(x,y,z);v1.set(x,y+gy(x,z),z).applyMatrix4(a3.cam.matrixWorldInverse);const back=v1.z>-.2;
-  if(!back&&q.x>10&&q.x<W-10&&q.y>88&&q.y<H-60)return;
+  if(!back&&q.x>10&&q.x<W-10&&q.y>a3.top-24&&q.y<H-(a3.view===WIDE?24:60))return;
   let dx=back?v1.x:q.x-cx,dy=back?Math.abs(v1.z)+2:q.y-cy;const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
   const k=Math.min((W/2-24)/Math.max(1e-3,Math.abs(dx)),(dy>0?low-cy:cy-top)/Math.max(1e-3,Math.abs(dy))),X=cx+dx*k,Y=cy+dy*k,[color,d]=MARK[kind],s=small?.8:1+.06*Math.sin(t*6);
   c.save();c.translate(X,Y);c.scale(s,s);c.save();c.rotate(Math.atan2(dy,dx));c.beginPath();c.moveTo(21,0);c.lineTo(13,-7);c.lineTo(13,7);c.closePath();c.fillStyle=color;c.fill();c.restore();

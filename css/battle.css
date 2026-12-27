@@ -6,7 +6,7 @@
 #arena{width:100%;height:auto;aspect-ratio:360/285;max-height:100%;min-height:0;object-fit:contain;display:block;margin:0}
 .arena-wrap .gl-canvas{z-index:0}
 #arena.over-gl{position:relative;z-index:1;background:transparent}
-@media(min-width:560px){.arena-wrap canvas{max-width:none;width:100%;height:auto}}
+.nw560 .arena-wrap canvas{max-width:none;width:100%;height:auto}
 
 .hp{position:relative;height:15px;margin:5px 0 3px;background:#0b1616b3;border-radius:999px;overflow:hidden}
 .hp i{position:absolute;left:0;top:0;height:100%;width:100%;background:var(--green);border-radius:999px;transition:width .09s linear}
@@ -53,4 +53,4 @@
 @keyframes cutinIn{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:scale(1)}}
 @keyframes cutinOut{to{opacity:0;transform:scale(.92)}}
 
-@media(orientation:landscape) and (max-height:520px){#arena{max-height:calc(var(--tg-vvh,100dvh) - 250px)}}
+

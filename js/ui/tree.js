@@ -126,7 +126,7 @@ export function openNode(ref){
   <p class="small mt-1">${T(...n.look)}</p>
   <ul class="evo-lines">${now.map((x,k)=>`<li>${cap(x)}${next&&next[k]!==x?` <span class="green">→ ${next[k].replace(/^[^\d]*(?=\d)/,'')}</span>`:''}</li>`).join('')}
    ${n.ult?`<li><b class="gold">${T('Ульта','Ульта','Ultimate')} «${T(...n.ult.n)}»:</b> ${T(...n.ult.d)}</li>`:''}</ul>
-  <div class="mt-3">${act}</div>${note}`);
+  <div class="mt-3">${act}</div>${note}`,true,'duo');
  mountSheet(ref);
 }
 function mountSheet(ref){

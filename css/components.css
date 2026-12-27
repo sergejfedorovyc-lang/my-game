@@ -56,7 +56,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--pale)}
 /* ---------- окна ---------- */
 #overlay{display:none;position:fixed;inset:0;z-index:30;background:#0a1414b8;align-items:flex-end;justify-content:center;padding-top:calc(24px + var(--safeT))}
 #overlay.open{display:flex}
-.sheet{border-radius:24px 24px 0 0;background:#223638;padding:16px calc(14px + var(--safeR)) calc(18px + var(--safe)) calc(14px + var(--safeL));width:100%;max-width:640px;max-height:92dvh;overflow:auto;scrollbar-width:none;animation:sheet .24s cubic-bezier(.2,.9,.3,1)}
+.sheet{border-radius:24px 24px 0 0;background:#223638;padding:16px calc(14px + var(--safeR)) calc(18px + var(--safe)) calc(14px + var(--safeL));width:100%;max-width:640px;max-height:calc(var(--H)*.92);overflow:auto;scrollbar-width:none;animation:sheet .24s cubic-bezier(.2,.9,.3,1)}
 .sheet::-webkit-scrollbar{display:none}
 .sheet .card{background:#1a2b2d}.sheet .btn.ghost{background:#33494b}
 .sheet h2{font-size:28px}
@@ -76,7 +76,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--pale)}
 .side button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;position:relative}
 .side .dot{top:1px;right:1px;box-shadow:none}
 .plate{position:absolute;left:0;right:0;bottom:0;padding:44px calc(14px + var(--safeR)) 12px calc(14px + var(--safeL));z-index:2;pointer-events:none;background:linear-gradient(0deg,#142324 4%,#142324b3 46%,#14232400)}
-.plate h1{font-size:clamp(32px,10.4vw,44px);font-weight:900;line-height:.92;overflow-wrap:anywhere;text-wrap:balance}
+.plate h1{font-size:clamp(32px,calc(var(--W)*.104),44px);font-weight:900;line-height:.92;overflow-wrap:anywhere;text-wrap:balance}
 .plate .tags{display:flex;align-items:center;gap:8px;margin:0 0 5px;font-weight:700;font-size:15.5px;line-height:1.1}
 .pip{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .plate .tags span{text-shadow:0 1px 5px #0b1616}
@@ -84,7 +84,10 @@ select:focus,input:focus,textarea:focus{border-color:var(--pale)}
 .facts span{display:inline-flex;align-items:center;gap:5px}
 .facts em{font:600 14.5px/1 var(--fs);color:var(--soft);margin-left:auto;display:inline-flex;align-items:center;gap:3px}
 .facts u{text-decoration:none}
-@media (max-width:350px){.facts u{display:none}.gen-slots{gap:6px}.gen-slot>span:last-child{font-size:13px}.gen-slot{padding-inline:1px}}
+.mw350 .facts u{display:none}
+.mw350 .gen-slots{gap:6px}
+.mw350 .gen-slot>span:last-child{font-size:13px}
+.mw350 .gen-slot{padding-inline:1px}
 .dock{flex-shrink:0;padding:10px calc(12px + var(--safeR)) 12px calc(12px + var(--safeL));display:flex;flex-direction:column;gap:10px;background:var(--bg)}
 /* восемь зверей в одну строку: видны все сразу */
 .roster{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;padding:2px}
@@ -110,8 +113,16 @@ select:focus,input:focus,textarea:focus{border-color:var(--pale)}
 .fight-btn .en{position:absolute;right:16px;top:50%;transform:translateY(-50%);font:800 18px/1 var(--fx);display:flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums;text-align:right}
 .fight-btn .en{flex-direction:column;align-items:flex-end}.en>span:first-child{display:inline-flex;align-items:center;gap:3px}.en-t{font:600 13.5px/1.1 var(--fs);opacity:.85}
 .fight-btn .where{position:absolute;left:16px;top:50%;transform:translateY(-50%);font:700 14.5px/1.05 var(--fs);max-width:84px;text-align:left}
-@media (max-height:690px){.dock{gap:8px;padding-top:8px;padding-bottom:9px}.goal{min-height:54px;padding-block:6px}.goal .gp{width:42px;height:42px}.fight-btn{min-height:58px;font-size:30px}.nav button{height:54px}.facts{height:40px;margin-top:6px}.plate{padding-top:30px;padding-bottom:9px}}
-@media (max-height:560px){.goal{display:none}.side{flex-direction:row;top:calc(58px + var(--safeT))}.side button{width:44px;height:44px}}
+.mh690 .dock{gap:8px;padding-top:8px;padding-bottom:9px}
+.mh690 .goal{min-height:54px;padding-block:6px}
+.mh690 .goal .gp{width:42px;height:42px}
+.mh690 .fight-btn{min-height:58px;font-size:30px}
+.mh690 .nav button{height:54px}
+.mh690 .facts{height:40px;margin-top:6px}
+.mh690 .plate{padding-top:30px;padding-bottom:9px}
+.mh560 .goal{display:none}
+.mh560 .side{flex-direction:row;top:calc(58px + var(--safeT))}
+.mh560 .side button{width:44px;height:44px}
 
 /* ---------- числа героя ---------- */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
@@ -122,12 +133,12 @@ select:focus,input:focus,textarea:focus{border-color:var(--pale)}
 /* ---------- сцена на экранах мутаций и генома ---------- */
 .evo-stage{position:relative;overflow:hidden;background:#a9cbd6;margin:-4px calc(-12px - var(--safeR)) 12px calc(-12px - var(--safeL))}
 .evo-stage canvas{width:100%;display:block}
-.evo-stage .gl-canvas,.evo-stage #capsuleCanvas{height:clamp(200px,34vh,330px)}
+.evo-stage .gl-canvas,.evo-stage #capsuleCanvas{height:clamp(200px,calc(var(--H)*.34),330px)}
 .evo-stage #capsuleCanvas{object-fit:cover}
 .evo-stage .plate{padding:26px 14px 10px}
 .evo-stage .plate h1{font-size:30px}
 .sheet-stage{display:grid;place-items:center;min-height:150px;margin:0 0 4px;border-radius:18px}
-.sheet-stage .gl-canvas{height:clamp(190px,35vh,320px)}
+.sheet-stage .gl-canvas{height:clamp(190px,calc(var(--H)*.35),320px)}
 .spin-hint{position:absolute;left:50%;bottom:34%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:#142324d9;color:#fff;font-size:15px;font-weight:700;white-space:nowrap;pointer-events:none;animation:spinHint 2.2s ease-in-out infinite;z-index:2}
 .evo-stage .spin-hint{bottom:18%}
 @keyframes spinHint{50%{transform:translateX(calc(-50% + 9px))}}
@@ -169,7 +180,9 @@ select:focus,input:focus,textarea:focus{border-color:var(--pale)}
 .evo-lv{position:absolute;right:-5px;bottom:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;display:grid;place-items:center;background:var(--green);color:#10240f;font:800 14.5px/1 var(--fx);box-shadow:0 0 0 2.5px var(--well)}
 .evo-lv.off{background:#4a6164;color:#dbe6e0}.evo-lv.go{background:var(--hot);color:var(--hot-ink)}
 .picks.three .evo-node{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:8px 4px 9px;min-height:0}
-@media (max-width:374px){.picks .evo-node{grid-template-columns:46px minmax(0,1fr);gap:7px}.picks .evo-ring{width:46px;height:46px}.evo-name{font-size:14px}}
+.mw374 .picks .evo-node{grid-template-columns:46px minmax(0,1fr);gap:7px}
+.mw374 .picks .evo-ring{width:46px;height:46px}
+.mw374 .evo-name{font-size:14px}
 .evo-lines{margin:8px 0 0;padding:0 0 0 18px;font-size:16px;line-height:1.45}
 .evo-lines li::marker{color:var(--green)}
 .evo-lab{background:#3b3a24;margin-top:10px}
@@ -222,7 +235,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--pale)}
 .gear-row b{font:800 17px/1 var(--fx);color:var(--muted)}
 .gear-row.on{color:var(--text)}.gear-row.on b{color:var(--green)}
 .gear-row.next{color:var(--text)}.gear-row.next b{color:var(--gold)}
-@media (max-width:360px){.gear-box{grid-template-columns:1fr}}
+.mw360 .gear-box{grid-template-columns:1fr}
 .kit{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#1a2b2d;border-radius:16px;padding:11px 12px;min-height:62px}
 .kit+.kit{margin-top:8px}
 .kit>.ic,.tile-ic{width:46px;height:46px;border-radius:13px;background:#33494b;display:grid;place-items:center;flex:none}
@@ -259,7 +272,7 @@ tr.me td{background:#33494b}tr.me td:first-child{border-radius:10px 0 0 10px}tr.
 
 /* ============================================================ ИТОГ БОЯ: зверь виден, снизу всё по порядку */
 #overlay.result{background:linear-gradient(180deg,#14232400 20%,#142324e6 62%);padding-top:0}
-#overlay.result .sheet{background:none;padding-top:0;max-height:100dvh;animation:none}
+#overlay.result .sheet{background:none;padding-top:0;max-height:var(--H);animation:none}
 #overlay.result .sheet>*{animation:rise .42s cubic-bezier(.2,.9,.3,1) both}
 #overlay.result .sheet>*:nth-child(2){animation-delay:.12s}#overlay.result .sheet>*:nth-child(3){animation-delay:.3s}
 #overlay.result .sheet>*:nth-child(4){animation-delay:.48s}#overlay.result .sheet>*:nth-child(n+5){animation-delay:.6s}
@@ -296,20 +309,15 @@ tr.me td{background:#33494b}tr.me td:first-child{border-radius:10px 0 0 10px}tr.
 @media(prefers-reduced-motion:reduce){*{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001s!important}}
 [hidden]{display:none!important}
 /* узкие телефоны и телефон на боку */
-@media (max-width:345px){.purse{gap:3px}.coin{padding:0 6px 0 5px;gap:3px;font-size:16px}header{padding-left:calc(8px + var(--safeL));padding-right:calc(8px + var(--safeR));gap:5px}.who{gap:5px}}
-@media (orientation:landscape) and (max-height:520px){
- #app{max-width:940px}
- body[data-page="0"] #main{flex-direction:row}
- body[data-page="0"] #stage{flex:1 1 52%;min-height:0}
- .dock{flex:1 1 48%;justify-content:center;padding-top:calc(62px + var(--safeT))}
- .roster{max-width:470px;margin-inline:auto}.goal{display:flex}.nav button{height:46px;flex-direction:row;gap:4px}.nav button svg{width:40px}
- .side{flex-direction:column;top:calc(56px + var(--safeT))}.side button{width:42px;height:42px}
- .plate h1{font-size:30px}.hop{bottom:42%}
-}
+.mw345 .purse{gap:3px}
+.mw345 .coin{padding:0 6px 0 5px;gap:3px;font-size:16px}
+.mw345 header{padding-left:calc(8px + var(--safeL));padding-right:calc(8px + var(--safeR));gap:5px}
+.mw345 .who{gap:5px}
+
 /* 3D не загрузилось: причина и повтор */
 .load-fail{white-space:normal;width:min(88%,330px);justify-content:center;text-align:center;line-height:1.3;border-radius:16px;padding:10px 14px;border:0;font-family:inherit;pointer-events:auto;animation:none;cursor:pointer}
 #stage .load-fail{width:min(calc(100% - 128px),330px)}
-@media (max-width:360px){#stage .load-fail{font-size:13px;padding:8px 10px}}
+.mw360 #stage .load-fail{font-size:13px;padding:8px 10px}
 .why3{display:block;margin:8px auto 0;max-width:330px;padding:9px 14px;border:0;border-radius:14px;background:#142324d9;color:#fff;font:700 14px/1.3 inherit;font-family:inherit;pointer-events:auto}
 .why3[hidden]{display:none}
 .rep3d>div{padding:9px 0;border-bottom:1px solid #ffffff14}.rep3d span{display:block;color:var(--soft);font-size:14px}.rep3d b{display:block;font-size:15px;font-weight:700;overflow-wrap:anywhere}

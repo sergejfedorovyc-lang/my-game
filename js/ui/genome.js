@@ -128,7 +128,7 @@ export function openGene(r){
   <div class="gen-have mt-2"><span class="gen-frame sm" style="--rc:${q.color}">${bitPic(r)}</span><div class="grow"><b class="small">${partName(r)}</b><span class="tiny muted block">${T('В запасе','У запасі','In stock')}: ${n}${m?`, ${T('мутантных','мутантних','mutant')} ${m}`:''}</span></div></div>
   <div class="mt-3">${act}</div>
   <div class="gen-more">${btn(`${T(`Обменять ${swapN} на 1`,`Обміняти ${swapN} на 1`,`Swap ${swapN} for 1`)}`,'geneSwap',r,'ghost',!canSwap(r))}${btn(`${T('В сыворотку','У сироватку','Brew serum')} ${icon('gold',13,Y)} ${SERUM_GOLD}`,'geneSerum',r,'ghost',!ser||S.gold<SERUM_GOLD)}</div>
-  <p class="note mt-1">${T(`Обмен: любые ${partsWord(swapN)} этого зверя на нужную. Сыворотка: «${T(...serumPart(r))}» для боя.`,`Обмін: будь-які ${partsWord(swapN)} цього звіра на потрібну. Сироватка: «${T(...serumPart(r))}» для бою.`,`Swap any ${partsWord(swapN)} of this animal for this one. Serum: “${T(...serumPart(r))}” for fights.`)}</p>`);
+  <p class="note mt-1">${T(`Обмен: любые ${partsWord(swapN)} этого зверя на нужную. Сыворотка: «${T(...serumPart(r))}» для боя.`,`Обмін: будь-які ${partsWord(swapN)} цього звіра на потрібну. Сироватка: «${T(...serumPart(r))}» для бою.`,`Swap any ${partsWord(swapN)} of this animal for this one. Serum: “${T(...serumPart(r))}” for fights.`)}</p>`,true,'duo');
  const st=$('sheetStage');if(st&&!mountCapsule(st))st.querySelector('.gen-huge').style.display='block';
 }
 import { PARTS } from '../data/parts.js';

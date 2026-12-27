@@ -91,6 +91,7 @@ export function showResult(){
   setTimeout(()=>{if(battle&&battle.award===a)draw()},1050);
   return;
  }
+ document.querySelector('.battle-screen')?.classList.add('over');      /* бой кончился: кнопки и полосы уходят, виден победитель */
  const up=(a.league??0)<league()&&a.win,down=(a.league??0)>league(),l=league(),goal=nextGoal();
  modal('',`
  <h1 class="res-t">${a.win?T('Победа','Перемога','Victory'):T('Поражение','Поразка','Defeat')}</h1>

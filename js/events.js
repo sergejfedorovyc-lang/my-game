@@ -4,7 +4,9 @@ import { applyDoubleReward, endBattle, leaveBattle } from './battle/result.js';
 import { T } from './core/i18n.js';
 import { icon } from './core/icons.js';
 import { LAB, S, parseSave, prevSave, save, setS } from './core/save.js';
-import { TG, tgAtLeast, uid, username } from './core/telegram.js';
+import { TG, fullScreen, tgAtLeast, uid, username } from './core/telegram.js';
+import { shape } from './core/shape.js';
+import { turnSeen } from './ui/turnhint.js';
 import { $, clamp, dayKey, fmt, unique, DEBUG } from './core/utils.js';
 import { C, G, Y } from './data/colors.js';
 import { HEROES } from './data/heroes.js';
@@ -377,6 +379,9 @@ export async function handleAction(action,v){
   case 'jump':combatJump();break;
   case 'block':combatBlock();break;
   case 'dodge':combatDodge();break;
+  case 'screen':shape.set(n?'tall':'wide');fullScreen(!n&&shape.phone());turnSeen();if(battle&&overlayOpen)closeModal();else if(!battle)updateView();break;
+  case 'turnSeen':turnSeen();break;
+  case 'fullscreen':fullScreen(!TG?.isFullscreen);break;
   case 'fightView':S.fight3d=!n;save();updateView();break;
   case 'retry3d':
    if(v==='gl'){try{sessionStorage.setItem('genesis_flat','1')}catch{}location.reload();break}
@@ -409,6 +414,7 @@ export async function handleAction(action,v){
    if(battle&&!battle.ended){
     modal(T('Пауза','Пауза','Paused'),`
     ${btn(T('Продолжить бой','Продовжити бій','Keep fighting'),'close','','greenbtn full')}
+    ${shape.phone()||shape.mode==='tall'?`<div class="mt-3">${btn(shape.mode==='tall'?T('Играть лёжа, 16:9','Грати лежачи, 16:9','Play sideways, 16:9'):T('Играть стоя','Грати стоячи','Play upright'),'screen',shape.mode==='tall'?0:1,'ghost full')}</div>`:''}
     <div class="mt-3">${btn(T('Сдаться, это поражение','Здатися, це поразка','Surrender, this is a defeat'),'surrender','','ghost full')}</div>`);
    }
    break;

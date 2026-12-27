@@ -19,6 +19,7 @@ import { battle } from '../ui/state.js';
 import { overlayOpen } from '../ui/dom.js';
 import { T } from '../core/i18n.js';
 import { clamp } from '../core/utils.js';
+import { at, rect } from '../core/shape.js';
 
 /* ---------- поддержка и общий рендерер ---------- */
 let failed=false,lost=false;
@@ -230,18 +231,18 @@ function bindSpin(stage){
   h.innerHTML=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c0-2.5 4-4.5 9-4.5s9 2 9 4.5-4 4.5-9 4.5"/><path d="M15 13.5l-3 3 3 3"/></svg>${T('Крути пальцем','Крути пальцем','Drag to turn')}`;
   stage.appendChild(h);
  }
- stage.addEventListener('pointerdown',e=>{if(id!==null||e.target?.closest?.('[data-a]'))return;id=e.pointerId;x0=x=e.clientX;y0=e.clientY;tm=e.timeStamp;spin.vel=0});
+ stage.addEventListener('pointerdown',e=>{if(id!==null||e.target?.closest?.('[data-a]'))return;const p=at(e);id=e.pointerId;x0=x=p.x;y0=p.y;tm=e.timeStamp;spin.vel=0});
  stage.addEventListener('pointermove',e=>{
-  if(e.pointerId!==id)return;
+  if(e.pointerId!==id)return;const p=at(e);
   if(!spin.held){
-   if(Math.abs(e.clientX-x0)<5||Math.abs(e.clientX-x0)<Math.abs(e.clientY-y0))return;
-   spin.held=true;x=e.clientX;tm=e.timeStamp;
+   if(Math.abs(p.x-x0)<5||Math.abs(p.x-x0)<Math.abs(p.y-y0))return;
+   spin.held=true;x=p.x;tm=e.timeStamp;
    try{stage.setPointerCapture(id)}catch{}
    if(!spunBefore()){try{localStorage.setItem(SPUN,'1')}catch{}stage.querySelector('.spin-hint')?.remove()}
    return;
   }
-  const k=Math.PI*2/Math.max(240,stage.clientWidth*.85),d=(e.clientX-x)*k,dt=Math.max(8,e.timeStamp-tm)/1000;
-  spin.yaw+=d;spin.vel=spin.vel*.5+d/dt*.5;x=e.clientX;tm=e.timeStamp;
+  const k=Math.PI*2/Math.max(240,stage.clientWidth*.85),d=(p.x-x)*k,dt=Math.max(8,e.timeStamp-tm)/1000;
+  spin.yaw+=d;spin.vel=spin.vel*.5+d/dt*.5;x=p.x;tm=e.timeStamp;
  });
  const end=e=>{if(e.pointerId!==id)return;id=null;if(spin.held&&e.timeStamp-tm>90)spin.vel=0;if(spin.held)spin.idle=0;spin.held=false};
  stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
@@ -287,8 +288,8 @@ function aimCapsule(id,dt){
  if(cap.open){top=Math.max(top,cap.reach*2.1*.8+.33);wide=Math.max(wide,cap.reach)}
  wide+=sp*.55;top=Math.max(top,sp?h0+sp*.12:0);
  /* сверху и снизу поверх сцены лежат строки интерфейса: зверь держится в свободной части */
- const H=cap.h||290,free=Math.max(.45,1-(cap.padT+cap.padB)/H),low=.06;let mid=(top+low)/2,z=Math.max((top-low)/2/th*1.06/free+.35,wide/th/c.aspect*1.02+.5,3.3);const k=view.z?1-Math.exp(-dt*3):1;
- {const dy=Math.round((cap.padB-cap.padT)/2);if(cap.dy!==dy||cap.vw!==cap.w||cap.vh!==H){cap.dy=dy;cap.vw=cap.w;cap.vh=H;c.setViewOffset(cap.w,H,0,dy,cap.w,H)}}
+ const H=cap.h||290,free=Math.max(.45,1-(cap.padT+cap.padB)/H),low=.06;let mid=(top+low)/2,z=Math.max((top-low)/2/th*1.06/free+.35,wide/th/(c.aspect*(1-(cap.padR||0)/(cap.w||1)))*1.02+.5,3.3);const k=view.z?1-Math.exp(-dt*3):1;
+ {const dy=Math.round((cap.padB-cap.padT)/2),dx=Math.round((cap.padR||0)/2);if(cap.dy!==dy||cap.dx!==dx||cap.vw!==cap.w||cap.vh!==H){cap.dy=dy;cap.dx=dx;cap.vw=cap.w;cap.vh=H;c.setViewOffset(cap.w,H,dx,dy,cap.w,H)}}
  view.z+=(z-view.z)*k;view.y+=(mid-view.y)*k;
  c.position.set(0,view.y+view.z*.075,view.z);c.lookAt(0,view.y-.02,0);
 }
@@ -325,7 +326,7 @@ export function drawCapsule(id,t,donor,skin,lvl=0,star=0,mut=0,look=''){
  const el=r.domElement,w=el.clientWidth;if(!w)return;
  const h=el.clientHeight||w*290/360;
  sizeTo(el,w,h);setPlace();
- {const d=el.parentNode?.dataset||{};cap.w=w;cap.h=h;cap.padT=+d.top||0;cap.padB=+d.bottom||0}
+ {const d=el.parentNode?.dataset||{};cap.w=w;cap.h=h;cap.padT=+d.top||0;cap.padB=+d.bottom||0;cap.padR=+d.right||0}
  if(Math.abs(cap.camera.aspect-w/h)>.001){cap.camera.aspect=w/h;cap.camera.updateProjectionMatrix()}
  const full=heroReady(id,look),key=id+'|'+donor+'|'+skin+'|'+lvl+'|'+star+'|'+mut+'|'+look+'|'+assetKey(id,look);
  if(cap.key!==key){
@@ -440,7 +441,7 @@ export function mountArena(wrap,overlay){
  const el=r.domElement;
  wrap.insertBefore(el,overlay);
  const place=()=>{
-  const wr=wrap.getBoundingClientRect(),or=overlay.getBoundingClientRect();
+  const wr=rect(wrap),or=rect(overlay);
   el.style.cssText=`position:absolute;left:${or.left-wr.left}px;top:${or.top-wr.top}px;width:${or.width}px;height:${or.height}px;border-radius:13px;pointer-events:none`;
   sizeTo(el,or.width,or.height);
  };

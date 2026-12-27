@@ -1,5 +1,6 @@
 /* ============================================================
-   Экран объёмного боя: арена на весь экран, слева стик, справа кнопки.
+   Экран объёмного боя: арена на весь экран, слева стик, справа кнопки. Лёжа (16:9) и стоя одна и та же разметка,
+   места кнопок — в css/battle3d.css и css/wide.css.
    Стик появляется там, куда лёг палец. Короткий взмах — уклонение.
    Короткое касание земли — герой бежит туда сам в обход камней, касание врага — удар.
    Кнопки срабатывают от касания, а не от отпускания: так их можно
@@ -8,6 +9,7 @@
 import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
 import { S } from '../core/save.js';
+import { at, rect, shape } from '../core/shape.js';
 import { $ } from '../core/utils.js';
 import { use3D } from '../render3d/scenes.js';
 import { combatDodge } from '../battle/engine.js';
@@ -68,39 +70,58 @@ export function pad3D(){
  ${tip3()}
  </div>`;
 }
+const tapped=(a,v='')=>document.dispatchEvent(new CustomEvent('combat-tap',{detail:{a,v}}));
+/* палец лёг чуть мимо кнопки: берём ближайшую, если до её края меньше 13 точек */
+function nearKey(root,x,y){
+ let best=13,hit=null;
+ for(const k of root.querySelectorAll('.k3')){const r=rect(k),d=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)-r.width/2;if(d<best){best=d;hit=k}}
+ return hit;
+}
+let drop=null;
+/* экран повернулся посреди боя: пальцы уже не там, стик отпускаем */
+window.addEventListener?.('shape',()=>drop?.());
 export function bindPad(){
  const root=document.querySelector('.battle-screen.b3d'),stick=$('stick3');if(!root||!stick)return;
  S.tips3d=Math.min(5,Math.max(2,S.tips3d||0)+1);
- const knob=stick.firstElementChild,RAD=46;let hold=0,holdId=null,id=null,x0=0,y0=0,t0=0;
+ const knob=stick.firstElementChild,RAD=46,fingers=new Map();let hold=0,holdId=null,id=null;
  const put=(x,y)=>{if(battle?.space){battle.space.stick.x=x;battle.space.stick.y=y}};
  const show=(dx,dy)=>{knob.style.transform=`translate(${dx}px,${dy}px)`};
+ const letGo=()=>{id=null;put(0,0);show(0,0);stick.classList.remove('on');stick.style.left=stick.style.top=''};
+ drop=()=>{fingers.clear();clearInterval(hold);holdId=null;letGo()};
  root.addEventListener('pointerdown',e=>{
-  const k=e.target.closest?.('.k3,.slots3 [data-a]');
-  /* «Атаку» можно держать: удары идут сами, пока палец на кнопке */
-  if(k?.dataset.a==='attack'){clearInterval(hold);hold=setInterval(()=>{if(!k.isConnected)return clearInterval(hold);document.dispatchEvent(new CustomEvent('combat-tap',{detail:{a:'attack',v:'hold'}}))},110);holdId=e.pointerId}
-  if(k){e.preventDefault();if(!k.disabled)document.dispatchEvent(new CustomEvent('combat-tap',{detail:{a:k.dataset.a,v:k.dataset.v||''}}));k.classList.add('down');setTimeout(()=>k.classList.remove('down'),130);return}
-  if(id!==null||e.target.closest?.('[data-a]'))return;
-  id=e.pointerId;x0=e.clientX;y0=e.clientY;t0=e.timeStamp;$('tip3')?.classList.add('off');
-  const r=root.getBoundingClientRect();
-  stick.style.left=Math.max(58,Math.min(r.width-58,x0-r.left))+'px';stick.style.top=Math.max(120,Math.min(r.height-58,y0-r.top))+'px';stick.classList.add('on');show(0,0);
-  try{root.setPointerCapture(id)}catch{}
+  const p=at(e),r=rect(root),x=p.x-r.left,y=p.y-r.top;
+  let k=e.target.closest?.('.k3,.slots3 [data-a]');
+  if(!k&&e.target.closest?.('[data-a]'))return;
+  if(!k)k=nearKey(root,p.x,p.y);
+  if(k){
+   e.preventDefault();
+   /* «Атаку» можно держать: удары идут сами, пока палец на кнопке */
+   if(k.dataset.a==='attack'){clearInterval(hold);hold=setInterval(()=>{if(!k.isConnected)return clearInterval(hold);tapped('attack','hold')},110);holdId=e.pointerId}
+   if(!k.disabled)tapped(k.dataset.a,k.dataset.v||'');
+   k.classList.add('down');setTimeout(()=>k.classList.remove('down'),130);return;
+  }
+  /* стик живёт под левым пальцем. Лёжа правая половина — для кнопок: касание там бьёт, ведёт или уклоняет, но стик не забирает */
+  const lead=id===null&&(!shape.wide||x<r.width*.52);
+  fingers.set(e.pointerId,{x0:p.x,y0:p.y,t0:e.timeStamp,lead});
+  try{root.setPointerCapture(e.pointerId)}catch{}
+  if(!lead)return;
+  id=e.pointerId;$('tip3')?.classList.add('off');
+  stick.style.left=Math.max(62,Math.min(r.width-62,x))+'px';stick.style.top=Math.max(shape.wide?96:120,Math.min(r.height-62,y))+'px';stick.classList.add('on');show(0,0);
  });
  root.addEventListener('pointermove',e=>{
-  if(e.pointerId!==id)return;
-  let dx=e.clientX-x0,dy=e.clientY-y0;const l=Math.hypot(dx,dy);if(l>RAD){dx*=RAD/l;dy*=RAD/l}
+  if(e.pointerId!==id)return;const f=fingers.get(id);if(!f)return;
+  const p=at(e);let dx=p.x-f.x0,dy=p.y-f.y0;const l=Math.hypot(dx,dy);if(l>RAD){dx*=RAD/l;dy*=RAD/l}
   show(dx,dy);const k=Math.min(1,l/RAD);put(k<.16?0:dx/RAD,k<.16?0:-dy/RAD);
  });
  const end=e=>{
   if(e.pointerId===holdId){clearInterval(hold);holdId=null}
-  if(e.pointerId!==id)return;id=null;
-  const dx=e.clientX-x0,dy=e.clientY-y0;
-  if(e.type==='pointerup'&&e.timeStamp-t0<230&&Math.hypot(dx,dy)>26)combatDodge(dx,-dy);     /* взмах */
-  else if(e.type==='pointerup'&&e.timeStamp-t0<260&&Math.hypot(dx,dy)<12&&battle?.space&&!battle.ended){
-   const q=pointAt(e.clientX,e.clientY);
-   if(q?.foe)document.dispatchEvent(new CustomEvent('combat-tap',{detail:{a:'attack',v:''}}));
-   else if(q)goTo(q.x,q.z);
+  const f=fingers.get(e.pointerId);if(!f)return;fingers.delete(e.pointerId);
+  const p=at(e),dx=p.x-f.x0,dy=p.y-f.y0,l=Math.hypot(dx,dy),dt=e.timeStamp-f.t0;
+  if(e.type==='pointerup'&&battle?.space&&!battle.ended){
+   if(dt<230&&l>26)combatDodge(dx,-dy);     /* взмах */
+   else if(dt<260&&l<12){const q=pointAt(p.x,p.y);if(q?.foe)tapped('attack');else if(q)goTo(q.x,q.z)}
   }
-  put(0,0);show(0,0);stick.classList.remove('on');stick.style.left=stick.style.top='';
+  if(e.pointerId===id)letGo();
  };
  root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
  /* обычный click у этих кнопок гасим: они уже сработали от касания */

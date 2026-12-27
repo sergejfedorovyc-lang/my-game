@@ -1,3 +1,4 @@
+import { FRAME, HERO_KEYS, pic } from './pics.js';
 import { armor, claws, curve, ellipse, eye, feather, fur, glow, gradient, metal, scar, shape } from './primitives.js';
 import { clamp } from '../core/utils.js';
 import { C, G, R } from '../data/colors.js';
@@ -395,6 +396,21 @@ export function fighter(c,id,x,y,scale,t,options={}){
   flip=false,donor=-1,power=false,hit=0,action=0,dead=false,
   focus=0,wind=0,vel=0,skin=0
  }=options;
+ /* готовая картинка героя вместо рисованной фигуры: без видеокарты игра показывает тех же зверей, что и в 3D */
+ const im=pic(id,true);
+ if(im){
+  const F=FRAME[HERO_KEYS[id]],k=F.side*97*scale,dir=flip?-1:1;
+  c.save();c.translate(x,y);
+  if(power){glow(c,0,-70*scale,95*scale,C)}
+  ellipse(c,0,0,62*scale,8*scale,'#0009');
+  c.scale(dir*(1+action*.05),1+Math.sin(t*3)*.008-hit*.05);
+  c.rotate(dead?-1.2:action*.12-wind*.10-hit*.08+clamp(vel*.0006,-.1,.1));
+  c.translate(action*14*scale-wind*8*scale,0);
+  const px=-F.at[0]*k,py=-(1-F.at[1])*k;
+  c.drawImage(im,px,py,k,k);
+  if(hit>.02){c.globalAlpha=Math.min(.6,hit*.6);c.globalCompositeOperation='lighter';c.drawImage(im,px,py,k,k)}
+  c.restore();return;
+ }
  let accent=power?C:donor>=0?HEROES[donor].color:HEROES[id].color;
  if(skin===1)accent='#ff8a5c';
 

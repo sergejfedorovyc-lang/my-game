@@ -13,12 +13,13 @@ import { C, G, R, Y } from '../data/colors.js';
 import { RING, wrapAng, yawOf } from '../battle/space.js';
 import { battle } from '../ui/state.js';
 import { keepMoves } from './moves.js';
-import { ASSETS, animateHero, buildHero, clearDebris, damageHero, disposeHero, updateDebris } from './models.js';
-import { settle } from './quality.js';
-import { FX_BURST, adapt, footShadow, getRenderer, glowMat, metalMat, sizeTo, studioEnv, use3D } from './scenes.js';
+import { overlayOpen } from '../ui/dom.js';
+import { animateHero, assetKey, buildHero, clearDebris, damageHero, disposeHero, updateDebris } from './models.js';
+import { due, settle } from './quality.js';
+import { FX_BURST, adapt, footShadow, getRenderer, glOn, glowMat, metalMat, onGL, pin, readyHero, rehearse, sizeTo, use3D, useEnv } from './scenes.js';
 
 const TAU=Math.PI*2,SIZE=.88,TILT=.72;      /* TILT: камера сбоку от линии боя, чтобы свой герой не закрывал врага */
-const a3={scene:null,cam:new THREE.PerspectiveCamera(50,.6,.1,40),holders:{},models:{},keys:{},prev:{},W:360,H:640,yaw:0,look:new THREE.Vector3(),init:false,cine:0,end:0};
+const a3={scene:null,cam:new THREE.PerspectiveCamera(50,.6,.1,40),holders:{},models:{},keys:{},next:{},prev:{},ready:{},drawn:true,W:360,H:640,yaw:0,look:new THREE.Vector3(),init:false,cine:0,end:0};
 const v1=new THREE.Vector3(),v2=new THREE.Vector3(),m4=new THREE.Matrix4(),qq=new THREE.Quaternion(),vs=new THREE.Vector3(),col=new THREE.Color();
 
 /* ---------- арена ---------- */
@@ -45,13 +46,15 @@ function plates(kind){
 }
 /* карта высот → карта наклонов */
 function relief(c,k){
- const W=c.width,s=c.getContext('2d').getImageData(0,0,W,W).data,o=document.createElement('canvas');o.width=o.height=W;const x=o.getContext('2d'),im=x.createImageData(W,W),d=im.data,h=(i,j)=>s[(((j+W)%W)*W+(i+W)%W)*4];
- for(let j=0;j<W;j++)for(let i=0;i<W;i++){const a=(h(i-1,j)-h(i+1,j))*k,b=(h(i,j+1)-h(i,j-1))*k,l=1/Math.sqrt(a*a+b*b+1),q=(j*W+i)*4;d[q]=(a*l*.5+.5)*255;d[q+1]=(b*l*.5+.5)*255;d[q+2]=(l*.5+.5)*255;d[q+3]=255}
+ const W=c.width,s=c.getContext('2d').getImageData(0,0,W,W).data,o=document.createElement('canvas');o.width=o.height=W;const x=o.getContext('2d'),im=x.createImageData(W,W),d=im.data,H=new Float32Array(W*W);
+ for(let i=0;i<H.length;i++)H[i]=s[i*4];
+ for(let j=0;j<W;j++){const up=((j+W-1)%W)*W,dn=((j+1)%W)*W,y=j*W;for(let i=0;i<W;i++){const a=(H[y+(i+W-1)%W]-H[y+(i+1)%W])*k,b=(H[dn+i]-H[up+i])*k,l=1/Math.sqrt(a*a+b*b+1),q=(y+i)*4;d[q]=(a*l*.5+.5)*255;d[q+1]=(b*l*.5+.5)*255;d[q+2]=(l*.5+.5)*255;d[q+3]=255}}
  x.putImageData(im,0,0);return o;
 }
-function floorMesh(){
+function* floorMesh(){
  const tex=(c,srgb)=>{const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.setScalar(20/TILE/2);t.anisotropy=8;return t};
- const m=new THREE.Mesh(new THREE.CircleGeometry(10,72),new THREE.MeshStandardMaterial({map:tex(plates('c'),true),normalMap:tex(relief(plates('h'),.02)),roughnessMap:tex(plates('r')),roughness:1,metalness:.45,envMapIntensity:.55}));
+ const c=plates('c');yield;const h=plates('h');yield;const n=relief(h,.02);yield;const q=plates('r');yield;
+ const m=new THREE.Mesh(new THREE.CircleGeometry(10,72),new THREE.MeshStandardMaterial({map:tex(c,true),normalMap:tex(n),roughnessMap:tex(q),roughness:1,metalness:.45,envMapIntensity:.55}));
  m.rotation.x=-Math.PI/2;m.receiveShadow=true;return m;
 }
 /* разметка арены отдельными тонкими кольцами: чёткая с любого расстояния */
@@ -85,8 +88,11 @@ function wallTexture(){
  }
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.repeat.set(6,1);return t;
 }
-function build(){
- const s=a3.scene=new THREE.Scene();
+/* Арена собирается по шагам: в спокойной капсуле — понемногу между кадрами (prepareArena), а если бой начался раньше — сразу целиком */
+let plan=null;
+function build(){if(!plan)plan=steps();while(!plan.next().done);plan=null}
+function* steps(){
+ const s=new THREE.Scene();
  s.background=new THREE.Color(0x06090b);s.fog=new THREE.Fog(0x070b0e,10,24);
  s.add(new THREE.HemisphereLight(0xdfeaf1,0x2b2825,.6));
  const key=a3.key=new THREE.DirectionalLight(0xfff7ee,2.35);key.position.set(2.5,7,3.5);
@@ -95,7 +101,7 @@ function build(){
  s.add(key,key.target);
  /* цветные огни позади бойцов ходят вместе с камерой: обводят силуэт, а шкура остаётся в своём цвете */
  a3.rimA=new THREE.PointLight(0x7dffb0,5,7,1.6);a3.rimB=new THREE.PointLight(0xffa585,4.5,7,1.6);s.add(a3.rimA,a3.rimB);
- s.add(floorMesh());marks(s);
+ s.add(yield* floorMesh());marks(s);yield;
  a3.blobs=[footShadow(1.15),footShadow(1.15)];for(const m of a3.blobs){m.position.y=.012;s.add(m)}
  const wall=new THREE.Mesh(new THREE.CylinderGeometry(12,12,7,48,1,true),new THREE.MeshBasicMaterial({map:wallTexture(),side:THREE.BackSide}));
  wall.position.y=3.5;s.add(wall);
@@ -104,6 +110,7 @@ function build(){
  for(const [r,y,c,i] of [[RING+.42,.02,0x45e36a,1.8],[11.85,5.3,0x45e36a,1.6],[4.6,6.8,0xdff3ff,2.2]]){
   const m=new THREE.Mesh(new THREE.TorusGeometry(r,.035,6,96),glowMat(c,i));m.rotation.x=Math.PI/2;m.position.y=y;s.add(m);
  }
+ yield;
  /* колбы по кругу: одна форма на все, чтобы телефон рисовал их за несколько вызовов */
  const N=12,inst=(geo,mat,f)=>{const m=new THREE.InstancedMesh(geo,mat,N);for(let i=0;i<N;i++){const a=(i+.5)*TAU/N;f(m,i,a)}m.instanceMatrix.needsUpdate=true;s.add(m);return m};
  const put=(y,r=10.4)=>(m,i,a)=>m.setMatrixAt(i,m4.compose(v1.set(Math.cos(a)*r,y,Math.sin(a)*r),qq.identity(),vs.set(1,1,1)));
@@ -117,8 +124,9 @@ function build(){
  const dc=document.createElement('canvas');dc.width=dc.height=32;{const q=dc.getContext('2d'),g=q.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'#fff');g.addColorStop(1,'#fff0');q.fillStyle=g;q.fillRect(0,0,32,32)}
  const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(pos,3));
  a3.dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0xa8ead6,size:.05,map:new THREE.CanvasTexture(dc),transparent:true,opacity:.5,depthWrite:false}));s.add(a3.dust);
- s.environment=studioEnv(getRenderer());s.environmentIntensity=.8;
+ useEnv(s);s.environmentIntensity=.8;yield;
  buildZones(s);buildSwipes(s);buildSparks(s);
+ a3.scene=s;
 }
 
 /* ---------- опасная зона: контур и заливка, которая дорастает к моменту удара ---------- */
@@ -211,7 +219,7 @@ export function mountArena3D(wrap,overlay){
  const r=use3D()?getRenderer():null;
  if(r){
   if(!a3.scene)build();
-  a3.gl=true;clearDebris(a3.scene);freeHeroes();
+  a3.gl=true;clearDebris(a3.scene);freeHeroes(true);
   for(const d of sparks)d.life=0;for(const q of swipes){q.life=0;q.m.visible=false}
   r.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;border-radius:0;pointer-events:none';
   wrap.insertBefore(r.domElement,overlay);
@@ -221,8 +229,47 @@ export function mountArena3D(wrap,overlay){
  if(typeof ResizeObserver==='function'){ro=new ResizeObserver(place);ro.observe(wrap)}
  return a3.gl;
 }
-function freeHeroes(){for(const k of Object.keys(a3.models)){a3.scene.remove(a3.holders[k]);disposeHero(a3.models[k]);delete a3.models[k];delete a3.holders[k];delete a3.keys[k]}}
+const drop=q=>{if(q){a3.scene.remove(q.h);disposeHero(q.m)}};
+function freeHeroes(keep){
+ for(const k of Object.keys(a3.models)){a3.scene.remove(a3.holders[k]);disposeHero(a3.models[k]);delete a3.models[k];delete a3.holders[k]}
+ for(const k in a3.next)drop(a3.next[k]);a3.next={};a3.keys={};
+ if(!keep){for(const k in a3.ready)drop(a3.ready[k]);a3.ready={}}
+}
 export function unmountArena3D(){ro?.disconnect();ro=null;if(a3.scene){clearDebris(a3.scene);freeHeroes()}}
+/* боец в сцене: держатель (место и наклон) и сама модель; пока шейдеры собираются, он невидим */
+const keyOf=(f,skins)=>f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+(f.mut||0)+'|'+(f.look||'')+'|'+assetKey(f.id,f.look);
+function make(f,skins,card=false){
+ const h=new THREE.Group(),m=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor,lvl:f.lvl||0,star:f.star||0,mut:f.mut||0,look:f.look||'',card});
+ m.scale.setScalar(SIZE);h.rotation.order='YXZ';h.add(m);h.visible=false;a3.scene.add(h);
+ const q={h,m,ok:!!m.userData.rig.card};
+ if(!q.ok)readyHero(m,a3.scene,a3.cam).then(()=>{q.ok=true});
+ return q;
+}
+function put(slot,q){
+ const was=a3.models[slot];if(was){a3.scene.remove(a3.holders[slot]);keepMoves(was,q.m);disposeHero(was)}
+ q.h.visible=true;a3.models[slot]=q.m;a3.holders[slot]=q.h;settle();
+}
+/* Заранее, пока игрок смотрит на капсулу: собрать арену, шейдеры и обоих бойцов. Тогда бой открывается без рывка. */
+let preparing=false;
+onGL(ok=>{if(ok)a3.warm=a3.tried=false});
+const breath=()=>new Promise(r=>setTimeout(r,30));
+export async function prepareArena(p,e,skins,free){
+ if(preparing||!glOn()||battle)return;preparing=true;
+ try{
+  while(!a3.scene){if(!free())return;if(!plan)plan=steps();if(plan.next().done)plan=null;await breath()}
+  if(!a3.warm){a3.warm=true;await readyHero(a3.scene,a3.scene,a3.cam);a3.scene.userData.gone=false}
+  for(const [slot,f] of [['p',p],['e',e]]){
+   const key=keyOf(f,skins),q=a3.ready[slot];if(q?.key===key)continue;
+   if(!free()||battle)return;
+   if(q){drop(q);delete a3.ready[slot]}
+   const n=make(f,skins);n.key=key;a3.ready[slot]=n;while(!n.ok&&!battle)await breath();
+  }
+  if(!battle&&free()&&!a3.tried){
+   a3.tried=true;const hs=Object.values(a3.ready).map(q=>q.h);for(const h of hs)h.visible=true;
+   a3.cam.position.set(4,3,4);a3.cam.lookAt(0,.6,0);rehearse(a3.scene,a3.cam,a3.key,1);for(const h of hs)h.visible=false;
+  }
+ }catch{}finally{preparing=false}
+}
 /* кнопки закрывают низ экрана, поэтому бойцов держим выше середины */
 function frameCam(w,h){
  const c=a3.cam;c.aspect=w/h;c.fov=w/h<.8?50:42;
@@ -273,18 +320,21 @@ function shieldFor(k){
  return shields[k];
 }
 export function drawArena3D(b,t,skins){
+ const fps=b.ended||overlayOpen?30:60;a3.drawn=due(1,fps);if(!a3.drawn)return;                 /* экраны на 120 Гц и окно поверх боя: лишних кадров не рисуем */
  const dt=a3.lastT?Math.min(.05,Math.max(0,t-a3.lastT)):0;a3.lastT=t;
  moveCamera(b,dt,t);
- const r=a3.gl?getRenderer():null;
+ const r=a3.gl&&glOn()?getRenderer():null;
  if(!r||!r.domElement.isConnected){b.gl=false;b.space.hits.length=0;return}
  for(const [slot,f,o] of [['p',b.p,b.e],['e',b.e,b.p]]){
-  const key=f.id+'|'+f.donor+'|'+(skins[f.id]||0)+'|'+(f.lvl||0)+'|'+(f.star||0)+'|'+(f.mut||0)+'|'+(f.look||'')+'|'+ASSETS.rev;
+  const key=keyOf(f,skins);
   if(a3.keys[slot]!==key){
-   const was=a3.models[slot];if(was)a3.scene.remove(a3.holders[slot]);
-   const h=new THREE.Group(),m=buildHero(f.id,{skin:f.player?(skins[f.id]||0):0,donor:f.donor,lvl:f.lvl||0,star:f.star||0,mut:f.mut||0,look:f.look||''});
-   keepMoves(was,m);if(was)disposeHero(was);m.scale.setScalar(SIZE);h.rotation.order='YXZ';h.add(m);a3.scene.add(h);
-   a3.models[slot]=m;a3.holders[slot]=h;a3.keys[slot]=key;settle();
+   a3.keys[slot]=key;drop(a3.next[slot]);delete a3.next[slot];
+   const q=a3.ready[slot]?.key===key?a3.ready[slot]:null;if(a3.ready[slot]&&!q)drop(a3.ready[slot]);delete a3.ready[slot];
+   a3.next[slot]=q||make(f,skins);
   }
+  const nx=a3.next[slot];
+  if(nx?.ok){put(slot,nx);delete a3.next[slot]}
+  else if(nx&&!a3.models[slot])put(slot,make(f,skins,true));      /* файл или шейдеры ещё в пути: на месте бойца его картинка */
   const m=a3.models[slot],h=a3.holders[slot],pv=a3.prev[slot]||(a3.prev[slot]={lx:0,lz:0,act:0});
   const c=Math.cos(f.yaw),s=-Math.sin(f.yaw),fwd=f.mvx*c+f.mvz*s,side=-f.mvx*s+f.mvz*c,speed=Math.hypot(f.mvx,f.mvz);
   /* корпус наклоняется туда, куда боец бежит */
@@ -292,6 +342,7 @@ export function drawArena3D(b,t,skins){
   const act=(f.action||0)/.24;pv.out=b.ended?(pv.out||0)+dt:0;                  /* бой кончился: вспышка удара гаснет, а не застывает */
   h.position.set(f.px+c*Math.sin(act*Math.PI)*.1,f.py,f.pz+s*Math.sin(act*Math.PI)*.1);
   h.rotation.set(f.hp>0?pv.lx:0,f.yaw,f.hp>0?pv.lz:0);
+  if(m.userData.rig.card){const e=a3.cam.matrixWorld.elements;m.userData.rig.flip=c*e[0]+s*e[2]<0}
   const heavy=f===b.e&&b.telegraph>0?clamp(1-b.telegraph/(b.space.zone?.total||.82),.05,1):f.rush?.arc?.8:0;
   animateHero(m,{t:t+f.id*.5,heavy,roll:!!f.roll?.dodge,won:f.hp>0&&o.hp<=0,intro:b.time<1.15&&speed<.3&&act<=0&&!heavy,flip:false,action:act,wind:f.pre>0?f.pre:0,hit:(f.hit||0)/.24*.36*Math.max(0,1-(pv.out||0)*3),
    dead:f.hp<=0,stun:f.stun,power:f.mutated>0||(f.charged&&f.player),vel:b.hitstop>0||b.ended?0:Math.min(90,speed*32),adr:f.adr,echo:f.fx?.includes('echo'),ultFx:f.fx?.some(x=>x.startsWith('ult')),bar:f.bar>=1});
@@ -322,12 +373,12 @@ export function drawArena3D(b,t,skins){
  a3.dust.rotation.y=t*.03;
  updateDebris(dt,0);stepSparks(dt);
  a3.blobs.forEach((m,i)=>{const f=i?b.e:b.p,k=1/(1+f.py*1.6);m.position.set(f.px,.012,f.pz);m.rotation.z=f.yaw;m.scale.set(1.9*k,1.15*k,1);m.material.opacity=.7*k});
- adapt(r,1,a3.key);r.render(a3.scene,a3.cam);
+ adapt(r,1,a3.key,fps);r.render(a3.scene,a3.cam);pin();
 }
 
 /* ---------- 2D-слой: числа, предупреждения ---------- */
 export function overlay3D(c,t){
- const b=battle;if(!b)return;
+ const b=battle;if(!b||!a3.drawn)return;
  const W=a3.W,H=a3.H;c.clearRect(0,0,W,H);c.textAlign='center';
  if(!b.gl)flatView(c,b,t);
  const head=f=>spot(f.px,2.05+f.py,f.pz);                  /* враг в замахе встаёт на задние лапы: знак держим над ним */

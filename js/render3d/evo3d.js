@@ -12,16 +12,19 @@
    ============================================================ */
 import * as THREE from '../vendor/three.module.min.js';
 import { ASSETS } from './models.js';
-import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
+import { loadGLB } from './glb.js';
 import { clone as skeletonClone } from '../vendor/addons/SkeletonUtils.js';
 import { TINT, GLOWS, MEAN } from './evotint.js';
 
 const FILE={};
 for(const k of ['goose','capy','owl','wolverine','raccoon','badger','opossum','hamster'])FILE[k]='models/'+k+'_evo.glb';
 const KIT={},WAIT={};
+export const evoReady=k=>!!KIT[k];
+/* героя больше нет на экране: детали уходят из видеопамяти, в обычной остаются и вернутся сами */
+export const evoCool=k=>{for(const e of KIT[k]?.meshes||[]){e.geo.dispose();for(const q in e.cache||{})e.cache[q].dispose?.()}};
 export function evoAsset(k){
  if(!FILE[k])return Promise.resolve(false);
- return WAIT[k]||(WAIT[k]=new Promise(res=>new GLTFLoader().load(FILE[k],g=>{
+ return WAIT[k]||(WAIT[k]=loadGLB(FILE[k]).then(g=>{
   const meshes=[],heads={};let meta={};
   g.scene.updateMatrixWorld(true);
   for(const o of g.scene.children){
@@ -29,8 +32,8 @@ export function evoAsset(k){
    else if(/^hhead\d_rig$/.test(o.name))heads[o.name.slice(0,6)]=o;
    else if(o.isMesh){const [mut,bone,mat,tag]=o.name.split('__');meshes.push({mut,bone,mat:mat.replace(/_?\d+$/,''),tag:(tag||'').replace(/_\d+$/,''),geo:unpack(o)})}
   }
-  KIT[k]={meshes,heads,meta};ASSETS.rev++;res(true);
- },undefined,()=>res(false))));
+  KIT[k]={meshes,heads,meta};ASSETS.rev++;g.parser=null;return true;
+ }).catch(()=>{delete WAIT[k];return false}));
 }
 
 /* новые файлы хранят координаты короткими числами: место и масштаб лежат в узле */

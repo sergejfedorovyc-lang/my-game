@@ -16,9 +16,10 @@ import { addGear, gearList } from './gear.js';
 import { cutParts, bareSkin, openWings, tintWings } from './strip.js';
 import { movesFrame, movesPre } from './moves.js';
 import { SMALL_TEX } from './quality.js';
-import { attachEvo, evoAsset, evoDispose, evoFrame, evoPre, evoSkip, evoTint } from './evo3d.js';
-import { attachGenes, geneAsset, geneDispose, geneFrame, geneTint, hasGenes, onlyEvo } from './gene3d.js';
-import { GLTFLoader } from '../vendor/addons/GLTFLoader.js';
+import { FRAME, HERO_KEYS, pic } from '../art/pics.js';
+import { loadGLB } from './glb.js';
+import { attachEvo, evoAsset, evoCool, evoDispose, evoFrame, evoPre, evoReady, evoSkip, evoTint } from './evo3d.js';
+import { attachGenes, geneAsset, geneDispose, geneFrame, geneReady, geneTint, hasGenes, onlyEvo } from './gene3d.js';
 import { clone as skeletonClone } from '../vendor/addons/SkeletonUtils.js';
 export { gearList };
 
@@ -219,10 +220,10 @@ function skeleton(rig,parent,len,height){
 
 /* ---------- готовые модели (собраны в Blender из моделей пользователя) ----------
    Гусь — из Meshy, капибара — из TRELLIS.2: облегчены, со скелетом и анимациями.
-   Пока файл не загрузился (или с ?goose=code / ?capy=code в адресе), рисуется герой из кода. */
+   Пока файл не загрузился, на месте героя его готовая картинка (buildCard). Герой из кода — только по ?goose=code. */
 export const ASSETS={rev:0,goose:null,capy:null,owl:null,wolverine:null,raccoon:null,badger:null,opossum:null,hamster:null,failed:false};
 /* какой готовый файл у какого героя (по номеру героя) */
-export const HERO_GLB=['goose','capy','owl','wolverine','raccoon','badger','opossum','hamster'];
+export const HERO_GLB=HERO_KEYS;
 /* модели из Rodin собраны одним скриптом: точки для снаряжения лежат в самом файле (sock_body.gear) */
 const AUTO={arms:[],legs:['sock_leg_FR','sock_leg_FL','sock_leg_BR','sock_leg_BL'],tail:'sock_tail',lids:true,auto:true,
  parts:[['tail_tip',.3]],sk:[.8,.45],wound:.16};
@@ -249,37 +250,82 @@ const glbFile={goose:q=>/[?&]goose=blender\b/.test(q)?'models/goose.glb':'models
 const fileOf=(k,q)=>glbFile[k]?glbFile[k](q):'models/'+k+'.glb';
 /* раскрытые крылья гуся и совы: маленький файл, приходит вместе с моделью */
 let WINGS=null,WINGW=null;
-const wingAsset=()=>WINGW||(WINGW=new Promise(res=>new GLTFLoader().load('models/wings.glb',g=>{
- const w={goose:{},owl:{}};g.scene.traverse(o=>{if(o.isMesh){const [id,n]=o.name.split('__');w[id==='a0'?'goose':'owl'][n]=o.geometry}});WINGS=w;res(true);
-},undefined,()=>{WINGW=null;res(false)})));
+const wingAsset=()=>WINGW||(WINGW=loadGLB('models/wings.glb').then(g=>{
+ const w={goose:{},owl:{}};g.scene.traverse(o=>{if(o.isMesh){const [id,n]=o.name.split('__');w[id==='a0'?'goose':'owl'][n]=o.geometry}});WINGS=w;return true;
+}).catch(()=>{WINGW=null;return false}));
 /* модели грузятся по одной, когда герой впервые нужен на экране: на слабом телефоне
-   не приходится сразу качать все восемь файлов. Пока файл грузится, виден герой из кода. */
-const PENDING={};let QUEUE=Promise.resolve();
-export function ensureAsset(k){
- if(!k||ASSETS[k]||PENDING[k])return PENDING[k]||Promise.resolve(!!ASSETS[k]);
- const q=typeof location!=='undefined'?location.search:'';
- if(new RegExp('[?&]'+k+'=code\\b').test(q))return Promise.resolve(false);
- /* по одному файлу за раз, в порядке, в каком герои понадобились */
- PENDING[k]=QUEUE=QUEUE.then(()=>k==='goose'||k==='owl'?wingAsset():0).then(()=>new Promise(res=>new GLTFLoader().load(fileOf(k,q),g=>{if(SMALL_TEX)shrink(g);ASSETS[k]=g;ASSETS.rev++;res(true)},undefined,()=>{ASSETS.failed=true;res(false)})));
- return PENDING[k];
+   не приходится сразу качать все восемь файлов. Тот, кого ждёт игрок (now), идёт без очереди. */
+const PENDING={},LINE=[];let busy=false;
+const codeOnly=k=>typeof location!=='undefined'&&new RegExp('[?&]'+k+'=code\\b').test(location.search);
+function pump(){
+ if(busy||!LINE.length)return;busy=true;
+ const j=LINE.shift();j.run().catch(()=>false).then(ok=>{delete PENDING[j.k];busy=false;j.res(ok);pump()});
 }
-/* картинки шкуры героя занимают около 50 МБ видеопамяти. Держим их только у тех, кто на экране, и у одного запасного:
-   остальные освобождаем, видеокарта возьмёт их снова, когда герой понадобится. */
-const LIVE={},IDLE=[],SKIN=['map','normalMap','roughnessMap','aoMap'];
-const skinOf=g=>{const q=new Set();g?.scene.traverse(o=>{if(o.isMesh&&o.material.userData.hq)for(const k of SKIN)if(o.material[k])q.add(o.material[k])});return q};
+export function ensureAsset(k,now=false){
+ if(!k||ASSETS[k])return Promise.resolve(!!ASSETS[k]);
+ if(PENDING[k]){if(now){const i=LINE.findIndex(j=>j.k===k);if(i>0)LINE.unshift(LINE.splice(i,1)[0])}return PENDING[k]}
+ if(codeOnly(k))return Promise.resolve(false);
+ PENDING[k]=new Promise(res=>{
+  const job={k,res,run:async()=>{
+   if(COLD[k]){await warmUp(COLD[k]);ASSETS[k]=COLD[k];delete COLD[k];ASSETS.rev++;return true}
+   try{
+    const q=typeof location!=='undefined'?location.search:'',[g]=await Promise.all([loadGLB(fileOf(k,q)),k==='goose'||k==='owl'?wingAsset():0]);
+    await unpackPics(g);ASSETS[k]=g;ASSETS.rev++;return true;
+   }catch{ASSETS.failed=true;return false}
+  }};
+  now?LINE.unshift(job):LINE.push(job);
+ });
+ pump();return PENDING[k];
+}
+/* готово ли всё, из чего собирается герой: ключ меняется, только когда пришёл ЕГО файл, поэтому
+   загрузка чужих моделей не пересобирает героя на экране */
+export const assetKey=(id,look='')=>{const k=HERO_GLB[id];return (ASSETS[k]?1:0)+(onlyEvo(look)&&evoReady(k)?2:0)+(hasGenes(look)&&geneReady()?4:0)};
+export const heroReady=(id,look='')=>{const k=HERO_GLB[id];return !!ASSETS[k]&&(!onlyEvo(look)||evoReady(k))&&(!hasGenes(look)||geneReady())};
+export const heroFile=id=>fileOf(HERO_GLB[id],typeof location!=='undefined'?location.search:'');
+
+/* ---------- память ----------
+   Развёрнутые картинки шкуры одного героя — около 37 МБ обычной памяти и 50 МБ видеопамяти. Держим их только у тех,
+   кто на экране, и у одного запасного. У остальных остаётся сжатый файл картинки (1–2 МБ): когда герой снова понадобится,
+   картинка разворачивается за доли секунды, из сети ничего не качается. */
+const LIVE={},IDLE=[],COLD={},SKIN=['map','normalMap','roughnessMap','aoMap'];
+const skinTex=g=>{const q=new Set();g?.scene.traverse(o=>{if(o.isMesh&&o.material.userData.hq)for(const k of SKIN)if(o.material[k])q.add(o.material[k])});return q};
 function hold(k){LIVE[k]=(LIVE[k]||0)+1;const i=IDLE.indexOf(k);if(i>=0)IDLE.splice(i,1)}
 function release(k){
  if(!LIVE[k]||--LIVE[k])return;IDLE.push(k);
- while(IDLE.length>1)for(const t of skinOf(ASSETS[IDLE.shift()]))t.dispose();
+ while(IDLE.length>1)coolDown(IDLE.shift());
 }
-/* на телефонах с малой памятью картинки шкуры вдвое мельче */
-function shrink(g){
- for(const t of skinOf(g)){const i=t.image;if(!i||i.width<2048)continue;
-  try{const c=document.createElement('canvas');c.width=i.width/2;c.height=i.height/2;c.getContext('2d').drawImage(i,0,0,c.width,c.height);i.close?.();t.source=new THREE.Source(c);t.needsUpdate=true}catch{}}
+const bitmap=(blob,small)=>createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none',...(small?{resizeWidth:1024,resizeHeight:1024,resizeQuality:'high'}:{})});
+/* запомнить сжатые картинки и отпустить сам файл .glb (он больше не нужен) */
+async function unpackPics(g){
+ const P=g.parser,J=P?.json,list=[];
+ try{
+  const bySrc=new Map();for(const t of skinTex(g)){if(!bySrc.has(t.source))bySrc.set(t.source,[]);bySrc.get(t.source).push(t)}
+  for(const [src,tex] of bySrc){
+   const n=tex.map(t=>P.associations.get(t)?.textures).find(v=>v!=null),im=J.images[J.textures[n]?.source];if(!im||im.bufferView==null)continue;
+   const e={src,tex,blob:new Blob([await P.getDependency('bufferView',im.bufferView)],{type:im.mimeType}),bmp:typeof ImageBitmap==='function'&&src.data instanceof ImageBitmap};
+   if(SMALL_TEX&&src.data?.width>=2048){
+    e.small=true;
+    if(e.bmp){const b=await bitmap(e.blob,true);src.data.close();src.data=b}
+    else{const c=document.createElement('canvas');c.width=src.data.width/2;c.height=src.data.height/2;c.getContext('2d').drawImage(src.data,0,0,c.width,c.height);src.data=c}
+    src.needsUpdate=true;for(const t of tex)t.needsUpdate=true;
+   }
+   list.push(e);
+  }
+ }catch{}
+ g.pics=list;try{P.cache?.removeAll()}catch{}g.parser=null;
 }
+function coolDown(k){
+ const g=ASSETS[k];if(!g)return;
+ for(const t of skinTex(g))t.dispose();
+ g.scene.traverse(o=>o.geometry?.dispose());evoCool(k);
+ if(!g.pics?.length||!g.pics.every(e=>e.bmp)||PENDING[k])return;
+ for(const e of g.pics)e.src.data.close();
+ COLD[k]=g;ASSETS[k]=null;
+}
+async function warmUp(g){await Promise.all(g.pics.map(async e=>{e.src.data=await bitmap(e.blob,e.small);e.src.needsUpdate=true;for(const t of e.tex)t.needsUpdate=true}))}
 export function loadAssets(ids){
  const keys=ids?ids.map(i=>HERO_GLB[i]):HERO_GLB;
- return Promise.all(keys.map(ensureAsset)).then(r=>r.some(Boolean));
+ return Promise.all(keys.map(k=>ensureAsset(k,true))).then(r=>r.some(Boolean));
 }
 function buildGLB(rig,key){
  const g=ASSETS[key],cfg=GLB[key],scene=skeletonClone(g.scene);
@@ -297,7 +343,9 @@ function buildGLB(rig,key){
  const swap={goose_body:['feather','#f4f2ec',.28],feather_white:['feather','#f1efe9',.18],feather_grey:['feather','#cfd2d4',.18]};
  scene.traverse(o=>{
   if(!o.isMesh)return;
-  o.castShadow=true;o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;
+  o.castShadow=true;o.receiveShadow=true;
+  /* шар для сортировки задаём сами: иначе three считает его по всем вершинам скелета, это заметный рывок на телефоне */
+  if(o.isSkinnedMesh){o.frustumCulled=false;o.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.8,0),2)}
   const m0=o.material,sw=swap[m0.name];
   if(sw){const m=mat(sw[0],sw[1]).clone();m.normalScale.set(sw[2],sw[2]);m.name=m0.name;o.material=m}
   /* шкура, рельеф, мокрый блеск глаз и мягкие тени в складках лежат в самом файле; тёмным зверям чуть больше отражённого света */
@@ -371,8 +419,16 @@ function skinColor(hex,skin){
  return '#'+c.getHexString();
 }
 
+/* скины «Дикий» и «Токсичный»: оттенок поверх своей шкуры, рисунок и рельеф остаются (раньше скин менял только героя из кода, и покупка была не видна) */
+const SKIN_TINT=[null,new THREE.Color(.66,.51,.36),new THREE.Color(.72,1.02,.52)];
+
+/* Тени рисует один простой материал без картинки. Штатный материал three.js читал ради тени всю шкуру (2048×2048), а после
+   смены героя держался за картинку прежнего и снова отправлял её в видеопамять. */
+const DEPTH=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});DEPTH.userData.shared=true;
+for(const k of ['map','alphaMap'])Object.defineProperty(DEPTH,k,{get:()=>null,set(){}});
+
 /* ---------- сборка ---------- */
-export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look=''}={}){
+export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look='',card=false}={}){
  const d={...HERO3D[id]};
  for(const k of ['fur','fur2','belly','stripe','face'])if(d[k])d[k]=skinColor(d[k],skin);
  const accent=donor>=0?HERO3D[donor].accent:d.accent;
@@ -381,10 +437,11 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look
   eyes:[],shells:[],spin:[],seed:id*1.37,mut,look,skip:evoSkip(look,HERO_GLB[id]),evo:null};
  CUR=rig;
  const gk=HERO_GLB[id];
- if(gk&&!code&&!ASSETS[gk])ensureAsset(gk);
+ if(gk&&!code&&!ASSETS[gk])ensureAsset(gk,true);
  const own=onlyEvo(look);                               /* свои мутации отдельно, чужие гены отдельно */
  if(own&&gk&&!code)evoAsset(gk);                       /* детали мутаций лежат в отдельном файле и грузятся, только когда нужны */
- if(gk&&ASSETS[gk]&&!code)buildGLB(rig,gk);
+ if(gk&&ASSETS[gk]&&!code&&!card)buildGLB(rig,gk);
+ else if(gk&&!code&&!codeOnly(gk)){CUR=null;return buildCard(rig)}              /* файл ещё в пути: на месте героя его картинка */
  else if(d.kind==='goose')buildGoose(rig,d,accent);
  else if(d.kind==='owl')buildOwl(rig,d,accent);
  else buildMammal(rig,d,accent);
@@ -402,7 +459,14 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look
   if(!copies.has(o.material))copies.set(o.material,o.material.clone());
   o.material=copies.get(o.material);
  });
+  /* сферу для сортировки получают и крылья, и грива: см. buildGLB */
+ root.traverse(o=>{
+  if(!o.isMesh)return;
+  if(o.isSkinnedMesh&&!o.frustumCulled&&!o.boundingSphere)o.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.8,0),2);
+  if(!(o.material.alphaTest>0))o.customDepthMaterial=DEPTH;
+ });
  for(const m of copies.values()){
+  if(rig.glb&&SKIN_TINT[skin]&&m.userData.hq&&!/eye/i.test(m.name))m.color.multiply(SKIN_TINT[skin]);
   if(m.type==='MeshPhysicalMaterial'||(rig.glb&&m.type==='MeshStandardMaterial'&&m.emissive&&m.emissive.getHex()===0))rig.flash.push(m);
   /* три звезды: металл становится золотым */
   if(star>=3&&m.metalness>.5)m.color.lerp(new THREE.Color('#d9b45c'),.75);
@@ -416,6 +480,32 @@ export function buildHero(id,{skin=0,donor=-1,lvl=0,star=0,code=false,mut=0,look
  root.userData.rig=rig;
  return root;
 }
+/* ---------- картинка вместо модели ----------
+   Всегда повёрнута к камере, стоит на том же месте и того же роста, что и сама модель. */
+const CARDS={};
+function cardTex(id,flip){
+ const k=id*2+(flip?1:0);if(CARDS[k])return CARDS[k];const im=pic(id,true);if(!im)return null;
+ const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true;
+ if(flip){t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;t.offset.x=1}
+ return CARDS[k]=t;
+}
+function buildCard(rig){
+ const {side,at}=FRAME[HERO_GLB[rig.id]],k=side/.8,m=new THREE.SpriteMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false,fog:false});
+ const sp=new THREE.Sprite(m);rig.card=sp;rig.body=new THREE.Group();rig.root.add(rig.body);rig.body.add(sp);rig.k=k;rig.at=at[0];
+ sp.scale.set(k,k,1);sp.center.set(...at);sp.renderOrder=2;
+ rig.root.userData.rig=rig;return rig.root;
+}
+function animateCard(rig,root,s){
+ const sp=rig.card,m=sp.material,t=s.t||0,dt=rig.lastT==null?0:Math.min(.1,Math.max(0,t-rig.lastT));rig.lastT=t;
+ const left=!!(s.flip||rig.flip);                       /* смотрит на противника, а не всегда вправо */
+ if(!m.map||rig.left!==left){const x=cardTex(rig.id,left);if(x){if(!m.map)m.needsUpdate=true;m.map=x;rig.left=left;sp.center.x=left?1-rig.at:rig.at}}
+ const want=m.map?rig.fade??1:0;m.opacity+=clampStep(want-m.opacity,dt*5);
+ const act=Math.sin(Math.min(1,Math.abs(s.action||0))*Math.PI),hit=s.hit||0;
+ sp.scale.set(rig.k*(1+act*.05),rig.k*(1+Math.sin(t*3)*.006-hit*.05),1);
+ {const d=left?-1:1,r=m.rotation*d;m.rotation=d*(s.dead?Math.min(1.35,r+dt*4):-act*.12+(s.wind||0)*.1+hit*.1+(s.heavy||0)*.08)}
+ m.color.setScalar(1+hit*1.2);
+}
+const clampStep=(d,k)=>Math.min(k,Math.max(-k,d));
 /* Склейка: в каждой группе меши с одинаковым материалом сливаются в один.
    Модель выглядит так же, но телефон рисует её за ~15 вызовов вместо ~80. */
 function bake(root){
@@ -637,6 +727,7 @@ function buildMammal(rig,d,accent){
 /* освобождает память модели (общие формы не трогаем) */
 export function disposeHero(root){
  if(!root)return;
+ if(root.userData.busy){root.userData.gone=true;return}      /* шейдеры ещё собираются: уберём, когда закончат (readyHero в scenes.js) */
  const mats=new Set();
  root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton?.dispose();if(o.isMesh&&!o.userData.shell){if(o.geometry.userData.own)o.geometry.dispose();mats.add(o.material)}else if(o.isMesh)mats.add(o.material)});
  const rig=root.userData.rig;
@@ -696,6 +787,7 @@ export function clearDebris(scene){
 const WHITE=new THREE.Color('#ffffff'),TMP=new THREE.Color();
 export function animateHero(root,s){
  const rig=root.userData.rig;if(!rig)return;
+ if(rig.card)return animateCard(rig,root,s);
  if(rig.glb)return animateGLB(rig,root,s);
  const t=s.t||0,dir=s.flip?-1:1;
  root.rotation.y=s.flip?Math.PI:0;
@@ -763,3 +855,5 @@ function animateGLB(rig,root,s){
   if(hit)m.emissive.lerp(WHITE,hit*.6);
  }
 }
+/* для проверок: чьи картинки сейчас развёрнуты */
+export const memTest=()=>({LIVE,IDLE:[...IDLE],COLD:Object.keys(COLD),HOT:HERO_GLB.filter(k=>ASSETS[k])});

@@ -32,13 +32,17 @@ for(const [plat,ver,w,h,full] of [['ios','8.0',390,844,1],['android','8.0',412,9
  const s=await pg.evaluate(()=>({turn:__shape.turn,calls:Telegram.WebApp.calls,nav:document.querySelector('.nav button').getBoundingClientRect().y,fight:document.querySelector('.fight-btn').getBoundingClientRect().bottom}));
  ok(s.turn===(plat!=='tdesktop')&&s.calls.includes('full')===!!full&&(!full||s.nav>=92&&s.fight<=h-34)&&!pg.errs.length,`Telegram ${plat} ${ver}: ${plat==='tdesktop'?'на компьютере не поворачивается':'лёжа'}${full?', весь экран, кнопки Telegram и вырез ничего не закрывают':''}`,[s,pg.errs]);await cx.close()}
 /* ---------- размеры: ничего не вылезает и не закрывает друг друга ---------- */
-for(const [w,h] of [[568,320],[667,331],[740,330],[844,390],[932,430],[1024,700],[360,640],[390,844]]){
+for(const [w,h] of [[568,320],[667,331],[740,330],[844,390],[932,430],[1024,700],[1100,620],[1440,900],[360,640],[390,844]]){
  const {pg,cx}=await page(b,{w,h,mode:w<h?'tall':'wide'});await pg.waitForTimeout(500);
  const over=(list)=>pg.evaluate(list=>{const R=list.flatMap(q=>[...document.querySelectorAll(q)].map(e=>[q,e.getBoundingClientRect()])).filter(([,r])=>r.width&&r.height),out=[];
   for(const [q,r] of R)if(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1)out.push(q+' за краем');
   for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const [p,a]=R[i],[q,b]=R[j],x=Math.min(a.right,b.right)-Math.max(a.left,b.left),y=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(x>3&&y>3){if(/3$/.test(p)&&/3$/.test(q)&&Math.hypot((a.left+a.right-b.left-b.right)/2,(a.top+a.bottom-b.top-b.bottom)/2)>(a.width+b.width)/2-3)continue;out.push(p+' и '+q)}}return[...new Set(out)]},list);
  const home=await over(['.who','.purse','.side button','.roster','.goal','.fight-btn','.facts','.nav']);
+ const wide=[];                                                /* остальные экраны и вкладки: ничего не уезжает вбок */
+ for(const [p,a,n] of [[1,'evoTab',3],[2,'marketTab',2],[3,'rankTab',2],[4,'',1]])for(let v=0;v<n;v++){
+  await pg.evaluate(([p,a,v])=>{const go=(a,v)=>{const d=document.createElement('button');d.dataset.a=a;d.dataset.v=v;document.body.append(d);d.click();d.remove()};go('page',p);if(a)go(a,v)},[p,a,v]);await pg.waitForTimeout(250);
+  const o=await pg.evaluate(()=>{const m=document.querySelector('#main'),R=m.getBoundingClientRect(),out=[...m.querySelectorAll('.card,.btn,button,h2,h3')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>R.right+1||r.left<R.left-1)}).map(e=>e.className||e.tagName);return m.scrollWidth>m.clientWidth+1||out.length?out.slice(0,3).join(',')||'шире экрана':''});if(o)wide.push(`${p}.${v} ${o}`)}
  await fight(pg,{});await pg.evaluate(()=>{M.scenes.getRenderer().render=()=>{}});await pg.waitForTimeout(400);
- const bat=await over(['.hud3-row','.k3','.stick3']);ok(!home.length&&!bat.length&&!pg.errs.length,`экран ${w}x${h}: ничего не наезжает`,[home,bat,pg.errs]);
+ const bat=await over(['.hud3-row','.k3','.stick3']);ok(!home.length&&!bat.length&&!wide.length&&!pg.errs.length,`экран ${w}x${h}: ничего не наезжает и не уезжает`,[home,wide,bat,pg.errs]);
  if(A['снимки'])await pg.screenshot({path:`${A['снимки']}/${w}x${h}.jpg`,type:'jpeg'});await cx.close()}
 console.log('       плохих',bad);await b.close();process.exit(bad?1:0);

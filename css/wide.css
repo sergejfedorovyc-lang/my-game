@@ -64,9 +64,11 @@
 .wide body[data-page="2"] #main>.mt-3,.wide body[data-page="3"][data-tab="0"] #main>.mt-3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
 .wide body[data-page="2"] #main>.mt-3>*,.wide body[data-page="3"] #main>.mt-3>*{margin:0}
 .wide body[data-page="2"] #main>.mt-3>.between,.wide body[data-page="2"] #main>.mt-3>.note,.wide body[data-page="3"][data-tab="0"] #main>.mt-3>.note{grid-column:1/-1}
-.wide body[data-page="4"] #main{columns:2;column-gap:12px}
-.wide body[data-page="4"] #main>.section-title{column-span:all}
-.wide body[data-page="4"] #main>.card{break-inside:avoid;margin:0 0 10px}
+.wide body[data-page="4"] #main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-content:start;grid-auto-flow:row dense}
+.wide body[data-page="4"] #main>*{margin:0;grid-column:1}
+.wide body[data-page="4"] #main>.section-title{grid-column:1/-1}
+.wide body[data-page="4"] #main>.card:nth-of-type(3){grid-column:2;grid-row:2/span 9}      /* настройки: справа во всю высоту */
+.wide #stage #capsuleCanvas{width:calc(100% - var(--dock,0px) + 60px)}                        /* запасная картинка без 3D: герой в свободной части */
 .wide.big #main{padding-inline:28px calc(28px + var(--safeR))}
 
 /* ---------- окна: по центру, а не снизу ---------- */

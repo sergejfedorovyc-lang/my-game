@@ -25,7 +25,7 @@ import { battle, setBattle } from '../ui/state.js';
 import { DODGE_CD, LEAP, REACH, above, behind, chase, dodgeRoll, engage, hop, hopBack, inReach, inZone, leapAway, makeSpace, moveFighter, openZone, releaseZone, sees, shove, stepSpace, toward } from './space.js';
 import { breakAway, choose, stung, uneasy } from './brain.js';
 import { MIGHT, hitToy, sendBack, toyNear } from './wild.js';
-import { BULK, EDGE, FOE, LIMIT, MINUTE, OVERTIME, ROAM, SERUM_CD, SIDE } from './pace.js';
+import { BULK, EDGE, FOE, LIMIT, MINUTE, OVERTIME, ROAM, SERUM_CD, SIDE, over } from './pace.js';
 import { fight3D, pad3D, bindPad } from '../ui/pad3d.js';
 
 export function startFight(){
@@ -223,8 +223,8 @@ export function gainAdr(f,v){
 }
 /* во сколько раз этот бой длиннее прежних: на столько слабее удары (js/battle/pace.js) */
 export function setPace(b){
- const edge=b.space?(EDGE[b.p.id]||1)/(EDGE[b.e.id]||1):1;
- b.len=b.space?MINUTE[clamp(b.rank|0,0,6)]*(BULK[0][b.p.id]||1)*(BULK[1][b.e.id]||1):SIDE;for(const f of [b.p,b.e])if(f&&!f.paced){f.paced=true;f.atk*=(f===b.p?edge:1/edge)/b.len}
+ const rank=clamp(b.rank|0,0,6),h=HEROES[b.p.id],edge=b.space?(EDGE[b.p.id]||1)/(EDGE[b.e.id]||1):1;
+ b.len=b.space?MINUTE[rank]*(BULK[0][b.p.id]||1)*(BULK[1][b.e.id]||1)*(h&&!b.p.paced?over(b.p.atk*b.p.spd/(h.atk*h.spd),rank):1):SIDE;for(const f of [b.p,b.e])if(f&&!f.paced){f.paced=true;f.atk*=(f===b.p?edge:1/edge)/b.len}
 }
 const long=()=>battle?.len||1;
 /* ---------- только на поле ---------- */

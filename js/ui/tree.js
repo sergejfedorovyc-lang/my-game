@@ -181,4 +181,4 @@ function labPanel(i){
 export function labForm(v){const [p,s]=v.split(':');Object.assign(evoOf(S.selected),{p,s})}
 export function labBody(side){const e=evoOf(S.selected);BODY.forEach((b,pi)=>writeBody(e,pi,b.tiers.map(()=>({side,lv:10}))))}
 export function labClear(){S.evo[S.selected]=blankEvo()}
-export function labLeague(n){S.mmr[0]=LEAGUES[n].mmr}
+export function labLeague(n){S.mmr[0]=LEAGUES[n].mmr;S.hunt=null}

@@ -1,7 +1,7 @@
 import { mountArt } from '../art/capsule.js';
 import { T } from '../core/i18n.js';
 import { icon } from '../core/icons.js';
-import { S, prevSave, save } from '../core/save.js';
+import { LAB, S, prevSave, save } from '../core/save.js';
 import { uid, user, username } from '../core/telegram.js';
 import { $, esc, fmt, DEBUG } from '../core/utils.js';
 import { C, G, R, Y } from '../data/colors.js';
@@ -219,9 +219,9 @@ export function marketView(){
 /* ---------- лиги: семь мест, по которым идёт игрок ---------- */
 export function leaguesView(){
  const now=league(),m=S.mmr[0];
- return [...LEAGUES.keys()].map(l=>{
+ return (LAB?`<p class="note" style="padding:0 4px 8px">${T('Песочница: нажми на лигу, и следующий бой пойдёт на её поле.','Пісочниця: натисни на лігу, і наступний бій піде на її полі.','Sandbox: tap a league and the next fight goes to its field.')}</p>`:'')+[...LEAGUES.keys()].map(l=>{
   const L=LEAGUES[l],here=l===now,open=l<=now,hero=HEROES.map((h,i)=>i).filter(i=>l&&HEROES[i].league===l);
-  return `<div class="card lg ${here?'here':open?'':'far'}">
+  return `<div class="card lg ${here?'here':open?'':'far'}"${LAB?` role="button" data-a="labLeague" data-v="${l}"`:''}>
   <img src="img/places/${l}.webp" alt="" width="96" height="72" loading="lazy">
   <div class="grow"><div class="between"><b class="lg-n" style="color:${LEAGUE_COLORS[l]}">${leagueName(l)}</b><span class="tiny muted">${here?T('ты здесь','ти тут','you are here'):T(`с ${fmt(L.mmr)}`,`від ${fmt(L.mmr)}`,`from ${fmt(L.mmr)}`)}</span></div>
   <span class="tiny block">${placeName(l)}: ${riskName(l)}</span>

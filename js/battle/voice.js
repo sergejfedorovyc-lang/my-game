@@ -65,7 +65,7 @@ function say(q,kind,{force=false,cut=false,quiet=false,at=0}={}){
  const l=d.splice(i,1)[0];d.push(l);if(kind!=='hiss')q.used.add(l[0]);recent.splice(0,recent.length,...recent.filter(x=>x!==l[0]).slice(-40),l[0]);
  const text=l[lang()],opt={vol:q.vol*(quiet?.6:1),rate:q.rate,at};let s=null;
  if(kind==='hiss')s=play(l[0],{...opt,vol:opt.vol*.62,low:.7})||hissing(1.1,opt.vol*.62);
- else if(taped(kind))s=play(l[0],opt);
+ else if(taped(kind))s=play(l[0],kind==='win'?{...opt,vol:opt.vol*1.15,low:.3}:opt);
  if(!s&&kind!=='hiss')s=LAUGH.test(kind)?cackle(kind==='dance'?8:6,opt):gabble(text,opt);
  const len=text.length*.052+.9;                                              /* столько нужно, чтобы прочитать */
  q.say={kind,text,s,t:0,d:s?.d||(kind==='hiss'?1.1:Math.min(2,len*.7)),show:Math.max(len,(s?.d||0)+.35)};

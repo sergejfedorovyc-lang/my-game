@@ -31,7 +31,7 @@ function files(id,look=''){
 export function why(id,look=''){
  for(const f of files(id,look)){const q=trouble[f];if(!q)continue;
   if(q.again)return T('Пробую ещё раз…','Пробую ще раз…','Trying again…');
-  return T(`3D не загрузилось: ${reason(q.c)}`,`3D не завантажилося: ${reason(q.c)}`,`3D did not load: ${reason(q.c)}`)+'. '+T('Нажми, чтобы попробовать снова','Натисни, щоб спробувати знову','Tap to try again')+'. '+T('Код','Код','Code')+' '+q.c+', '+f.replace(/^models\/|\.glb$/g,'');
+  return T(`3D не загрузилось: ${reason(q.c)}`,`3D не завантажилося: ${reason(q.c)}`,`3D did not load: ${reason(q.c)}`)+'. '+T(`Попробовать снова (код ${q.c})`,`Спробувати знову (код ${q.c})`,`Try again (code ${q.c})`);
  }
  return null;
 }

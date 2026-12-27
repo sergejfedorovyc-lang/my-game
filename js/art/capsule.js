@@ -49,7 +49,7 @@ function flatNote(stage){
  if(told||/[?&]gfx=2d\b/.test(location.search)||stage.querySelector('.load-hint'))return;
  try{if(sessionStorage.getItem('genesis_flat')==='1'){told=true;return}}catch{}
  const h=document.createElement('button');h.className='spin-hint load-hint load-fail';h.dataset.a='retry3d';h.dataset.v='gl';
- h.textContent=T('Герой плоский: ','Герой плаский: ','Flat hero: ')+reason('G')+'. '+T('Нажми, чтобы попробовать снова','Натисни, щоб спробувати знову','Tap to try again')+'. '+T('Код G','Код G','Code G');stage.appendChild(h);
+ h.textContent=T('Герой плоский: ','Герой плаский: ','Flat hero: ')+reason('G')+'. '+T('Попробовать снова (код G)','Спробувати знову (код G)','Try again (code G)');stage.appendChild(h);
 }
 export function mountArt(){
  stageCtx=makeCanvas($('capsuleCanvas'),360,290);

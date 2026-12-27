@@ -161,6 +161,24 @@ export const DONORS=[
    look:['Вторая пара лапок, молотит без остановки','Друга пара лапок, молотить без упину','A second pair of hands that never stops punching']},
   g:{n:['Глаза-бусины','Очі-намистини','Bead Eyes'],part:['Глаз хомяка','Око хомʼяка','Hamster Eye'],eff:{stunHit:{c:0.17,t:0.8},spd:0.075},
    look:['Большие чёрные бусины с бликом','Великі чорні намистини з відблиском','Big shiny black beads']}
+ }},
+ { /* 8 */ color:'#ef7a3c',genes:{
+  h:{n:['Жаркое перо','Жарке перо','Ember Plumage'],part:['Рыжее перо петуха','Руде перо півня','Rooster Plume'],eff:{spd:0.033,crit:5.6},
+   look:['Рыже-золотые перья чешуёй по спине и бокам','Рудо-золоте пірʼя лускою на спині й боках','Red and gold feathers scaled over the back and sides']},
+  j:{n:['Острый клюв','Гострий дзьоб','Sharp Beak'],part:['Клюв петуха','Дзьоб півня','Rooster Beak'],eff:{critDmg:0.24,atk:0.042},
+   look:['Короткий загнутый клюв и красные серёжки под ним','Короткий загнутий дзьоб і червоні сережки під ним','A short hooked beak with red wattles below']},
+  n:{n:['Золотая грива','Золота грива','Golden Hackle'],part:['Перья с шеи петуха','Пірʼя з шиї півня','Rooster Hackle'],eff:{adr:0.31,crit:4},
+   look:['Воротник из длинных золотых перьев','Комір із довгого золотого пірʼя','A collar of long golden feathers']},
+  e:{n:['Алый гребень','Червоний гребінь','Scarlet Comb'],part:['Гребень петуха','Гребінь півня','Rooster Comb'],eff:{ccRes:0.42,crit:11},
+   look:['Высокий красный гребень с зубцами на голове','Високий червоний гребінь із зубцями на голові','A tall red serrated comb on the head']},
+  c:{n:['Шпоры','Шпори','Spurs'],part:['Шпора петуха','Шпора півня','Rooster Spur'],eff:{bleed:{p:0.18,t:3},critDmg:0.26},
+   look:['Длинные костяные шпоры сзади на лапах','Довгі кістяні шпори ззаду на лапах','Long bone spurs on the back of the legs']},
+  t:{n:['Хвост-серпы','Хвіст-серпи','Sickle Tail'],part:['Серп из хвоста петуха','Серп із хвоста півня','Rooster Sickle Feather'],eff:{eva:4.3,adr:0.24},
+   look:['Фонтан длинных изогнутых перьев с зелёным отливом','Фонтан довгого вигнутого пірʼя із зеленим відливом','A fountain of long curved feathers with a green sheen']},
+  a:{n:['Петушиные крылья','Півнячі крила','Rooster Wings'],part:['Крыло петуха','Крило півня','Rooster Wing'],eff:{echo:{n:4,m:0.6},crit:9},
+   look:['Пара коротких рыжих крыльев из плеч','Пара коротких рудих крил із плечей','A pair of short red wings from the shoulders']},
+  g:{n:['Взгляд драчуна','Погляд бійця','Brawler Glare'],part:['Глаз петуха','Око півня','Rooster Eye'],eff:{critDmg:0.56,exec:0.40},
+   look:['Круглые янтарные глаза в красной коже, не мигают','Круглі бурштинові очі в червоній шкірі, не кліпають','Round amber eyes set in red skin, never blinking']}
  }}
 ];
 export const GENE_MAX=5;
@@ -187,5 +205,5 @@ export const mutantChance=mutations=>Math.min(.45,mutations*.04);   /* чем б
 /* ---------- родство: сколько включённых генов одного зверя дают долю его врождённой силы ---------- */
 export const KIN=[0,0,.2,.3,.4,.5,.6,.7,.8];
 /* ---------- сыворотки: часть можно сварить в расходник для боя (номера из PARTS) ---------- */
-export const SERUM=[[0,0,15,3],[1,14,10,10],[2,2,2,2],[4,4,5,5],[8,8,11,11],[6,6,6,6],[9,9,13,13],[7,7,12,12]];
+export const SERUM=[[0,0,15,3],[1,14,10,10],[2,2,2,2],[4,4,5,5],[8,8,11,11],[6,6,6,6],[9,9,13,13],[7,7,12,12],[17,17,16,18]];
 export const SERUM_GOLD=80;

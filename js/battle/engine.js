@@ -54,7 +54,7 @@ export function startFight(){
 /* ---------- passive runes → combat modifiers ---------- */
 export function neutralMods(){
  return {dmg:1,taken:1,evade:0,cdr:1,bleed:1,gold:1,rage:0,rageAt:.3,poison:1,windup:0,
-  regen:0,reflect:0,drop:0,firstCrit:false,chain:false,
+  regen:0,reflect:0,drop:0,firstCrit:false,chain:false,adr:0,critAdr:0,
   poisonPlus:0,poisonNoHeal:false,overtime:1,syn:{}};
 }
 export function buildMods(runes,sets=runeSets(runes)){
@@ -70,6 +70,7 @@ export function buildMods(runes,sets=runeSets(runes)){
    case 'rage':m.rage=.45;break;
    case 'plague':m.poison*=1.18;break;
    case 'core':m.windup=.25;break;
+   case 'dawn':m.adr=.15;break;
   }
  }
  for(const syn of sets){
@@ -82,6 +83,7 @@ export function buildMods(runes,sets=runeSets(runes)){
   if(syn.bonus==='rage')m.rageAt=.45;
   if(syn.bonus==='plague'){m.poisonPlus+=2;m.poisonNoHeal=true}
   if(syn.bonus==='core')m.chain=true;
+  if(syn.bonus==='dawn')m.critAdr=3;
  }
  return m;
 }
@@ -214,12 +216,13 @@ export const ULTS=[
  {n:['Ловкие лапы','Спритні лапи','Sticky Paws']},
  {n:['Каменная шкура','Кам\'яна шкура','Stone Hide']},
  {n:['Ложная смерть','Удавана смерть','Play Dead']},
- {n:['Щёчный залп','Щічний залп','Cheek Barrage']}
+ {n:['Щёчный залп','Щічний залп','Cheek Barrage']},
+ {n:['Удар на рассвете','Удар на світанку','Dawn Strike']}
 ];
 export const ultName=f=>T(...(f.ult?.n||ULTS[f.id].n));
 export function gainAdr(f,v){
  if(!f||f.hp<=0)return;
- const was=f.adr;v*=1+(f.E?.adr||0);
+ const was=f.adr;v*=1+(f.E?.adr||0)+(f.mods?.adr||0);
  f.adr=Math.min(100,f.adr+v);
  if(f.player&&was<100&&f.adr>=100){floating(f,T('УЛЬТА!','УЛЬТА!','ULT!'),Y,1.4);haptic('light')}
 }
@@ -264,7 +267,7 @@ function useUltimate(a,d){
  if(U==='ult_hits')queueBurst(a,d,6,.65*um,.5);
  else{
   dash(a,d);const hp0=d.hp;
-  strike(a,d,2.4*um*(U==='ult_exec'?1+(1-d.hp/d.max):1),{sure:true,sureCrit:id===2||U==='ult_crit',pierce:U==='ult_pierce'?1:0});
+  strike(a,d,2.4*um*(U==='ult_exec'?1+(1-d.hp/d.max):1),{sure:true,sureCrit:id===2||id===8||U==='ult_crit',pierce:U==='ult_pierce'?1:0});
   if(U==='ult_leech')heal(a,Math.max(0,hp0-d.hp)*.12);
  }
  if(U==='ult_burn')dot(d,'burn',a,.6,5);
@@ -281,6 +284,7 @@ function useUltimate(a,d){
  if(id===0)stunned(d,1.2);
  if(id===3){d.bleed=5;d.bleedPower=Math.max(d.bleedPower,a.atk*.2)}
  if(id===4)steal(a,d);
+ if(id===8){a.evasion=Math.max(a.evasion,5);floating(d,T('ОСЛЕПЛЁН!','ЗАСЛІПЛЕНО!','BLINDED!'),Y,1.2)}      /* солнце в глаза: враг чаще промахивается */
 }
 export function combatUltimate(){
  const b=battle;if(!b||b.ended||b.transition)return;
@@ -512,7 +516,7 @@ export function strike(a,d,mult=1,opts={}){
   return;
  }
  const evade=Math.min(MAX_EVADE,d.eva/100+(d.evasion>0?.25:0)+
- (a.id===0?affinity(d,2)*.15:0));
+ (a.id===0?(affinity(d,2)+affinity(d,8))*.15:0));
  if(!opts.sure&&Math.random()<evade){
   if(b.space&&!d.rush){dodgeRoll(d,a,Math.random()<.5?1:-1,-.3);d.dodge=0}
   else d.vx+=(d.player?-1:1)*95;
@@ -534,9 +538,10 @@ export function strike(a,d,mult=1,opts={}){
  if(d.hp/d.max<.3)damage*=1+(AE.exec||0);
  let crit=!opts.noCrit&&Math.random()<a.crit/100;
  if(am.firstCrit&&a.firstStrike){crit=true;a.firstStrike=false}
+ if(a.sureN>0&&!opts.noCrit){crit=true;a.sureN--}      /* сыворотка «Петушиная шпора» */
  if(opts.sureCrit)crit=true;
- if(crit)damage*=1.75+affinity(a,2)*.28+(AE.critDmg||0);
- if(a.id===2&&d.id===0&&crit)damage*=1.7;
+ if(crit)damage*=1.75+affinity(a,2)*.28+affinity(a,8)*.18+(AE.critDmg||0);
+ if((a.id===2||a.id===8)&&d.id===0&&crit)damage*=1.7;
  damage*=1+(1-a.hp/a.max)*affinity(a,5)*.5;
  /* plague synergy: poison ignores healing */
  if(am.poisonNoHeal&&(d.poison>0||d.ePo>0))d.suppress=Math.max(d.suppress,1.5);
@@ -544,7 +549,7 @@ export function strike(a,d,mult=1,opts={}){
  damage*=1-Math.min(.72,armor);
  if(d.skin>0)damage*=.7;
  if(a.id===0&&d.id===1)damage*=1.32;
- if(a.id===1&&d.id===2)damage*=1.08;
+ if(a.id===1&&(d.id===2||d.id===8))damage*=1.08;
  damage*=1-(DE.taken||0);
  const back=b.space&&a.player&&behind(a,d);if(back)damage*=BACKSTAB;
  if(a.counter>0){a.counter=0;damage*=COUNTER;floating(a,T('КОНТРУДАР','КОНТРУДАР','COUNTER'),Y,1.25);if(!opts.noCrit)b.hitstop=Math.max(b.hitstop||0,.09)}
@@ -557,7 +562,7 @@ export function strike(a,d,mult=1,opts={}){
  if(crit)SFX.crit();else SFX.hit(mult>1.45);
  floating(d,(crit?T('КРИТ ','КРИТ ','CRIT '):'')+'−'+damage,crit?Y:'#ff6f7e',crit?1.3:1);
  if(back&&!opts.noCrit)floating(a,T('СО СПИНЫ','ЗІ СПИНИ','BACKSTAB'),Y,1.1);
- if(crit)haptic('crit');
+ if(crit){haptic('crit');if(am.critAdr)gainAdr(a,am.critAdr)}
 
  /* blood rune: every hit cuts the target's healing by 10% for the rest of the fight */
  if(am.enemyHealCut<1){
@@ -574,7 +579,7 @@ export function strike(a,d,mult=1,opts={}){
   d.bleedPower=Math.max(d.bleedPower,a.atk*.16*affinity(a,3)*am.bleed);
  }
  evoHit(a,d,damage);
- let reflect=(DE.reflect||0)+affinity(d,1)*(a.id===2?.2:.12)+(d.skin>0?.15:0)+dm.reflect;
+ let reflect=(DE.reflect||0)+affinity(d,1)*(a.id===2||a.id===8?.2:.12)+(d.skin>0?.15:0)+dm.reflect;
  if(reflect&&a.inv<=0){
   const value=Math.round(damage*reflect);
   a.hp-=value;floating(a,'−'+value,C);
@@ -689,10 +694,17 @@ export function combatAttack(charge=0){
  }else{
   strike(p,e,mult*comboBonus,charge>0?{push:.9}:{});
   b.log=charge>0?T('Тяжёлый удар','Важкий удар','Heavy strike'):T('Рывок и удар','Ривок та удар','Dash strike');
+  spurs(p,e);
  }
  if(b.space)stung(e,p);
  b.hitstop=Math.max(b.hitstop||0,charge>0?.06:.03);
  });
+}
+/* шпоры петуха: каждый третий удар он добивает второй лапой и ранит до крови. С генами петуха то же, но слабее */
+function spurs(a,d){
+ const k=affinity(a,8);if(!k||a.attacks%3||d.hp<=0)return;
+ queueBurst(a,d,1,.42*k);dot(d,'eBl',a,.16*k,3);a.spur=.3;
+ floating(a,T('ШПОРЫ','ШПОРИ','SPURS'),Y,1.05);
 }
 /* прыжок: сильнее обычного удара и перелетает опасную зону, зато реже и без серии */
 export const JUMP_CD=1.15;
@@ -844,6 +856,12 @@ export function mutationEffect(type,p,e,scale=1){
    p.cd=0;b.parryCD=b.blockCD=b.dodgeCD=0;
    p.speed=Math.max(p.speed,8*scale);
    floating(p,T('ПЕРЕГРУЗКА','ПЕРЕВАНТАЖЕННЯ','OVERCLOCK'),Y,1.3);break;
+  case 16: /* rooster spur: next strikes always crit */
+   p.sureN=Math.round(3*scale);floating(p,T('ТОЧНО В ЦЕЛЬ','ТОЧНО В ЦІЛЬ','DEAD ON'),Y,1.2);break;
+  case 17: /* scarlet comb: might */
+   p.might=Math.max(p.might||0,9*scale);floating(p,T('СИЛА!','СИЛА!','MIGHT!'),Y,1.25);break;
+  case 18: /* golden grain: ultimate charge and a little health */
+   p.adr=Math.min(100,p.adr+30*scale);heal(p,p.max*.05*scale);floating(p,T('ЗОЛОТОЕ ЗЕРНО','ЗОЛОТЕ ЗЕРНО','GOLDEN GRAIN'),Y,1.2);break;
  }
 }
 export function combatMutate(){
@@ -873,6 +891,7 @@ export function updateFighter(f,other,dt){
  'regen','bleed','poison','suppress','hit','action','mutated','guard','stealCD','comboT','defCD','counter'];
  for(const k of timers)f[k]=Math.max(0,(f[k]||0)-dt);
  if(f.comboT<=0)f.combo=0;
+ f.spur=Math.max(0,(f.spur||0)-dt);if(!battle.space&&f.might>0)f.might-=dt;
  /* rune: charged wind-up every 5s */
  if(f.player&&f.mods?.windup>0){
   f.windupT=(f.windupT||0)+dt;
@@ -929,7 +948,7 @@ function foeStrike(e,p){
   dash(e,p);
   if(e.attacks%2===0&&Math.random()<affinity(e,7)){
    queueBurst(e,p,3+Math.floor(Math.random()*3),.47,.4);
-  }else strike(e,p,1.02);
+  }else{strike(e,p,1.02);spurs(e,p)}
  },{speed:9,max:.5});
  battle.log=T('Враг атакует','Ворог атакує','Enemy attacks');
 }

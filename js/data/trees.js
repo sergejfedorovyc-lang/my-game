@@ -1,5 +1,5 @@
 /* ============================================================
-   Древо эволюции: направления остальных семи героев (гусь в evolution.js).
+   Древо эволюции: направления остальных героев (гусь в evolution.js).
    Формат тот же: I → II a/b → III a/b → IV a/b, IV меняет ульту.
    ============================================================ */
 export const HERO_TREES=[
@@ -253,6 +253,42 @@ export const HERO_TREES=[
       ult:{fx:'ult_hits',n:['Полный залп','Повний залп','Full Salvo'],d:['шесть быстрых ударов вместо одного','шість швидких ударів замість одного','six quick strikes instead of one']}},
      {id:'IVb',n:['Хранитель запасов','Хранитель запасів','Keeper of the Stash'],eff:{barrier:{t:9,v:.07},hp:.06},look:['Дверь сейфа на боку, за спиной большой мешок','Дверцята сейфа на боці, за спиною великий мішок','A safe door on the side, a big sack on the back'],
       ult:{fx:'ult_barrier',n:['Глухая оборона','Глуха оборона','Solid Defense'],d:['даёт щит на 8% здоровья','дає щит на 8% здоровʼя','grants a shield worth 8% health']}}]
+   ]}
+  ]},
+ { /* 8: петух */
+  paths:[
+   {id:'sun',color:'#ffc23a',n:['Солнечный петух','Сонячний півень','Sun Rooster'],role:['Криты и жар','Крити й жар','Crits and heat'],steps:[
+    [{id:'I',n:['Золотые перья','Золоте пірʼя','Golden Feathers'],eff:{crit:14.5},look:['Шея и спина отливают чистым золотом','Шия й спина відливають чистим золотом','The neck and back shine like pure gold']}],
+    [{id:'IIa',n:['Венец лучей','Вінець променів','Crown of Rays'],eff:{critDmg:.58,atk:.06},look:['Вместо гребня корона из солнечных лучей','Замість гребеня корона із сонячних променів','A crown of sun rays in place of the comb']},
+     {id:'IIb',n:['Хвост-комета','Хвіст-комета','Comet Tail'],eff:{adr:.73,atk:.085},look:['Вместо хвоста длинный пылающий шлейф','Замість хвоста довгий палаючий шлейф','A long blazing train in place of the tail']}],
+    [{id:'IIIa',n:['Слепящий блеск','Сліпучий блиск','Blinding Shine'],eff:{slowHit:{c:.35,t:2.5},atk:.15},look:['Перья сияют, вокруг кружат искры света','Пірʼя сяє, навколо кружляють іскри світла','The feathers glow, sparks of light circle around']},
+     {id:'IIIb',n:['Раскалённые шпоры','Розпечені шпори','Red-hot Spurs'],eff:{burn:{p:.33,t:3},atk:.08},look:['Шпоры втрое длиннее и светятся от жара','Шпори втричі довші й світяться від жару','Spurs three times longer, glowing with heat']}],
+    [{id:'IVa',n:['Петух-Солнце','Півень-Сонце','Sun King Rooster'],eff:{crit:14.5,critDmg:.58,atk:.1},look:['За спиной встаёт сияющее солнце','За спиною сходить сяйливе сонце','A blazing sun rises behind the back'],
+      ult:{fx:'ult_pierce',n:['Полдень','Полудень','High Noon'],d:['пробивает всю броню','пробиває всю броню','ignores all armor']}},
+     {id:'IVb',n:['Жар-птица','Жар-птиця','Firebird'],eff:{burn:{p:.33,t:3},atk:.17},look:['Крылья из живого огня, перья тлеют','Крила з живого вогню, пірʼя тліє','Wings of living fire, smouldering feathers'],
+      ult:{fx:'ult_burn',n:['Жаркое утро','Спекотний ранок','Burning Morning'],d:['сильно поджигает на 5 с','сильно підпалює на 5 с','sets the enemy ablaze for 5s']}}]
+   ]},
+   {id:'snake',color:'#9ccc5a',n:['Василиск','Василіск','Basilisk'],role:['Яд и каменный взгляд','Отрута й камʼяний погляд','Venom and a stony stare'],steps:[
+    [{id:'I',n:['Змеиная шея','Зміїна шия','Snake Neck'],eff:{poison:{p:.36,t:4}},look:['На шее проступает зелёная чешуя, язык раздвоен','На шиї проступає зелена луска, язик роздвоєний','Green scales on the neck and a forked tongue']}],
+    [{id:'IIa',n:['Хвост-змея','Хвіст-змія','Serpent Tail'],eff:{sting:{t:5,m:1.5},atk:.06},look:['Вместо хвоста живая змея, она кусает сама','Замість хвоста жива змія, вона кусає сама','A living snake in place of the tail, it bites by itself']},
+     {id:'IIb',n:['Кожистые крылья','Шкірясті крила','Leathery Wings'],eff:{spd:.2,atk:.05},look:['Вместо перьев широкие перепонки с когтями','Замість пірʼя широкі перетинки з кігтями','Wide clawed membranes in place of feathers']}],
+    [{id:'IIIa',n:['Каменящий взгляд','Камʼянистий погляд','Petrifying Gaze'],eff:{stunHit:{c:.14,t:.8},atk:.08},look:['Глаза горят жёлтым, вокруг них каменная корка','Очі горять жовтим, навколо них камʼяна кірка','The eyes burn yellow in a crust of stone']},
+     {id:'IIIb',n:['Чешуя василиска','Луска василіска','Basilisk Scales'],eff:{taken:.13,dotRes:.3,hp:.06},look:['Бока и спину закрывают крупные зелёные щитки','Боки й спину закривають великі зелені щитки','Large green scutes cover the sides and back']}],
+    [{id:'IVa',n:['Кокатрис','Кокатрис','Cockatrice'],eff:{poison:{p:.36,t:4},atk:.17},look:['Крупнее, гребень шипов до хвоста, из клюва капает яд','Більший, гребінь шипів до хвоста, з дзьоба капає отрута','Bigger, a crest of spines to the tail, venom dripping from the beak'],
+      ult:{fx:'ult_poison',n:['Ядовитый плевок','Отруйний плювок','Venom Spit'],d:['сильный яд на 6 с','сильна отрута на 6 с','strong venom for 6s']}},
+     {id:'IVb',n:['Царь-Василиск','Цар-Василіск','Basilisk King'],eff:{antiheal:.5,stunHit:{c:.1,t:.8},atk:.12},look:['Каменная корона, лапы и хвост обратились в камень','Камʼяна корона, лапи й хвіст стали каменем','A crown of stone, legs and tail turned to rock'],
+      ult:{fx:'ult_stun',n:['Обратить в камень','Обернути на камінь','Turn to Stone'],d:['оглушает на 1,3 с','оглушує на 1,3 с','stuns for 1.3s']}}]
+   ]},
+   {id:'blade',color:'#c3ccd4',n:['Петух-Клинок','Півень-Клинок','Blade Rooster'],role:['Сталь и кровь','Сталь і кров','Steel and blood'],steps:[
+    [{id:'I',n:['Стальные перья','Сталеве пірʼя','Steel Feathers'],eff:{bleed:{p:.44,t:3},atk:.065},look:['Края крыльев из заточенных стальных перьев','Краї крил із заточеного сталевого пірʼя','Wing edges of sharpened steel feathers']}],
+    [{id:'IIa',n:['Крылья-клинки','Крила-клинки','Blade Wings'],eff:{echo:{n:4,m:1.15}},look:['Вместо крыльев два веера мечей','Замість крил два віяла мечів','Two fans of swords in place of the wings']},
+     {id:'IIb',n:['Гребень-пила','Гребінь-пила','Saw Comb'],eff:{pen:.51,atk:.1},look:['Вместо гребня вращается круглая пила','Замість гребеня обертається кругла пила','A spinning saw blade in place of the comb']}],
+    [{id:'IIIa',n:['Шпоры-сабли','Шпори-шаблі','Sabre Spurs'],eff:{critDmg:.58,atk:.06},look:['Шпоры длинные и загнуты, как сабли','Шпори довгі й загнуті, як шаблі','Spurs long and curved like sabres']},
+     {id:'IIIb',n:['Стальная грива','Сталева грива','Steel Mane'],eff:{counter:{c:.36,m:1.45},atk:.16},look:['Вокруг шеи воротник из стальных игл','Навколо шиї комір зі сталевих голок','A collar of steel needles around the neck']}],
+    [{id:'IVa',n:['Петух-Гладиатор','Півень-Гладіатор','Gladiator Rooster'],eff:{crit:14,atk:.19},look:['Крупнее, хвост раскрыт веером длинных мечей','Більший, хвіст розкритий віялом довгих мечів','Bigger, the tail spread into a fan of long swords'],
+      ult:{fx:'ult_bleed',n:['Сто порезов','Сто порізів','Hundred Cuts'],d:['сильное кровотечение на 5 с','сильна кровотеча на 5 с','heavy bleeding for 5s']}},
+     {id:'IVb',n:['Железный петух','Залізний півень','Iron Rooster'],eff:{spd:.175,barrier:{t:11,v:.085}},look:['Весь из полированной стали, внутри горит печь','Увесь із полірованої сталі, всередині горить піч','All polished steel with a furnace burning inside'],
+      ult:{fx:'ult_hits',n:['Стальной вихрь','Сталевий вихор','Steel Whirl'],d:['шесть быстрых ударов вместо одного','шість швидких ударів замість одного','six quick strikes instead of one']}}]
    ]}
   ]}
 ];

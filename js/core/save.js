@@ -31,7 +31,7 @@ export const fresh = () => ({
  lots:[],auctionNext:0,
  messages:[],rev:0                       /* rev — номер изменения прогресса, по нему сверяются копии с разных устройств */
 });
-export const SAVE_VERSION=8;
+export const SAVE_VERSION=9;                 /* 9: девятый зверь, петух; прежние сохранения дополняются сами */
 /* геном: запись одного героя (формат в js/game/genome.js); graft — прежнее скрещивание, переводим в гены */
 const OLD_GRAFT=['','hjn','hjnec','hjnecta','hjnectag'];
 export function cleanGen(raw,i,graft=null){

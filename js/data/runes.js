@@ -23,7 +23,10 @@ export const RUNES=[
   d:['Ваш яд сильнее на 18%','Ваша отрута сильніша на 18%','Your poison is 18% stronger']},
  {id:'core',donor:7,color:'#ffe066',price:1300,
   n:['Ядрышко','Ядерце','Tiny Core'],
-  d:['Каждые 5 сек. добивание: +25% к следующему удару','Кожні 5 сек. добивання: +25% до наступного удару','Every 5s wind-up: +25% next strike']}
+  d:['Каждые 5 сек. добивание: +25% к следующему удару','Кожні 5 сек. добивання: +25% до наступного удару','Every 5s wind-up: +25% next strike']},
+ {id:'dawn',donor:8,color:'#ffb54a',price:1200,
+  n:['Первый луч','Перший промінь','First Light'],
+  d:['Ульта копится на 15% быстрее','Ульта накопичується на 15% швидше','Ultimate charges 15% faster']}
 ];
 export const RUNE_BY_ID=Object.fromEntries(RUNES.map(r=>[r.id,r]));
 export const SYNERGIES=[
@@ -34,7 +37,8 @@ export const SYNERGIES=[
  {donor:4,need:2,bonus:'luck',n:['Двойная добыча','Подвійний видобуток','Double Loot'],d:['+3% к шансу добычи','+3% до шансу здобичі','+3% loot chance']},
  {donor:5,need:2,bonus:'rage',n:['Ярость','Лють','Fury'],d:['Сердце берсерка бьётся уже при 45% здоровья','Серце берсерка бʼється вже при 45% здоровʼя','Berserker Heart kicks in at 45% health']},
  {donor:6,need:2,bonus:'plague',n:['Чума','Чума','Plague'],d:['Отравленный почти не лечится, яд дольше на 2 сек.','Отруєний майже не лікується, отрута довша на 2 сек.','Poisoned foes barely heal, poison lasts 2s longer']},
- {donor:7,need:2,bonus:'core',n:['Цепная реакция','Ланцюгова реакція','Chain Reaction'],d:['Каждый 3-й удар повторяется на 45%','Кожен 3-й удар повторюється на 45%','Every 3rd hit repeats at 45%']}
+ {donor:7,need:2,bonus:'core',n:['Цепная реакция','Ланцюгова реакція','Chain Reaction'],d:['Каждый 3-й удар повторяется на 45%','Кожен 3-й удар повторюється на 45%','Every 3rd hit repeats at 45%']},
+ {donor:8,need:2,bonus:'dawn',n:['Рассвет','Світанок','Daybreak'],d:['Каждый крит добавляет ещё 3% ульты','Кожен крит додає ще 3% ульти','Every crit adds 3% more ultimate']}
 ];
 /* ---------- visual variants (skins) — pure recolours, no new art ---------- */
 export const SKIN_NAMES=[['Природный','Природний','Natural'],['Дикий','Дикий','Feral'],['Токсичный','Токсичний','Toxic']];

@@ -18,7 +18,7 @@ import { TINT, GLOWS, MEAN } from './evotint.js';
 import { canWalk } from './gait.js';
 
 const FILE={};
-for(const k of ['goose','capy','owl','wolverine','raccoon','badger','opossum','hamster'])FILE[k]='models/'+k+'_evo.glb';
+for(const k of ['goose','capy','owl','wolverine','raccoon','badger','opossum','hamster','rooster'])FILE[k]='models/'+k+'_evo.glb';
 const KIT={},WAIT={};
 export const evoReady=k=>!!KIT[k],evoFile=k=>FILE[k];
 /* героя больше нет на экране: детали уходят из видеопамяти, в обычной остаются и вернутся сами */

@@ -7,8 +7,8 @@
    Вернуть зверя — убрать его номер из HIDDEN; вернуть всех — HIDDEN=[]. Номера как в HEROES (js/data/heroes.js).
    Здесь нет импортов: этот файл нужен раньше всех, даже проверке сохранения.
    ============================================================ */
-export const COUNT=8;
-export const HIDDEN=[2,3,4,5,6,7];
+export const COUNT=9;
+export const HIDDEN=[2,3,4,5,6,7];                      /* в игре: 0 гусь, 1 капибара, 8 петух */
 export const inPlay=i=>i>=0&&i<COUNT&&!HIDDEN.includes(+i);
 export const PLAY=Array.from({length:COUNT},(_,i)=>i).filter(inPlay);
 /* любой другой зверь, который сейчас в игре */

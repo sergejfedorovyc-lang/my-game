@@ -455,7 +455,7 @@ export function fighter(c,id,x,y,scale,t,options={}){
  const look=focus!==0?{dx:focus*.045,dy:focus*.012}:null;
  if(look){c.translate(110,120);c.transform(1,0,look.dx,1,0,0);c.translate(-110,-120)}
 
- if(id===0)goose(c,t,accent);
+ if(id===0||id===8)goose(c,t,accent);
  else if(id===2)owl(c,t,accent);
  else mammal(c,id,t,accent);
 

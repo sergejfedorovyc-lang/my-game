@@ -124,6 +124,8 @@ export function mountArena3D(wrap,overlay){
  const place=()=>{
   const r=rect(wrap),w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height)),wide=w>=h*1.2;
   /* 2D-слой: стоя ширина 360 единиц, лёжа высота 390, чтобы надписи были одного размера с кнопками */
+  /* веер кнопок справа занимает около 285 точек: чем уже экран, тем левее держим бойцов */
+  if(wide){WIDE.side=clamp(72/w,.05,.13);WIDE.right=clamp(1-2*(h>=620?330:285)/w,0,.6)}
   a3.view=wide?WIDE:w/h<.8?TALL:SQUARE;a3.W=wide?Math.round(390*w/h):360;a3.H=wide?390:Math.round(360*h/w);a3.top=wide?84:112;a3.low=a3.H-(wide?64:250);
   if(battle)battle.ctx=makeCanvas(overlay,a3.W,a3.H);
   frameCam(w,h);a3.cw=w;a3.ch=h;

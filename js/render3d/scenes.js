@@ -19,7 +19,7 @@ import { battle } from '../ui/state.js';
 import { overlayOpen } from '../ui/dom.js';
 import { T } from '../core/i18n.js';
 import { clamp } from '../core/utils.js';
-import { at, rect } from '../core/shape.js';
+import { at, rect, shape } from '../core/shape.js';
 
 /* ---------- поддержка и общий рендерер ---------- */
 let failed=false,lost=false;
@@ -225,7 +225,7 @@ const SPUN='genesis_spun';
 const spunBefore=()=>{try{return localStorage.getItem(SPUN)==='1'}catch{return true}};
 function bindSpin(stage){
  if(stage.dataset.spin)return;stage.dataset.spin='1';
- let id=null,x0=0,y0=0,x=0,tm=0;
+ let id=null,x0=0,y0=0,x=0,tm=0,roll=null,ry=0;
  if(!spunBefore()){
   const h=document.createElement('div');h.className='spin-hint';
   h.innerHTML=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12c0-2.5 4-4.5 9-4.5s9 2 9 4.5-4 4.5-9 4.5"/><path d="M15 13.5l-3 3 3 3"/></svg>${T('Крути пальцем','Крути пальцем','Drag to turn')}`;
@@ -234,6 +234,9 @@ function bindSpin(stage){
  stage.addEventListener('pointerdown',e=>{if(id!==null||e.target?.closest?.('[data-a]'))return;const p=at(e);id=e.pointerId;x0=x=p.x;y0=p.y;tm=e.timeStamp;spin.vel=0});
  stage.addEventListener('pointermove',e=>{
   if(e.pointerId!==id)return;const p=at(e);
+  /* страница повёрнута: браузер не понимает, где у неё «вниз», поэтому список под пальцем двигаем сами */
+  if(shape.turn&&!spin.held&&!roll&&Math.abs(p.y-y0)>6&&Math.abs(p.y-y0)>Math.abs(p.x-x0)){roll=stage.closest('.sheet,#main');ry=y0;try{stage.setPointerCapture(id)}catch{}}
+  if(roll){roll.scrollTop-=p.y-ry;ry=p.y;return}
   if(!spin.held){
    if(Math.abs(p.x-x0)<5||Math.abs(p.x-x0)<Math.abs(p.y-y0))return;
    spin.held=true;x=p.x;tm=e.timeStamp;
@@ -244,7 +247,7 @@ function bindSpin(stage){
   const k=Math.PI*2/Math.max(240,stage.clientWidth*.85),d=(p.x-x)*k,dt=Math.max(8,e.timeStamp-tm)/1000;
   spin.yaw+=d;spin.vel=spin.vel*.5+d/dt*.5;x=p.x;tm=e.timeStamp;
  });
- const end=e=>{if(e.pointerId!==id)return;id=null;if(spin.held&&e.timeStamp-tm>90)spin.vel=0;if(spin.held)spin.idle=0;spin.held=false};
+ const end=e=>{if(e.pointerId!==id)return;id=null;roll=null;if(spin.held&&e.timeStamp-tm>90)spin.vel=0;if(spin.held)spin.idle=0;spin.held=false};
  stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
 }
 function spinYaw(id,t){
@@ -566,5 +569,6 @@ export function gfxInfo(){
  return {calls:i.render.calls,triangles:i.render.triangles,geometries:i.memory.geometries,textures:i.memory.textures,pixelRatio:renderer.getPixelRatio(),programs:i.programs.length,quality:[tier(0),tier(1)]};
 }
 /* для проверок: поставить героя в капсуле под нужным углом */
+export const spinNow=()=>spin.yaw;
 export function spinTest(yaw){Object.assign(spin,{yaw,vel:0,sway:0,idle:0})}
 export const capHero=()=>cap.hero,capCam=()=>cap;      /* тоже для проверок */

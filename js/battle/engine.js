@@ -732,7 +732,7 @@ export function combatDodge(x,y){
  b.dodgeCD=DODGE_CD;b.wantDodge=null;
  b.next=null;b.hush=.75;                          /* удар, нажатый до уклонения, больше не бросает героя на врага */
  const s=thumb();
- dodgeRoll(p,b.e,x??s?.x??0,y??s?.y??0);
+ dodgeRoll(p,b.e,x??s?.x??0,y??s?.y??0,x!==undefined||s===b.space.stick);
  SFX.whoosh(-1);haptic('light');
  b.log=T('Уклонение','Ухиляння','Dodge');
 }

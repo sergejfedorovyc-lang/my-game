@@ -123,8 +123,11 @@
 .wide .battle-screen:not(.b3d){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,1fr);grid-template-rows:auto auto auto 1fr auto auto;column-gap:14px;row-gap:7px;padding-right:calc(14px + var(--safeR))}
 .wide .battle-screen:not(.b3d)>*{grid-column:2;margin-top:0}
 .wide .battle-screen:not(.b3d)>.arena-wrap{grid-column:1;grid-row:1/-1;height:100%}
-.wide .battle-screen:not(.b3d) #arena{width:auto;height:auto;max-width:100%;max-height:100%}
+.wide .battle-screen:not(.b3d) #arena{width:auto;height:100%;max-width:100%;max-height:100%}
 .wide .battle-screen:not(.b3d) .controls.v3{align-self:end}
+
+/* повёрнутая страница: «вниз» для браузера теперь вбок, вращение и прокрутку героя ведёт scenes.js */
+.turn #stage,.turn .evo-stage{touch-action:none}
 
 /* ============================================================ подсказка «положи телефон набок»: прямо для того, кто держит его стоя */
 #turnHint{position:fixed;inset:0;z-index:200;background:#0a1414e0}

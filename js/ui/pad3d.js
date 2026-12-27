@@ -77,7 +77,7 @@ export function bindPad(){
  root.addEventListener('pointerdown',e=>{
   const k=e.target.closest?.('.k3,.slots3 [data-a]');
   /* «Атаку» можно держать: удары идут сами, пока палец на кнопке */
-  if(k?.dataset.a==='attack'){clearInterval(hold);hold=setInterval(()=>{if(!k.isConnected)return clearInterval(hold);document.dispatchEvent(new CustomEvent('combat-tap',{detail:{a:'attack',v:''}}))},110);holdId=e.pointerId}
+  if(k?.dataset.a==='attack'){clearInterval(hold);hold=setInterval(()=>{if(!k.isConnected)return clearInterval(hold);document.dispatchEvent(new CustomEvent('combat-tap',{detail:{a:'attack',v:'hold'}}))},110);holdId=e.pointerId}
   if(k){e.preventDefault();if(!k.disabled)document.dispatchEvent(new CustomEvent('combat-tap',{detail:{a:k.dataset.a,v:k.dataset.v||''}}));k.classList.add('down');setTimeout(()=>k.classList.remove('down'),130);return}
   if(id!==null||e.target.closest?.('[data-a]'))return;
   id=e.pointerId;x0=e.clientX;y0=e.clientY;t0=e.timeStamp;$('tip3')?.classList.add('off');

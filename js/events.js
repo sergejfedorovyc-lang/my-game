@@ -1,5 +1,5 @@
 import { SFX, haptic, musicStart, musicStop, sound, unlockAudio } from './audio/audio.js';
-import { combatAttack, combatBlock, combatDodge, combatJump, combatMutate, combatParry, combatSlots, combatUltimate, startFight } from './battle/engine.js';
+import { attackHeld, combatAttack, combatBlock, combatDodge, combatJump, combatMutate, combatParry, combatSlots, combatUltimate, startFight } from './battle/engine.js';
 import { applyDoubleReward, endBattle, leaveBattle } from './battle/result.js';
 import { T } from './core/i18n.js';
 import { icon } from './core/icons.js';
@@ -372,7 +372,7 @@ export async function handleAction(action,v){
 
   case 'fight':startFight();break;
 
-  case 'attack':combatAttack();break;
+  case 'attack':v==='hold'?attackHeld():combatAttack();break;
   case 'parry':combatParry();break;
   case 'jump':combatJump();break;
   case 'block':combatBlock();break;
